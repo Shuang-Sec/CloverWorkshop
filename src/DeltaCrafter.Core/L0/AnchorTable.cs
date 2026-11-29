@@ -101,6 +101,10 @@ public static class AnchorKeys
     public const string PointBuy = "buy";
     public const string PointConfirm = "confirm";
     public const string PointNetworkReconnect = "confirm-reconnect";
+    public const string PointQtyMinus = "qty-minus";
+    public const string PointQtyPlus = "qty-plus";
+    public const string PointQtySliderLeft = "qty-slider-left";
+    public const string PointQtySliderRight = "qty-slider-right";
     public const string PointPriceMinus = "price-minus";
     public const string PointPricePlus = "price-plus";
     public const string PointConfirmList = "confirm-list";

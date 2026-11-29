@@ -58,16 +58,20 @@ public sealed class ScheduleEngine
                 ManualReason = f.ManualReason,
                 ObservedAt = f.ObservedAt,
                 LastAssistantCraftedItem = f.LastAssistantCraftedItem,
+                LastAssistantCraftedQuantity = f.LastAssistantCraftedQuantity,
             }).ToList();
         }
     }
 
-    internal void RecordAssistantCraftStarted(FacilityKey key, string itemName)
+    internal void RecordAssistantCraftStarted(FacilityKey key, string itemName, int? batchQuantity = null)
     {
         if (string.IsNullOrWhiteSpace(itemName)) return;
         lock (_gate)
         {
-            State.For(key).LastAssistantCraftedItem = itemName.Trim();
+            var rt = State.For(key);
+            rt.LastAssistantCraftedItem = itemName.Trim();
+            if (batchQuantity is > 0)
+                rt.LastAssistantCraftedQuantity = batchQuantity;
             Save();
         }
     }
@@ -78,13 +82,20 @@ public sealed class ScheduleEngine
             return State.For(key).LastAssistantCraftedItem;
     }
 
+    internal int? GetLastAssistantCraftedQuantity(FacilityKey key)
+    {
+        lock (_gate)
+            return State.For(key).LastAssistantCraftedQuantity;
+    }
+
     internal void ClearLastAssistantCraftedItem(FacilityKey key)
     {
         lock (_gate)
         {
             var rt = State.For(key);
-            if (rt.LastAssistantCraftedItem is null) return;
+            if (rt.LastAssistantCraftedItem is null && rt.LastAssistantCraftedQuantity is null) return;
             rt.LastAssistantCraftedItem = null;
+            rt.LastAssistantCraftedQuantity = null;
             Save();
         }
     }

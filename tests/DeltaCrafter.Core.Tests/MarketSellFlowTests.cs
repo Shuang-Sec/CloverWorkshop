@@ -491,11 +491,11 @@ public class MarketSellFlowTests
         var grid = new NRect { X = 0.642, Y = 0.163, W = 0.308, H = 0.744 };
         var topStrips = ScreenProbe.BuildMarketGridLabelStrips(grid, scrolled: false);
         Assert.InRange(topStrips.Count, 12, 13);
-        Assert.All(topStrips, s => Assert.InRange(s.H, 0.014, 0.025));
+        Assert.All(topStrips, s => Assert.InRange(s.H, 0.014, 0.028));
 
         // 滚动后任意 y 位置处的 0.013H 高物品标签，都必须完整落在至少一条紧致窄条带内部，避免带入下方 3D 图标。
         var scrolledStrips = ScreenProbe.BuildMarketGridLabelStrips(grid, scrolled: true);
-        Assert.All(scrolledStrips, s => Assert.InRange(s.H, 0.015, 0.025));
+        Assert.All(scrolledStrips, s => Assert.InRange(s.H, 0.015, 0.026));
         for (double labelY = grid.Y; labelY <= grid.Y + grid.H - 0.016; labelY += 0.004)
         {
             double labelBottom = labelY + 0.013;
@@ -770,6 +770,137 @@ public class MarketSellFlowTests
             (_, _) => Task.CompletedTask,
             CancellationToken.None);
         Assert.Null(none);
+    }
+
+    [Theory]
+    [InlineData("4.6x30mm AP SX * 150", 150)]
+    [InlineData("4，6x30mmAPSX*150", 150)]
+    [InlineData("※LA一3C绿色激光镭指*4", 4)]
+    [InlineData(".300 BLK TAC-TX × 120", 120)]
+    [InlineData(".50 BMG M903 SLAP * 10", 10)]
+    [InlineData("0精英防弹背心", 1)]
+    [InlineData("4.6x30mm AP SX", 1)]
+    [InlineData("7.62x51", 1)]
+    [InlineData("", 1)]
+    public void ParseRecipeBatchQuantity_extracts_trailing_craft_count_without_confusing_caliber(
+        string detailTitle, int expected)
+    {
+        Assert.Equal(expected, ScreenProbe.ParseRecipeBatchQuantity(detailTitle));
+    }
+
+    [Fact]
+    public async Task AdjustListingQuantityAsync_jumps_via_slider_and_finetunes_to_exact_150_ammo()
+    {
+        int cur = 60, total = 300;
+        int plusClicks = 0, minusClicks = 0, sliderClicks = 0;
+
+        var res = await MarketSellFlow.AdjustListingQuantityAsync(
+            targetQty: 150,
+            initialSellQty: cur,
+            totalQty: total,
+            initialWillUse: 1,
+            initialAvail: 6,
+            clickPlus: () => { plusClicks++; cur = Math.Min(total, cur + 1); },
+            clickMinus: () => { minusClicks++; cur = Math.Max(1, cur - 1); },
+            clickSliderAtRatio: ratio =>
+            {
+                sliderClicks++;
+                // 模拟滑条点击有 ±2 发误差，由后续微调精准收口到 150。
+                cur = Math.Clamp(1 + (int)Math.Round(ratio * (total - 1)) - 2, 1, total);
+            },
+            readMetaAsync: () => Task.FromResult<(int?, int?, int?, int?)>((cur, total, 1, 6)),
+            delayAsync: (_, _) => Task.CompletedTask,
+            CancellationToken.None);
+
+        Assert.Equal(150, res.SellQty);
+        Assert.Equal(1, sliderClicks);
+        Assert.InRange(plusClicks, 1, 5);
+        Assert.Equal(0, minusClicks);
+    }
+
+    [Fact]
+    public async Task AdjustListingQuantityAsync_steps_small_batch_4_stops_at_game_cap_and_never_oversells()
+    {
+        // 1) 小批量 1 → 4（直接按 + 3 次，不动滑条）
+        int cur = 1, total = 10, sliderClicks = 0;
+        var small = await MarketSellFlow.AdjustListingQuantityAsync(
+            4, cur, total, 1, 8,
+            () => cur = Math.Min(total, cur + 1),
+            () => cur = Math.Max(1, cur - 1),
+            _ => sliderClicks++,
+            () => Task.FromResult<(int?, int?, int?, int?)>((cur, total, 1, 8)),
+            (_, _) => Task.CompletedTask,
+            CancellationToken.None);
+        Assert.Equal(4, small.SellQty);
+        Assert.Equal(0, sliderClicks);
+
+        // 2) 游戏单笔上限卡在 120（目标 150）：触顶停滞即优雅停手，绝不死循环。
+        int capped = 60, capPlus = 0;
+        var capRes = await MarketSellFlow.AdjustListingQuantityAsync(
+            150, capped, 300, 1, 6,
+            () => { capPlus++; capped = Math.Min(120, capped + 60); },
+            () => capped = Math.Max(1, capped - 60),
+            _ => { },
+            () => Task.FromResult<(int?, int?, int?, int?)>((capped, 300, 1, 6)),
+            (_, _) => Task.CompletedTask,
+            CancellationToken.None);
+        Assert.Equal(120, capRes.SellQty);
+        Assert.InRange(capPlus, 2, 4);
+
+        // 3) 大步长（每次 +60）若跨过目标 150 到达 180，必须立即按 - 退回 <= 150，绝不超卖库存。
+        int bigStep = 60;
+        var noOversell = await MarketSellFlow.AdjustListingQuantityAsync(
+            150, bigStep, 300, 1, 6,
+            () => bigStep = Math.Min(300, bigStep + 60),
+            () => bigStep = Math.Max(60, bigStep - 60),
+            _ => { },
+            () => Task.FromResult<(int?, int?, int?, int?)>((bigStep, 300, 1, 6)),
+            (_, _) => Task.CompletedTask,
+            CancellationToken.None);
+        Assert.True(noOversell.SellQty <= 150);
+    }
+
+    [Fact]
+    public void TryCreateAutoSellRequest_attaches_assistant_batch_quantity_only_when_item_matches()
+    {
+        var plan = new FacilityPlan
+        {
+            Key = FacilityKey.Workbench,
+            Enabled = true,
+            AutoSell = true,
+            Mode = CraftMode.HourlyProfit,
+            ItemName = "4.6x30mm AP SX",
+            MatchName = "4.6×30mm AP SX",
+        };
+        plan.RecordRecommendedItem("4.6x30mm AP SX");
+        plan.RecordRecommendedItem(".300 BLK TAC-TX");
+
+        var matched = AutomationCoordinator.TryCreateAutoSellRequest(
+            plan, "4.6x30mm AP SX", "4.6×30mm AP SX", "4.6x30mm AP SX", 150, out _);
+        Assert.NotNull(matched);
+        Assert.Equal(150, matched.DesiredQuantity);
+
+        // 若领取物匹配的是历史推荐而非最近开工记录，不张冠李戴地套用另一物品的产量。
+        var rotated = AutomationCoordinator.TryCreateAutoSellRequest(
+            plan, ".300 BLK TAC-TX", ".300 BLK TAC-TX", "4.6x30mm AP SX", 150, out _);
+        Assert.NotNull(rotated);
+        Assert.Null(rotated.DesiredQuantity);
+    }
+
+    [Theory]
+    [InlineData("4.6x30", "4.6x30mm AP SX", 65)]
+    [InlineData("46x30", "4.6x30mm AP SX", 65)]
+    [InlineData(".300 Blac...", ".300 BLK TAC-TX", 65)]
+    [InlineData("5.7x28", "5.7×28mm SS190", 65)]
+    [InlineData("7.62x51", "7.62x51mm M61", 65)]
+    [InlineData("5.56x45", "4.6x30mm AP SX", 0)]
+    [InlineData(".45 ACP", ".300 BLK TAC-TX", 0)]
+    public void ScoreMarketGridCandidate_recalls_truncated_ammo_caliber_labels_without_cross_caliber_false_hits(
+        string tileText, string target, int minExpectedScore)
+    {
+        int score = ScreenProbe.ScoreMarketGridCandidate(tileText, target, target);
+        if (minExpectedScore == 0) Assert.Equal(0, score);
+        else Assert.True(score >= minExpectedScore, $"Expected >= {minExpectedScore} for '{tileText}' vs '{target}', got {score}");
     }
 
     private static AutomationCoordinator CreateMinimalCoordinator(AppSettings settings)

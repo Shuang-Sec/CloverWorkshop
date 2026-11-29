@@ -52,6 +52,39 @@ public sealed partial class ScreenProbe
     private static readonly Regex ListingMetaQtyPattern = new(@"(?:出售数量|数量)[^0-9]{0,6}(?<a>\d{1,4})\s*[/／]\s*(?<b>\d{1,4})", RegexOptions.Compiled);
     private static readonly Regex AmountNumberPattern = new(@"\d{1,3}(?:[,，]\d{3})+|\d{2,9}", RegexOptions.Compiled);
     private static readonly Regex AlnumTokenPattern = new(@"[A-Z0-9]{2,}(?:-[A-Z0-9]+)*", RegexOptions.Compiled);
+    private static readonly Regex RecipeBatchQuantityPattern = new(@"(?:[*×＊]|(?<![\d.])[xX])\s*(?<q>\d{1,4})\s*$", RegexOptions.Compiled);
+
+    /// <summary>
+    /// 从生产详情标题解析单次制造产出数量（如「4.6x30mm AP SX * 150」→ 150、「※LA一3C绿色激光镭指*4」→ 4、
+    /// 无数量尾缀的单件装备/维修包 → 1）；严格忽略口径中的 x（如 4.6x30mm）。
+    /// </summary>
+    internal static int ParseRecipeBatchQuantity(string? detailTitle)
+    {
+        if (string.IsNullOrWhiteSpace(detailTitle)) return 1;
+        var match = RecipeBatchQuantityPattern.Match(detailTitle.Trim());
+        if (!match.Success || !int.TryParse(match.Groups["q"].Value, out int qty))
+            return 1;
+        return qty is >= 1 and <= 999 ? qty : 1;
+    }
+
+    /// <summary>仅读取「△ 上架物品」弹窗的出售数量与使用售位行，供数量调节闭环快速复读。</summary>
+    internal async Task<(int? SellQty, int? TotalQty, int? WillUse, int? Avail)> ReadListingMetaFromFrameAsync(
+        CapturedFrame frame, CancellationToken ct)
+    {
+        var roi = Screen(AnchorKeys.MarketListing).Roi(AnchorKeys.RoiListingMeta);
+        ct.ThrowIfCancellationRequested();
+        string metaText = (await _ocr.ReadAsync(frame, roi, 2.0)).FullText;
+        var parsed = ParseListingMeta(metaText);
+        if (parsed.SellQty is null)
+        {
+            ct.ThrowIfCancellationRequested();
+            string meta3x = (await _ocr.ReadAsync(frame, roi, 3.0)).FullText;
+            var parsed3x = ParseListingMeta(meta3x);
+            if (parsed3x.SellQty is not null)
+                return parsed3x;
+        }
+        return parsed;
+    }
 
     /// <summary>从顶栏行中选取唯一「交易行」标签（兼容历史日志实测误读「交男行」）。</summary>
     internal static OcrLine? SelectMarketEntry(IReadOnlyList<OcrLine> lines)
@@ -494,10 +527,12 @@ public sealed partial class ScreenProbe
         string priceText = (await _ocr.ReadAsync(frame, spec.Roi(AnchorKeys.RoiListingPrice), 2.0)).FullText;
         var incomeRoi = spec.Roi(AnchorKeys.RoiListingIncome);
         string incomeText = (await _ocr.ReadAsync(frame, incomeRoi, 2.0)).FullText;
-        // 预期收入金色小字在 2x 下偶发丢 1 位（如 26,825 → 2,625）；若金额显著偏低或未解析出数字，同帧追加 3x/1.5x 复核。
+        // 预期收入金色小字在 2x 下偶发丢位（如 26,825 → 2,625 或 180,050 → 50）；若金额显著偏低或未解析出数字，
+        // 同帧追加 3x/1.5x 及局部亮度二值化复核。
         if (TryParsePositiveAmount(priceText, out int priceVal) &&
             (!TryParsePositiveAmount(incomeText, out int incVal) || incVal < priceVal * 0.5))
         {
+            bool recovered = false;
             foreach (double scale in new[] { 3.0, 1.5 })
             {
                 ct.ThrowIfCancellationRequested();
@@ -505,7 +540,22 @@ public sealed partial class ScreenProbe
                 if (TryParsePositiveAmount(alt, out int altVal) && altVal >= priceVal * 0.5 && altVal <= priceVal)
                 {
                     incomeText = alt;
+                    recovered = true;
                     break;
+                }
+            }
+            if (!recovered)
+            {
+                foreach (int th in new[] { 135, 155 })
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var enh = CropAndEnhanceContrast(frame, incomeRoi, th);
+                    string alt = (await _ocr.ReadAsync(enh, roi: null, 2.5)).FullText;
+                    if (TryParsePositiveAmount(alt, out int altVal) && altVal >= priceVal * 0.5 && altVal <= priceVal)
+                    {
+                        incomeText = alt;
+                        break;
+                    }
                 }
             }
         }
@@ -581,6 +631,23 @@ public sealed partial class ScreenProbe
             if (MatchesListingModalItemName(text, displayName, matchName))
                 return true;
         }
+        // 金色/红色高亮品质标题栏（如「精密护甲维修包」在 10:08 实机原图被读成「精栌甲维修包」）白字与亮底对比度偏低：
+        // 对标题 ROI 做白字二值化提取（不放宽全名匹配规则，依然严格走 MatchesListingModalItemName）。
+        foreach (int threshold in new[] { 185, 165, 200 })
+        {
+            ct.ThrowIfCancellationRequested();
+            var enhanced = CropAndEnhanceContrast(frame, roi, threshold);
+            foreach (double scale in new[] { 2.5, 2.0 })
+            {
+                ct.ThrowIfCancellationRequested();
+                string text = (await _ocr.ReadAsync(enhanced, roi: null, scale)).FullText;
+                if (MatchesListingModalItemName(text, displayName, matchName))
+                {
+                    _log.Debug("上架弹窗标题经白字二值化复核确认(th={Th},{Scale:0.#}x):{Text}", threshold, scale, Compact(text));
+                    return true;
+                }
+            }
+        }
         return false;
     }
 
@@ -653,6 +720,14 @@ public sealed partial class ScreenProbe
                 continue;
             }
 
+            // 2.5) 弹药口径前缀命中：游戏仓库格子会截断弹药后缀（如「4.6x30mm AP SX」仅显示「4.6x30」、
+            //      「.300 BLK TAC-TX」显示「.300 Blac...」）；阶段一召回同口径弹盒，阶段二在弹窗严格核对精确弹种。
+            if (MatchesAmmoCaliberPrefix(tileNorm, targetNorm))
+            {
+                best = Math.Max(best, 65);
+                continue;
+            }
+
             // 3) 3~4 字中文前缀容错（允许小字 OCR 出现 1 个错别字，如「精密户甲」命中「精密护甲维修包」）
             string cjkPrefix = ExtractLeadingCjk(targetNorm, 4);
             if (cjkPrefix.Length >= 3 && tileNorm.Length >= 3 &&
@@ -672,6 +747,35 @@ public sealed partial class ScreenProbe
             }
         }
         return best;
+    }
+
+    private static readonly Regex MetricCaliberPattern = new(@"^(?<a1>\d+(?:\.\d+)?)X(?<a2>\d+)(?:MM|R)?", RegexOptions.Compiled);
+    private static readonly Regex DotCaliberPattern = new(@"^\.?(?<num>\d{2,3})(?<tag>BLK|ACP|BMG|LAP)", RegexOptions.Compiled);
+
+    internal static bool MatchesAmmoCaliberPrefix(string tileNorm, string targetNorm)
+    {
+        var metric = MetricCaliberPattern.Match(targetNorm);
+        if (metric.Success)
+        {
+            string cal = metric.Groups["a1"].Value + "X" + metric.Groups["a2"].Value;
+            if (tileNorm.Contains(cal, StringComparison.Ordinal))
+                return true;
+            // 容忍小字 OCR 漏掉小数点或把 x 丢掉（如 4.6x30 → 46X30 / 4.630）
+            string noDot = cal.Replace(".", "", StringComparison.Ordinal);
+            if (noDot.Length >= 4 && tileNorm.Replace(".", "", StringComparison.Ordinal).Contains(noDot, StringComparison.Ordinal))
+                return true;
+            return false;
+        }
+        var dot = DotCaliberPattern.Match(targetNorm);
+        if (dot.Success)
+        {
+            string num = dot.Groups["num"].Value;
+            string tag = dot.Groups["tag"].Value;
+            if (!tileNorm.Contains(num, StringComparison.Ordinal)) return false;
+            // .300 BLK 在仓库格子里显示为「.300 Blac...」；匹配数字 + 前 2 字母（BL/AC/BM/LA）
+            return tileNorm.Contains(tag[..2], StringComparison.Ordinal);
+        }
+        return false;
     }
 
     private static bool MatchesSplitCjkPrefix(string tileNorm, string cjkPrefix4)
@@ -764,7 +868,7 @@ public sealed partial class ScreenProbe
         double gridBottom = grid.Y + grid.H;
         if (!scrolled)
         {
-            const double stripH = 0.022;
+            const double stripH = 0.027;
             for (int row = 0; row < 14; row++)
             {
                 double y = grid.Y + row * ItemBindingBadgeDetector.GridCellHeightNorm - 0.002;
@@ -777,8 +881,8 @@ public sealed partial class ScreenProbe
         }
         else
         {
-            const double stripH = 0.024;
-            const double stride = 0.011;
+            const double stripH = 0.025;
+            const double stride = 0.012;
             for (double y = grid.Y; y < gridBottom - 0.012; y += stride)
             {
                 double h = Math.Min(stripH, gridBottom - y);

@@ -12,7 +12,8 @@ public sealed record MarketSellRequest(
     string DisplayName,
     string MatchName,
     string? ExpectedPresetName = null,
-    string? ExpectedPresetMatchName = null);
+    string? ExpectedPresetMatchName = null,
+    int? DesiredQuantity = null);
 
 public enum MarketSellStatus
 {
@@ -270,6 +271,12 @@ public sealed class MarketSellFlow
                 _probe.ClickNormalizedPoint(hwnd, new NPoint { X = tab.CenterX, Y = tab.CenterY });
                 await Task.Delay(450, ct);
             }
+            // 游戏会记住玩家之前在主仓库停留的滚动位置（如 10:08 实机进入时停在主仓库中部导致漏掉顶部弹药）；
+            // 扫描主仓库前先向上滚动复位至真正顶部（若已在顶部，1 次上滚无变化立即退出，仅耗时 <0.8s）。
+            if (tab.Index == 0)
+            {
+                await ResetGridScrollToTopAsync(hwnd, gridArea, ct);
+            }
 
             int maxPages = MaxScrollPagesForContainer(tab.Index);
             // 主仓库要求连续 2 次下滚无变化（中间补拉 -12 档复核）才判真正见底，确保大仓库扫全；
@@ -304,6 +311,18 @@ public sealed class MarketSellFlow
 
                 var (clusters, pageSig, sampleLabels) = await _probe.ExtractMarketGridClustersFromFrameAsync(
                     scanFrame, ct, scrolled: page > 0);
+                // 首页固定行条带若因容器半行偏移或特殊箱体布局导致词簇异常偏少，自动改用半重叠紧致条带复扫同一帧。
+                if (page == 0 && clusters.Count < 16)
+                {
+                    var (overlapClusters, overlapSig, overlapSamples) = await _probe.ExtractMarketGridClustersFromFrameAsync(
+                        scanFrame, ct, scrolled: true);
+                    if (overlapClusters.Count > clusters.Count)
+                    {
+                        clusters = overlapClusters;
+                        pageSig = overlapSig;
+                        sampleLabels = overlapSamples;
+                    }
+                }
 
                 // 闪光收藏品箱（纯金打火机/大红等）动画可能超过 5% 像素变化，或点击右侧暗格轻微扰动滚动条边缘：
                 // 结合滚动条未动 + 高文本重合度(>=0.85)，以及扩容箱连续两页极高文本重合度(>=0.92)兜底停翻。
@@ -467,6 +486,25 @@ public sealed class MarketSellFlow
     internal static int MaxScrollPagesForContainer(int containerIndex) =>
         containerIndex == 0 ? MaxScrollPagesMainWarehouse : MaxScrollPagesExpansionBox;
 
+    private async Task ResetGridScrollToTopAsync(nint hwnd, NRect gridArea, CancellationToken ct)
+    {
+        var before = _probe.Capture(hwnd);
+        for (int attempt = 0; attempt < 6; attempt++)
+        {
+            ct.ThrowIfCancellationRequested();
+            _probe.ScrollRoi(hwnd, gridArea, +14);
+            await Task.Delay(350, ct);
+            var after = _probe.Capture(hwnd);
+            if (ScreenProbe.IsGridRegionUnchanged(before, after, gridArea))
+            {
+                if (attempt > 0)
+                    _log.Debug("主仓库已向上回滚 {Count} 次并复位至顶部。", attempt);
+                return;
+            }
+            before = after;
+        }
+    }
+
     private async Task<CapturedFrame?> WaitForListingModalAsync(nint hwnd, int timeoutMs, CancellationToken ct)
     {
         long deadline = Environment.TickCount64 + timeoutMs;
@@ -546,9 +584,39 @@ public sealed class MarketSellFlow
         if (dryRun)
         {
             await DismissListingModalAsync(hwnd, ct);
-            string detail = $"容器#{containerIndex} 核验通过(名称:{ScreenProbe.Normalize(snapshot.ItemTitle)},数量:{qtyLabel},预期收入:{incomeLabel},未上架)";
+            string qtyHint = req.DesiredQuantity is > 1 ? $",目标批量:{req.DesiredQuantity}" : "";
+            string detail = $"容器#{containerIndex} 核验通过(名称:{ScreenProbe.Normalize(snapshot.ItemTitle)},数量:{qtyLabel}{qtyHint},预期收入:{incomeLabel},未上架)";
             _log.Information("[只看不卖]「{Item}」{Detail}", req.DisplayName, detail);
             return new MarketSellItemOutcome(req, MarketSellStatus.DryRunVerified, detail);
+        }
+
+        // 若已知本轮单次制造产量（如 4.6x30mm AP SX * 150、LA-3C * 4），闭环调节「出售数量」使其贴合本轮产出
+        // （绝不超过仓库库存、游戏单笔上限或可用售位，绝不误卖额外自用库存）。
+        int? effectiveTargetQty = null;
+        if (req.DesiredQuantity is { } desired && desired > 0 &&
+            snapshot.SellQuantity is { } curQty && snapshot.TotalQuantity is { } totQty && totQty > 1)
+        {
+            effectiveTargetQty = Math.Min(desired, totQty);
+            if (curQty != effectiveTargetQty.Value)
+            {
+                var listingSpec = _probe.Screen(AnchorKeys.MarketListing);
+                var sliderLeft = listingSpec.Point(AnchorKeys.PointQtySliderLeft);
+                var sliderRight = listingSpec.Point(AnchorKeys.PointQtySliderRight);
+                var adjusted = await AdjustListingQuantityAsync(
+                    effectiveTargetQty.Value,
+                    curQty,
+                    totQty,
+                    snapshot.SlotsWillUse,
+                    snapshot.SlotsAvailable,
+                    () => _probe.ClickPoint(hwnd, AnchorKeys.MarketListing, AnchorKeys.PointQtyPlus),
+                    () => _probe.ClickPoint(hwnd, AnchorKeys.MarketListing, AnchorKeys.PointQtyMinus),
+                    ratio => _probe.ClickNormalizedPoint(hwnd, ComputeQuantitySliderPoint(sliderLeft, sliderRight, ratio)),
+                    () => _probe.ReadListingMetaFromFrameAsync(_probe.Capture(hwnd), ct),
+                    (ms, token) => Task.Delay(ms, token),
+                    ct);
+                _log.Information("「{Item}」已调节上架数量:{Init}/{Total} → {Actual}/{Total}(本轮制造目标:{Target})。",
+                    req.DisplayName, curQty, totQty, adjusted.SellQty, adjusted.TotalQty, effectiveTargetQty.Value);
+            }
         }
 
         // 按配置点击价格「-」按钮 0..3 次（默认 0 次即保持系统推荐在售最低价）。
@@ -560,18 +628,38 @@ public sealed class MarketSellFlow
         }
 
         // 上架前最后一次同帧安全复核 + 移出再悬停的单次不可重复点击事务。
+        MarketListingSnapshot? finalPreSnap = null;
         var attempt = await ExecuteSingleListAttemptAsync(
             async () =>
             {
                 var preClickFrame = _probe.Capture(hwnd);
                 var preSnap = await _probe.ReadListingModalFromFrameAsync(preClickFrame, ct);
+                finalPreSnap = preSnap;
                 bool preTitleOk = await IsModalTitleAllowedForRequestAsync(preClickFrame, req, ct);
+                if (effectiveTargetQty is { } maxAllowed && preSnap.SellQuantity is { } actualSell && actualSell > maxAllowed)
+                {
+                    _log.Warning("「{Item}」上架前数量复核超限(当前:{Actual} > 本轮制造上限:{Cap})，已拒绝上架防止误卖库存。",
+                        req.DisplayName, actualSell, maxAllowed);
+                    return false;
+                }
                 return preSnap.IsSafe && preTitleOk;
             },
             () => _probe.ClickPointWithFreshHover(
                 hwnd, AnchorKeys.MarketListing, AnchorKeys.PointConfirmList, ListingHoverNeutralPoint),
             () => WaitForListingModalClosedAsync(hwnd, 6_000, ct),
             ct);
+
+        if (finalPreSnap is not null)
+        {
+            qtyLabel = finalPreSnap.SellQuantity is { } fsq
+                ? (finalPreSnap.TotalQuantity is { } ftq ? $"{fsq}/{ftq}" : $"{fsq}")
+                : qtyLabel;
+            incomeLabel = finalPreSnap.ExpectedIncome is { } finc
+                ? $"{finc:N0}"
+                : (ScreenProbe.Normalize(finalPreSnap.IncomeText).Length > 0
+                    ? ScreenProbe.Normalize(finalPreSnap.IncomeText)
+                    : incomeLabel);
+        }
 
         if (attempt == ListingAttemptOutcome.PreCheckFailed)
         {
@@ -607,6 +695,131 @@ public sealed class MarketSellFlow
     /// 不可重复单次上架事务（纯逻辑边界，供单元测试直接验证）：
     /// 仅当点击前复核通过且未取消时发送一次点击，绝不重试二次上架，并显式区分「点击前拦截」与「点击后未关闭」。
     /// </summary>
+    internal static NPoint ComputeQuantitySliderPoint(NPoint sliderLeft, NPoint sliderRight, double ratio)
+    {
+        double clamped = Math.Clamp(ratio, 0.0, 1.0);
+        return new NPoint
+        {
+            X = sliderLeft.X + (sliderRight.X - sliderLeft.X) * clamped,
+            Y = (sliderLeft.Y + sliderRight.Y) / 2.0,
+        };
+    }
+
+    /// <summary>
+    /// 「△ 上架物品」出售数量闭环调节器（纯逻辑，供单元测试全路径验证）：
+    /// 1) 先点一次「+」或「-」探测实际步长（适配单件 +1、子弹 +1/+10/+60 等任意游戏步长）；
+    /// 2) 若剩余差值较大（如 60 → 150 且步长仅 1），单次点击滑条快速跳至目标附近，再点「+」/「-」精准微调；
+    /// 3) 遇游戏单笔上限或售位上限导致数量停滞即优雅停止；若因大步长跨过目标值则立即退回至 &lt;= targetQty，绝不超卖库存。
+    /// </summary>
+    internal static async Task<(int SellQty, int TotalQty, int? WillUse, int? Avail)> AdjustListingQuantityAsync(
+        int targetQty,
+        int initialSellQty,
+        int totalQty,
+        int? initialWillUse,
+        int? initialAvail,
+        Action clickPlus,
+        Action clickMinus,
+        Action<double> clickSliderAtRatio,
+        Func<Task<(int? SellQty, int? TotalQty, int? WillUse, int? Avail)>> readMetaAsync,
+        Func<int, CancellationToken, Task> delayAsync,
+        CancellationToken ct)
+    {
+        int cur = initialSellQty;
+        int total = totalQty;
+        int? willUse = initialWillUse;
+        int? avail = initialAvail;
+        if (targetQty <= 0 || cur == targetQty)
+            return (cur, total, willUse, avail);
+
+        const int maxActions = 25;
+        int actions = 0;
+        bool sliderUsed = false;
+        int stagnant = 0;
+        int detectedStep = 1;
+
+        while (actions < maxActions && cur != targetQty)
+        {
+            ct.ThrowIfCancellationRequested();
+            bool needIncrease = cur < targetQty;
+
+            // 大跨度单次滑条直跳（先经首步探测确认步长较小后再跳，避免大步长无谓滑条误差）
+            if (actions >= 1 && !sliderUsed && total > 1 &&
+                Math.Abs(targetQty - cur) > Math.Max(8, detectedStep * 6))
+            {
+                sliderUsed = true;
+                double ratio = Math.Clamp((double)(targetQty - 1) / Math.Max(1, total - 1), 0.0, 1.0);
+                clickSliderAtRatio(ratio);
+                actions++;
+                await delayAsync(180, ct);
+                var snap = await readMetaAsync();
+                if (snap.TotalQty is > 0) total = snap.TotalQty.Value;
+                if (snap.WillUse is not null) willUse = snap.WillUse;
+                if (snap.Avail is not null) avail = snap.Avail;
+                if (snap.SellQty is { } jumped)
+                {
+                    stagnant = jumped == cur ? stagnant + 1 : 0;
+                    cur = jumped;
+                }
+                else
+                {
+                    stagnant++;
+                }
+                if (stagnant >= 2 || cur == targetQty) break;
+                continue;
+            }
+
+            if (needIncrease) clickPlus();
+            else clickMinus();
+            actions++;
+            await delayAsync(150, ct);
+
+            var next = await readMetaAsync();
+            if (next.TotalQty is > 0) total = next.TotalQty.Value;
+            if (next.WillUse is not null) willUse = next.WillUse;
+            if (next.Avail is not null) avail = next.Avail;
+            if (next.SellQty is not { } nextQty)
+            {
+                stagnant++;
+                if (stagnant >= 2) break;
+                continue;
+            }
+
+            if (nextQty == cur)
+            {
+                // 数量不再变化：已触及游戏单笔最大堆叠或可用售位上限，立即停手。
+                stagnant++;
+                if (stagnant >= 2 || actions == 1) break;
+                continue;
+            }
+
+            int delta = Math.Abs(nextQty - cur);
+            if (actions == 1 && delta > 0)
+                detectedStep = delta;
+
+            // 防止大步长（如一次 +60）直接越过目标上限导致超卖：若跨过 targetQty 则立刻回调一次。
+            if (needIncrease && nextQty > targetQty && delta > 1)
+            {
+                cur = nextQty;
+                if (actions < maxActions)
+                {
+                    clickMinus();
+                    actions++;
+                    await delayAsync(150, ct);
+                    var back = await readMetaAsync();
+                    if (back.SellQty is { } backQty) cur = backQty;
+                    if (back.WillUse is not null) willUse = back.WillUse;
+                    if (back.Avail is not null) avail = back.Avail;
+                }
+                break;
+            }
+
+            cur = nextQty;
+            stagnant = 0;
+        }
+
+        return (cur, total, willUse, avail);
+    }
+
     internal static async Task<ListingAttemptOutcome> ExecuteSingleListAttemptAsync(
         Func<Task<bool>> verifyBeforeClick,
         Action clickConfirmList,

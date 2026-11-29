@@ -377,6 +377,7 @@ public sealed partial class AutomationCoordinator : IDisposable
             {
                 case FacilityPhase.ReadyToCollect:
                     string? assistantCraftedItem = _engine.GetLastAssistantCraftedItem(fp.Key);
+                    int? assistantCraftedQty = _engine.GetLastAssistantCraftedQuantity(fp.Key);
                     await CompleteCollectionAsync(fp.Key,
                         () => _collect.CollectAsync(launch.Hwnd, fp.Key, ct), async () =>
                         {
@@ -386,7 +387,7 @@ public sealed partial class AutomationCoordinator : IDisposable
                             if (currentSettings.AutoSellCraftedItems && fp.AutoSell)
                             {
                                 var sellReq = TryCreateAutoSellRequest(fp, collectedDisplay, obs.ItemName,
-                                    assistantCraftedItem, out string protectReason);
+                                    assistantCraftedItem, assistantCraftedQty, out string protectReason);
                                 if (sellReq is not null)
                                     collectedForSale.Add(sellReq);
                                 else if (protectReason.Length > 0)
@@ -477,6 +478,16 @@ public sealed partial class AutomationCoordinator : IDisposable
         string collectedDisplay,
         string collectedRaw,
         string? lastAssistantCraftedItem,
+        out string protectReason) =>
+        TryCreateAutoSellRequest(plan, collectedDisplay, collectedRaw, lastAssistantCraftedItem,
+            lastAssistantCraftedQuantity: null, out protectReason);
+
+    internal static MarketSellRequest? TryCreateAutoSellRequest(
+        FacilityPlan plan,
+        string collectedDisplay,
+        string collectedRaw,
+        string? lastAssistantCraftedItem,
+        int? lastAssistantCraftedQuantity,
         out string protectReason)
     {
         protectReason = "";
@@ -511,6 +522,17 @@ public sealed partial class AutomationCoordinator : IDisposable
             return null;
         }
 
+        // 仅当刚领取物品确实匹配最近一次由助手亲手开工的物品时，附带其记录的单次制造产量（如 *150 / *4）。
+        int? resolvedBatchQty = null;
+        if (lastAssistantCraftedQuantity is > 0 && !string.IsNullOrWhiteSpace(lastAssistantCraftedItem) &&
+            ((!string.IsNullOrWhiteSpace(collectedDisplay) &&
+              ScreenProbe.MatchesTargetItemName(collectedDisplay, lastAssistantCraftedItem, lastAssistantCraftedItem)) ||
+             (!string.IsNullOrWhiteSpace(collectedRaw) &&
+              ScreenProbe.MatchesTargetItemName(collectedRaw, lastAssistantCraftedItem, lastAssistantCraftedItem))))
+        {
+            resolvedBatchQty = lastAssistantCraftedQuantity;
+        }
+
         foreach (var (display, match) in allowedEntries)
         {
             bool matched =
@@ -525,7 +547,8 @@ public sealed partial class AutomationCoordinator : IDisposable
                     display,
                     match,
                     ExpectedPresetName: display,
-                    ExpectedPresetMatchName: match);
+                    ExpectedPresetMatchName: match,
+                    DesiredQuantity: resolvedBatchQty);
             }
         }
 
@@ -596,7 +619,7 @@ public sealed partial class AutomationCoordinator : IDisposable
         }
         // SearchName = 目录里的 OCR 原文(若从下拉选中),显示与匹配分离,抗识别误差。
         var result = await _craft.StartAsync(hwnd, fp.Key, fp.SearchName, fp.ItemName,
-            autoReplenishMaterials, ct, CreateCraftStartedCheckpoint(fp));
+            autoReplenishMaterials, ct, CreateCraftStartedCheckpointWithQuantity(fp));
         if (result.Started)
         {
             report.Add(result.Remaining is { } remaining
@@ -614,16 +637,24 @@ public sealed partial class AutomationCoordinator : IDisposable
     /// <summary>闭包固定本轮实际配方；开工及准确读时各自立即写盘，不等整轮完成。</summary>
     internal Action<TimeSpan?> CreateCraftStartedCheckpoint(FacilityPlan plan)
     {
+        var withQty = CreateCraftStartedCheckpointWithQuantity(plan);
+        return remaining => withQty(remaining, null);
+    }
+
+    internal Action<TimeSpan?, int?> CreateCraftStartedCheckpointWithQuantity(FacilityPlan plan)
+    {
         var key = plan.Key;
         string item = plan.ItemName;
-        return remaining =>
+        return (remaining, batchQuantity) =>
         {
-            _engine.RecordAssistantCraftStarted(key, item);
+            _engine.RecordAssistantCraftStarted(key, item, batchQuantity);
             _engine.RecordObservation(key, FacilityPhase.Crafting, item,
                 remaining is { } r ? _clock.Now + r : null,
                 remaining is null ? "已确认开工，剩余时间待核对" : null);
-            _log.Information("{Facility}开工检查点已保存:{Item}，计时{Timer}",
-                FacilityKeys.DisplayName(key), item, remaining is { } t ? Fmt(t) : "待核对");
+            _log.Information("{Facility}开工检查点已保存:{Item}{QtyHint}，计时{Timer}",
+                FacilityKeys.DisplayName(key), item,
+                batchQuantity is > 1 ? $"(*{batchQuantity})" : "",
+                remaining is { } t ? Fmt(t) : "待核对");
         };
     }
 

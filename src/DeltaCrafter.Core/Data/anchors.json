@@ -6,8 +6,8 @@
   // safehouse →Tab→ lobby →点顶栏特勤处→ specops-home;
   // 点设施槽位 → production(空闲)或 collect-result(完成)。
   "calibrated": true,
-  "revision": 12,
-  "calibratedOn": "2560×1440 与 16:9 实机标定(rev12:精校交易行出售网格首行与上架按钮内部ROI)",
+  "revision": 13,
+  "calibratedOn": "2560×1440 与 16:9 实机标定(rev13:新增交易行上架弹窗数量加减按钮与滑条端点锚点)",
 
   "keywords": {
     "idle": ["空闲中", "空闲"],
@@ -131,6 +131,10 @@
     "market-listing": {
       "probe": { "roi": { "x": 0.185, "y": 0.210, "w": 0.140, "h": 0.050 }, "mustContain": "上架物品" },
       "points": {
+        "qty-minus": { "x": 0.589, "y": 0.519 },
+        "qty-plus": { "x": 0.777, "y": 0.519 },
+        "qty-slider-left": { "x": 0.606, "y": 0.519 },
+        "qty-slider-right": { "x": 0.758, "y": 0.519 },
         "price-minus": { "x": 0.589, "y": 0.595 },
         "price-plus": { "x": 0.777, "y": 0.595 },
         "confirm-list": { "x": 0.684, "y": 0.693 }

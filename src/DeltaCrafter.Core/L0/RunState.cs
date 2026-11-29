@@ -24,6 +24,8 @@ public sealed class FacilityRuntime
     public DateTimeOffset? ObservedAt { get; set; }
     /// <summary>最近一次由助手亲手开工确认的物品名（领取完成后清空）；用于跨行情轮换后精准放行助手亲手制造的产物。</summary>
     public string? LastAssistantCraftedItem { get; set; }
+    /// <summary>最近一次由助手开工确认的配方单次产出数量（如 4.6x30mm AP SX * 150 → 150、LA-3C * 4 → 4、单件装备 → 1）。</summary>
+    public int? LastAssistantCraftedQuantity { get; set; }
 }
 
 /// <summary>

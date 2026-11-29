@@ -34,10 +34,15 @@ public sealed class CraftStartFlow
     /// <param name="displayName">显示名,用于日志/报告/失败信息。</param>
     public Task<CraftStartResult> StartAsync(nint hwnd, FacilityKey key, string searchName,
         string displayName, bool autoReplenish, CancellationToken ct) =>
-        StartAsync(hwnd, key, searchName, displayName, autoReplenish, ct, null);
+        StartAsync(hwnd, key, searchName, displayName, autoReplenish, ct, (Action<TimeSpan?, int?>?)null);
 
     internal async Task<CraftStartResult> StartAsync(nint hwnd, FacilityKey key, string searchName,
-        string displayName, bool autoReplenish, CancellationToken ct, Action<TimeSpan?>? startedCheckpoint)
+        string displayName, bool autoReplenish, CancellationToken ct, Action<TimeSpan?>? startedCheckpoint) =>
+        await StartAsync(hwnd, key, searchName, displayName, autoReplenish, ct,
+            startedCheckpoint is null ? null : (remaining, _) => startedCheckpoint(remaining));
+
+    internal async Task<CraftStartResult> StartAsync(nint hwnd, FacilityKey key, string searchName,
+        string displayName, bool autoReplenish, CancellationToken ct, Action<TimeSpan?, int?>? startedCheckpoint)
     {
         string facility = FacilityKeys.DisplayName(key);
         var prodSpec = _probe.Screen(AnchorKeys.Production);
@@ -58,7 +63,7 @@ public sealed class CraftStartFlow
             () => _probe.IsOnAsync(hwnd, AnchorKeys.Production),
             TimeSpan.FromSeconds(12)), ct);
 
-        await FindAndSelectItemAsync(hwnd, facility, searchName, displayName, prodSpec, ct);
+        int batchQuantity = await FindAndSelectItemAsync(hwnd, facility, searchName, displayName, prodSpec, ct);
 
         string label = await ReadActionLabelAsync(hwnd, prodSpec, ct);
         if (LabelHits(label, kw.ButtonAbort))
@@ -119,7 +124,8 @@ public sealed class CraftStartFlow
             () => WaitForStartedAsync(hwnd, facility, prodSpec, ct), ct);
         var result = await CompleteConfirmedStartAsync(
             () => ReadRemainingTimeAsync(hwnd, facility, prodSpec, ct),
-            () => ReturnHomeAfterConfirmedStartAsync(hwnd, facility, prodSpec, ct), startedCheckpoint);
+            () => ReturnHomeAfterConfirmedStartAsync(hwnd, facility, prodSpec, ct),
+            startedCheckpoint is null ? null : remaining => startedCheckpoint(remaining, batchQuantity));
         if (result.Remaining is { } remaining)
             _log.Information("{Facility}「{Item}」已开工,剩余 {Remaining}。", facility, displayName, remaining);
         else
@@ -180,7 +186,7 @@ public sealed class CraftStartFlow
         await EscBackToHomeAsync(hwnd, ct, retryOnce: false);
     }
 
-    private async Task FindAndSelectItemAsync(nint hwnd, string facility, string searchName,
+    private async Task<int> FindAndSelectItemAsync(nint hwnd, string facility, string searchName,
         string displayName, ScreenSpec prodSpec, CancellationToken ct)
     {
         var listArea = prodSpec.Roi(AnchorKeys.RoiListArea);
@@ -258,8 +264,10 @@ public sealed class CraftStartFlow
             lastTitle = title.Text;
             if (title.Matched)
             {
-                _log.Debug("详情标题已确认:{Item}，读到:{Text}", displayName, ScreenProbe.Normalize(title.Text));
-                return;
+                int batchQty = ScreenProbe.ParseRecipeBatchQuantity(title.Text);
+                _log.Debug("详情标题已确认:{Item}，读到:{Text}，单次产量:*{Qty}",
+                    displayName, ScreenProbe.Normalize(title.Text), batchQty);
+                return batchQty;
             }
             _log.Debug("详情标题校验未通过:期望 {Expected},读到 {Actual}", searchName, ScreenProbe.Normalize(title.Text));
         }
