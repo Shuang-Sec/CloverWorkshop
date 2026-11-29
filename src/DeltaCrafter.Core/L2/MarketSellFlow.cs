@@ -399,11 +399,13 @@ public sealed class MarketSellFlow
                     foreach (var candidate in candidates)
                     {
                         ct.ThrowIfCancellationRequested();
-                        if (candidate.HasBoundBadge)
+                        if (candidate.HasBoundBadge || candidate.IsDimmed)
                         {
                             sawBound.Add(req);
-                            _log.Debug("{Facility}「{Item}」跳过带左下角绑定标志的候选格({Label})。",
-                                facilityName, req.DisplayName, candidate.LabelText);
+                            _log.Debug("{Facility}「{Item}」跳过{Reason}候选格({Label},亮={Bright:0.0})。",
+                                facilityName, req.DisplayName,
+                                candidate.HasBoundBadge ? "带左下角绑定标志的" : "交易行压暗不可售的",
+                                candidate.LabelText, candidate.TileHighlightScore);
                             continue;
                         }
                         if (triedOnPage >= MaxCandidatesPerPage) break;

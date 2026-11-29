@@ -903,6 +903,35 @@ public class MarketSellFlowTests
         else Assert.True(score >= minExpectedScore, $"Expected >= {minExpectedScore} for '{tileText}' vs '{target}', got {score}");
     }
 
+    [Fact]
+    public void IsTileDimmedUnsellable_rejects_dimmed_unsellable_tiles_and_keeps_bright_sellable_tiles()
+    {
+        // 压暗不可售格：背景 ~52，即使白字也被交易行着色器压暗至 ~120（< 148）
+        var dimmed = CreateSolidFrame(200, 200, 50, 52, 56);
+        for (int y = 24; y < 34; y++)
+            for (int x = 24; x < 70; x++)
+                SetPixel(dimmed, x, y, 118, 120, 124);
+        Assert.True(ItemBindingBadgeDetector.IsTileDimmedUnsellable(dimmed, 20, 20, 80, 80));
+
+        // 高亮可售深紫底格（如 LA-3C）：底色 ~85，但白字达到 ~205（>= 148）
+        var brightPurple = CreateSolidFrame(200, 200, 78, 82, 95);
+        for (int y = 24; y < 34; y++)
+            for (int x = 24; x < 70; x++)
+                SetPixel(brightPurple, x, y, 200, 205, 210);
+        Assert.False(ItemBindingBadgeDetector.IsTileDimmedUnsellable(brightPurple, 20, 20, 80, 80));
+
+        // 匹配排序时，亮格必须严格排在压暗格之前。
+        IReadOnlyList<MarketGridCluster> clusters =
+        [
+            new("精密护甲", 1700, 300, 108.7, HasBoundBadge: false, IsDimmed: true),
+            new("精护甲", 1900, 620, 219.2, HasBoundBadge: false, IsDimmed: false),
+        ];
+        var ranked = ScreenProbe.MatchCandidatesFromClusters(clusters, 2560, 1440, "精密护甲维修包", "精密护甲维修包");
+        Assert.Equal(2, ranked.Count);
+        Assert.False(ranked[0].IsDimmed);
+        Assert.True(ranked[1].IsDimmed);
+    }
+
     private static AutomationCoordinator CreateMinimalCoordinator(AppSettings settings)
     {
         string tempDir = Path.Combine(Path.GetTempPath(), "dc-market-test-" + Guid.NewGuid().ToString("N"));

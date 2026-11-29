@@ -12,7 +12,8 @@ internal sealed record MarketGridCandidate(
     double ClickFrameX,
     double ClickFrameY,
     double TileHighlightScore,
-    bool HasBoundBadge);
+    bool HasBoundBadge,
+    bool IsDimmed = false);
 
 /// <summary>网格单页提取出的原始词簇（供单遍扫描同时匹配多个待上架物品，避免重复翻箱与重复 OCR）。</summary>
 internal sealed record MarketGridCluster(
@@ -20,7 +21,8 @@ internal sealed record MarketGridCluster(
     double ClickFrameX,
     double ClickFrameY,
     double TileHighlightScore,
-    bool HasBoundBadge);
+    bool HasBoundBadge,
+    bool IsDimmed = false);
 
 /// <summary>「△ 上架物品」弹窗的单帧只读核验快照。</summary>
 internal sealed record MarketListingSnapshot(
@@ -631,13 +633,13 @@ public sealed partial class ScreenProbe
             if (MatchesListingModalItemName(text, displayName, matchName))
                 return true;
         }
-        // 金色/红色高亮品质标题栏（如「精密护甲维修包」在 10:08 实机原图被读成「精栌甲维修包」）白字与亮底对比度偏低：
-        // 对标题 ROI 做白字二值化提取（不放宽全名匹配规则，依然严格走 MatchesListingModalItemName）。
-        foreach (int threshold in new[] { 185, 165, 200 })
+        // 金色/红色/紫色高亮品质标题栏（实测底色亮度 62–105，白字笔画亮度 140–212；10:08 实机原图将
+        // 金底「精密护甲维修包」误读成「精栌甲维修包」）：按实测分布做白字二值化提取，仍严格走 MatchesListingModalItemName。
+        foreach (int threshold in new[] { 145, 130, 160, 175 })
         {
             ct.ThrowIfCancellationRequested();
             var enhanced = CropAndEnhanceContrast(frame, roi, threshold);
-            foreach (double scale in new[] { 2.5, 2.0 })
+            foreach (double scale in new[] { 2.5, 2.0, 3.0 })
             {
                 ct.ThrowIfCancellationRequested();
                 string text = (await _ocr.ReadAsync(enhanced, roi: null, scale)).FullText;
@@ -944,10 +946,10 @@ public sealed partial class ScreenProbe
                 int lum = (frame.Bgra[o] + frame.Bgra[o + 1] + frame.Bgra[o + 2]) / 3;
                 if (lum < minLum) minLum = lum;
                 if (lum > maxLum) maxLum = lum;
-                if (lum >= 175) brightHits++;
+                if (lum >= 155) brightHits++;
             }
         }
-        return brightHits >= 4 && (maxLum - minLum) >= 40;
+        return brightHits >= 4 && (maxLum - minLum) >= 38;
     }
 
     /// <summary>
@@ -983,8 +985,9 @@ public sealed partial class ScreenProbe
                     int tileW = Math.Max(cellW, (int)Math.Round((cluster.Right - cluster.Left) * 1.15));
 
                     bool bound = ItemBindingBadgeDetector.HasBoundBadge(frame, tileLeft, tileTop, tileW, cellH);
+                    bool dimmed = ItemBindingBadgeDetector.IsTileDimmedUnsellable(frame, tileLeft, tileTop, tileW, cellH);
                     double bright = ItemBindingBadgeDetector.MeasureTileHighlightScore(frame, tileLeft, tileTop, tileW, cellH);
-                    clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound));
+                    clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound, dimmed));
                 }
             }
         }
@@ -1035,7 +1038,7 @@ public sealed partial class ScreenProbe
                 ct.ThrowIfCancellationRequested();
                 if (!HasBrightLabelCandidates(frame, half)) continue;
                 var (cropLeft, cropTop, _, _) = PixelMapper.ToPixelRect(half, frame.Width, frame.Height);
-                var enhanced = CropAndEnhanceContrast(frame, half, threshold: 155);
+                var enhanced = CropAndEnhanceContrast(frame, half, threshold: 145);
                 var detailed = await _ocr.ReadDetailedAsync(enhanced, roi: null, 2.5);
                 foreach (var words in detailed.LineWords)
                 {
@@ -1052,8 +1055,9 @@ public sealed partial class ScreenProbe
                         int tileW = Math.Max(cellW, (int)Math.Round((cluster.Right - cluster.Left) * 1.15));
 
                         bool bound = ItemBindingBadgeDetector.HasBoundBadge(frame, tileLeft, tileTop, tileW, cellH);
+                        bool dimmed = ItemBindingBadgeDetector.IsTileDimmedUnsellable(frame, tileLeft, tileTop, tileW, cellH);
                         double bright = ItemBindingBadgeDetector.MeasureTileHighlightScore(frame, tileLeft, tileTop, tileW, cellH);
-                        clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound));
+                        clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound, dimmed));
                     }
                 }
             }
@@ -1077,14 +1081,15 @@ public sealed partial class ScreenProbe
         {
             int score = ScoreMarketGridCandidate(c.Text, displayName, matchName);
             if (score <= 0) continue;
-            rawCandidates.Add(new MarketGridCandidate(c.Text, score, c.ClickFrameX, c.ClickFrameY, c.TileHighlightScore, c.HasBoundBadge));
+            rawCandidates.Add(new MarketGridCandidate(
+                c.Text, score, c.ClickFrameX, c.ClickFrameY, c.TileHighlightScore, c.HasBoundBadge, c.IsDimmed));
         }
 
         var deduped = new List<MarketGridCandidate>();
         double mergeRadiusX = cellW * 0.65;
         double mergeRadiusY = cellH * 0.55;
         foreach (var c in rawCandidates
-            .OrderBy(c => c.HasBoundBadge)
+            .OrderBy(c => c.HasBoundBadge || c.IsDimmed)
             .ThenByDescending(c => c.TileHighlightScore >= 65.0)
             .ThenByDescending(c => c.MatchScore)
             .ThenByDescending(c => c.TileHighlightScore))

@@ -134,6 +134,42 @@ internal static class ItemBindingBadgeDetector
     }
 
     /// <summary>
+    /// 判定交易行「出售」页内一个格子是否被游戏引擎整体压暗（绑定、已磨损或不可上架）。
+    /// 实机 1440p 样本测量证实：交易行压暗着色器会将不可售格子整体亮度压缩约一半（即使白字峰值也仅 ~110–132，
+    /// 均值 ~50–67），而任意可上架亮格（含深紫底 LA-3C）的峰值亮度均 &gt;= 185。
+    /// 用于在点击前直接跳过暗格，只点击亮起的可上架物品。
+    /// </summary>
+    internal static bool IsTileDimmedUnsellable(CapturedFrame frame, int tileLeft, int tileTop, int tileWidth, int tileHeight)
+    {
+        if (tileWidth < 8 || tileHeight < 8 || frame.Width <= 0 || frame.Height <= 0)
+            return false;
+
+        int x0 = Math.Clamp(tileLeft, 0, frame.Width - 1);
+        int y0 = Math.Clamp(tileTop, 0, frame.Height - 1);
+        int x1 = Math.Clamp(tileLeft + tileWidth - 1, x0, frame.Width - 1);
+        int y1 = Math.Clamp(tileTop + tileHeight - 1, y0, frame.Height - 1);
+
+        int maxLum = 0;
+        long sumLum = 0;
+        int total = 0;
+        int step = Math.Max(1, Math.Min(tileWidth, tileHeight) / 32);
+        for (int y = y0; y <= y1; y += step)
+        {
+            for (int x = x0; x <= x1; x += step)
+            {
+                int o = (y * frame.Width + x) * 4;
+                int lum = (frame.Bgra[o] + frame.Bgra[o + 1] + frame.Bgra[o + 2]) / 3;
+                if (lum > maxLum) maxLum = lum;
+                sumLum += lum;
+                total++;
+            }
+        }
+        if (total == 0) return false;
+        double avgLum = (double)sumLum / total;
+        return maxLum < 148 || (avgLum < 68.0 && maxLum < 162);
+    }
+
+    /// <summary>
     /// 估算交易行「出售」页左侧容器栏里存在的所有有效容器（槽位 0 为主仓库，1..N 为实际装备的扩容箱）。
     /// 空槽位背景平滑无图标对比度，自动跳过；适配不同玩家 0~9 个扩容箱配置。
     /// </summary>
