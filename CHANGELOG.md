@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+### 2026-11-29 底层 OCR 架构全面升级：本地深度学习 PP-OCRv5 ONNX 双引擎 + 神经网络交易行整带与双行合成
+
+- **根治系统性游戏 UI 识别痛点（PP-OCRv5 ONNX 主引擎 + Windows OCR 无缝兜底）**：
+  - 引入 `RapidOcrNet 4.2.0` + `Microsoft.ML.OnnxRuntime 1.29.0` + `SkiaSharp 3.119.1`（`ExcludeAssets="build"` 屏蔽上游未使用的拉丁模型），内置经 SHA-256 校验的官方 `RapidAI/RapidOCR v3.10.0` PP-OCRv5 中文移动版 ONNX 模型（4 文件共 21.50 MB，Apache-2.0，100% 本地 CPU 推理、零 Python、零云端上传）；
+  - 新增 `RapidOcrEngineBackend`：面向正置游戏 UI 标定 `DoAngle=false` 与 `Padding=48`（规避小按钮与窄 ROI 被 DBNet 感受野截断）、采用 `SkiaSharp` 线性重采样并显式将 GDI `BitBlt` 零 Alpha 通道归一化为 `255`、输出逐词物理像素边界框并全程加锁保证多线程安全；
+  - 升级 `OcrBrick` 为双引擎且实现 `IDisposable`（由 `AppHost.Shutdown()` 释放）：主引擎就绪时即便精简版 Windows 未装系统简体中文 OCR 语言包也可正常运行，模型缺失或单帧异常时自动无缝回退至 Windows 内置 OCR；启动日志与设置页「关于」卡片同步展示当前生效的 OCR 引擎状态。
+- **交易行神经网络 4 段重叠整带扫描、同格双行弹药标签合成与全链路提速**：
+  - `ScreenProbe.Market.cs` 新增 `BuildMarketGridNeuralBands`（4 段重叠水平分带，单页仅 4 次 ONNX 推理覆盖全部 9×12 网格，同步升级按需亮字二值化补扫走 4 段整带）与 `MergeAdjacentTwoLineTileClusters`（仅合成同一格上半区上下紧邻的两行标签，如 `4.6x30` + `AP SX` → `4.6x30 AP SX`，严禁跨格与拼接堆叠数 `80`/`120`）；
+  - `ScoreMarketGridCandidate` 针对同格双行弹药新增精确弹种后缀加权（同口径+同弹种打 **92 分**，同口径异弹种打 65 分），优先一次点中精确弹盒；
+  - `TextMatch.MatchesRecipeName` 与 `ParseRecipeBatchQuantity` 兼容生产详情 `*150` 右侧列表图标 `[≡]` 偶发尾字符（`=`/`≡`/`三`/`|`），同时保持型号差异严格校验不变；
+  - `ReadNetworkReconnectFromFrameAsync` 在神经网络主引擎下对大弹窗区（50%×30%）仅跑 `1.0x` 单遍，将全流程界面探测与挂机轮询延迟降低约 2.5–3 倍。
+- **第三方许可与合规**：`licenses/` 完整收录 `RapidOcrNet`、`RapidOCR / PaddleOCR`、`Microsoft.ML.OnnxRuntime`、`SkiaSharp` 与 `Clipper2` 官方许可及第三方通知正文，并同步更新 `THIRD-PARTY-NOTICES.md`。
+- **实机原图基准与回归验证**：
+  - 同源 15 项真实游戏截图全场景基准（含 2560×1440 历史故障原图绿色「生产」按钮、`08:00:00` 计时、补齐弹窗、断线重连，以及交易行上架弹窗、栏位分数与仓库网格）：Windows OCR 基线 **7/15（46.7%）** → PP-OCRv5 ONNX 升级后 **15/15（100.0%）**；
+  - Release x64（含 WinUI XAML）零警告零错误，单元测试 **943 通过、0 失败、0 跳过**（新增 16 项 PP-OCRv5 真实 ONNX 集成、零 Alpha GDI 帧、缺失模型无缝回退、并发与释放、神经网络分带与双行弹药合成回归用例）；`Test-ReleasePrivacy.ps1` `Source` 与 `Package` 双模式通过，自包含 `win-x64` 发布包 0 散落 `.xbf`、0 非 Windows 原生库、0 `.pdb`。
+
 ### 2026-11-29 自动上架按配方单次产量精准调节数量、金底弹窗二值化核验与主仓库归顶复位
 
 - **按配方单次产出数量（`*150` / `*4` / `*1`）闭环调节上架数量**：

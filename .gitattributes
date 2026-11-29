@@ -16,3 +16,5 @@
 *.ico binary
 *.jpg binary
 *.png binary
+# ONNX 深度学习模型权重为二进制文件，禁止 Git 改写字节。
+*.onnx binary

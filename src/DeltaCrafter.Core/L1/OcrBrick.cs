@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices.WindowsRuntime;
 using DeltaCrafter.Core.L0;
+using Serilog;
 using Windows.Globalization;
 using Windows.Graphics.Imaging;
 using Windows.Media.Ocr;
@@ -17,37 +18,96 @@ internal sealed record OcrWordBox(string Text, double Left, double Top, double R
 internal sealed record OcrDetailedReadout(OcrReadout Readout, IReadOnlyList<IReadOnlyList<OcrWordBox>> LineWords);
 
 /// <summary>
-/// Windows 内置中文 OCR 封装。约束:
-/// 1) 游戏小字号文本直接识别率差,默认放大 2 倍(最近邻)后再识别;
-/// 2) OcrEngine 有最大边长限制,超限时自动降低倍率乃至降采样(全屏诊断转储场景);
-/// 3) 缺中文语言包属环境错误,构造时立即抛出并给出安装指引,不降级到其他语言。
+/// 双引擎本地离线 OCR 封装：
+/// 1) 主引擎：PaddleOCR PP-OCRv5 中文移动版 ONNX（RapidOcrNet + SkiaSharp + ONNX Runtime），
+///    彻底解决 Windows 内置 OCR 在游戏彩底白字、亮绿边框按钮、中英混排口径与弹药标签上的频发误读/漏读；
+/// 2) 兜底引擎：Windows 内置简体中文 OCR（及可选 en-US 英文 OCR），在模型缺失或异常时自动无缝回退，绝不崩溃；
+/// 3) 若主引擎已正常加载，即便精简版 Windows 未安装系统简体中文 OCR 语言包，程序仍可完整运行。
 /// </summary>
-public sealed class OcrBrick
+public sealed class OcrBrick : IDisposable
 {
-    private readonly OcrEngine _engine;
-    private readonly OcrEngine? _englishEngine;
+    private readonly RapidOcrEngineBackend? _neural;
+    private readonly OcrEngine? _windowsZh;
+    private readonly OcrEngine? _windowsEn;
+    private readonly ILogger? _log;
+    private bool _disposed;
 
-    private OcrBrick(OcrEngine engine, OcrEngine? englishEngine)
+    private OcrBrick(
+        RapidOcrEngineBackend? neural,
+        OcrEngine? windowsZh,
+        OcrEngine? windowsEn,
+        string? neuralInitFailureReason,
+        ILogger? log)
     {
-        _engine = engine;
-        _englishEngine = englishEngine;
+        _neural = neural;
+        _windowsZh = windowsZh;
+        _windowsEn = windowsEn;
+        NeuralInitFailureReason = neuralInitFailureReason;
+        _log = log?.ForContext<OcrBrick>();
     }
 
-    internal bool HasEnglishEngine => _englishEngine is not null;
+    /// <summary>是否正在使用 PP-OCRv5 ONNX 深度学习主引擎。</summary>
+    public bool IsNeuralEngineActive => _neural is not null;
 
-    public static OcrBrick CreateSimplifiedChinese()
+    /// <summary>当前生效的 OCR 引擎说明（供启动日志与设置页展示）。</summary>
+    public string ActiveEngineName => _neural is not null
+        ? "PP-OCRv5 ONNX (本地深度学习)"
+        : "Windows 内置 OCR (兼容回退)";
+
+    /// <summary>若深度学习主引擎未能加载，记录原因供诊断；正常加载时为 null。</summary>
+    public string? NeuralInitFailureReason { get; }
+
+    internal bool HasEnglishEngine => _windowsEn is not null;
+
+    public static OcrBrick CreateSimplifiedChinese(string? modelsDirectory = null, ILogger? log = null)
     {
-        var lang = new Language("zh-Hans");
-        if (!OcrEngine.IsLanguageSupported(lang))
+        var (neural, neuralErr) = RapidOcrEngineBackend.TryCreate(modelsDirectory);
+        var windowsZh = TryCreateWindowsChineseEngine();
+        var windowsEn = TryCreateWindowsEnglishEngine();
+
+        if (neural is null && windowsZh is null)
+        {
             throw new InvalidOperationException(
-                "系统缺少简体中文 OCR 组件:请到 Windows 设置 → 时间和语言 → 语言和区域 → " +
-                "中文(简体) → 语言选项,安装「光学字符识别」后重启本程序。");
-        var engine = OcrEngine.TryCreateFromLanguage(lang)
-            ?? throw new InvalidOperationException("中文 OCR 引擎初始化失败(语言包状态异常)。");
-        return new OcrBrick(engine, TryCreateEnglishEngine());
+                $"本地深度学习 OCR 初始化失败（{neuralErr}），且系统缺少简体中文 OCR 组件：" +
+                "请检查程序 Data\\ocr 模型文件完整性，或到 Windows 设置 → 时间和语言 → 语言和区域 → " +
+                "中文(简体) → 语言选项安装「光学字符识别」后重启本程序。");
+        }
+
+        if (neural is not null)
+        {
+            log?.Information("OCR 主引擎已加载:{Engine} (模型目录:{Dir}, 系统回退:{HasFallback}, 英文辅助:{HasEn})。",
+                "PP-OCRv5 ONNX", neural.ModelsDirectory, windowsZh is not null, windowsEn is not null);
+        }
+        else
+        {
+            log?.Warning("PP-OCRv5 ONNX 主引擎未就绪({Reason})，已自动回退到 Windows 内置简体中文 OCR。", neuralErr);
+        }
+
+        return new OcrBrick(neural, windowsZh, windowsEn, neuralErr, log);
     }
 
-    private static OcrEngine? TryCreateEnglishEngine()
+    /// <summary>仅使用 Windows 内置 OCR（供单元测试回归与离线基线对比）。</summary>
+    internal static OcrBrick CreateWindowsOnly(ILogger? log = null)
+    {
+        var windowsZh = TryCreateWindowsChineseEngine()
+            ?? throw new InvalidOperationException("系统缺少简体中文 OCR 组件，无法创建 Windows OCR 基线实例。");
+        return new OcrBrick(null, windowsZh, TryCreateWindowsEnglishEngine(), "显式指定 Windows OCR 模式", log);
+    }
+
+    private static OcrEngine? TryCreateWindowsChineseEngine()
+    {
+        try
+        {
+            var lang = new Language("zh-Hans");
+            return OcrEngine.IsLanguageSupported(lang) ? OcrEngine.TryCreateFromLanguage(lang) : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static OcrEngine? TryCreateWindowsEnglishEngine()
     {
         try
         {
@@ -64,23 +124,56 @@ public sealed class OcrBrick
         }
     }
 
-    /// <summary>识别帧内区域文本。roi 为空表示整帧(诊断用)。</summary>
+    /// <summary>识别帧内区域文本。roi 为空表示整帧(诊断用)或已预裁剪帧。</summary>
     public async Task<OcrReadout> ReadAsync(CapturedFrame frame, NRect? roi = null, double upscale = 2.0) =>
         (await ReadDetailedAsync(frame, roi, upscale)).Readout;
 
     /// <summary>识别帧内区域文本并保留逐词边界框，便于在相邻标签合并为同行时精确定位目标词。</summary>
     internal Task<OcrDetailedReadout> ReadDetailedAsync(CapturedFrame frame, NRect? roi = null, double upscale = 2.0) =>
-        ReadDetailedCoreAsync(_engine, frame, roi, upscale);
+        ReadDetailedInternalAsync(frame, roi, upscale, denseGrid: false);
+
+    /// <summary>交易行高密度仓库网格专用分带识别入口（主引擎使用收紧 UnClipRatio 的神经网络预设，避免邻格粘连）。</summary>
+    internal Task<OcrDetailedReadout> ReadDenseGridDetailedAsync(CapturedFrame frame, NRect roi, double upscale = 1.5) =>
+        ReadDetailedInternalAsync(frame, roi, upscale, denseGrid: true);
 
     /// <summary>
-    /// 使用系统已安装的英文（en-US）OCR 引擎识别纯英文/数字/口径小字标签（如 4.6x30、LA-3C、.300 Blac、9/15），
-    /// 彻底避免中文 OCR 引擎将小号拉丁字母与数字强行脑补为汉字（如 LA-3C → -老lu灬、4.6x30 → 4彐）。
-    /// 未安装英文语言包时优雅退回简体中文引擎，不增加部署门槛。
+    /// 英文（en-US）辅助 OCR 通道：
+    /// 当 Windows OCR 回退或极端小字场景需要纯 ASCII 复核时提供不含汉字脑补的补充识别；
+    /// 未安装英文语言包时优雅退回当前主引擎。
     /// </summary>
-    internal Task<OcrDetailedReadout> ReadEnglishDetailedAsync(CapturedFrame frame, NRect? roi = null, double upscale = 2.5) =>
-        ReadDetailedCoreAsync(_englishEngine ?? _engine, frame, roi, upscale);
+    internal Task<OcrDetailedReadout> ReadEnglishDetailedAsync(CapturedFrame frame, NRect? roi = null, double upscale = 2.5)
+    {
+        if (_windowsEn is not null)
+            return ReadWithWindowsEngineAsync(_windowsEn, frame, roi, upscale);
+        return ReadDetailedAsync(frame, roi, upscale);
+    }
 
-    private static async Task<OcrDetailedReadout> ReadDetailedCoreAsync(
+    private async Task<OcrDetailedReadout> ReadDetailedInternalAsync(
+        CapturedFrame frame, NRect? roi, double upscale, bool denseGrid)
+    {
+        if (_neural is not null && !_disposed)
+        {
+            try
+            {
+                return await Task.Run(() => _neural.ReadDetailed(frame, roi, upscale, denseGrid));
+            }
+            catch (ObjectDisposedException)
+            {
+                throw;
+            }
+            catch (Exception ex) when (_windowsZh is not null)
+            {
+                _log?.Warning(ex, "PP-OCRv5 单帧推理异常，本次自动回退到 Windows 内置 OCR。");
+            }
+        }
+
+        if (_windowsZh is not null)
+            return await ReadWithWindowsEngineAsync(_windowsZh, frame, roi, upscale);
+
+        return new OcrDetailedReadout(new OcrReadout("", []), []);
+    }
+
+    private static async Task<OcrDetailedReadout> ReadWithWindowsEngineAsync(
         OcrEngine engine, CapturedFrame frame, NRect? roi, double upscale)
     {
         var (cx, cy, cw, ch) = roi is null
@@ -130,7 +223,7 @@ public sealed class OcrBrick
             lineWords);
     }
 
-    /// <summary>最近邻重采样(裁剪+缩放一步完成)。按 32 位像素整块拷贝并预计算 X 索引，零额外依赖。</summary>
+    /// <summary>最近邻重采样(裁剪+缩放一步完成)。保留供 Windows OCR 回退路径与既有单测共用。</summary>
     internal static byte[] NearestResample(CapturedFrame f, int cx, int cy, int cw, int ch, int dw, int dh)
     {
         var dst = new byte[dw * dh * 4];
@@ -150,5 +243,12 @@ public sealed class OcrBrick
                 dstPixels[dstRow + x] = srcPixels[srcRow + xMap[x]];
         }
         return dst;
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _neural?.Dispose();
     }
 }

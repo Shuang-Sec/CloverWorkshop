@@ -145,6 +145,8 @@
                                     <Run Text="三角洲特勤助手" />
                                     <Run Text="{x:Bind Vm.VersionText}" />
                                 </TextBlock>
+                                <TextBlock Text="{x:Bind Vm.OcrEngineStatusText}"
+                                           Style="{StaticResource SecondaryTextStyle}" />
                                 <TextBlock Text="通过画面识别与模拟操作自动收取并续造特勤处物资。请在游戏设置中使用 16:9 无边框窗口,并以管理员身份运行本程序。"
                                            Style="{StaticResource SecondaryTextStyle}" />
                             </StackPanel>

@@ -2,7 +2,7 @@
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?logo=windows)](#环境要求与运行方式)
 [![Framework](https://img.shields.io/badge/.NET-8.0%20%7C%20WinUI%203-512BD4?logo=dotnet)](#源码构建与测试)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-927%20Passed-2EA043)](#源码构建与测试)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-943%20Passed-2EA043)](#源码构建与测试)
 [![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
 《三角洲行动》特勤处本地自动制造与调度助手的非官方社区修复维护分支，基于上游 [ixekico/DeltaCrafting](https://github.com/ixekico/DeltaCrafting) `v0.4.0`（固定基线提交 `04b19179fb629bf6803dde1b17fd8857ba516d45`）持续演进。
@@ -30,14 +30,16 @@
 | 渠道 | 版本 / 状态 | 说明 |
 | --- | --- | --- |
 | **GitHub Releases** | `v0.4.0-fix.1`（2026-10-24） | 首个预发布运行包，包含手电匹配键、长标题 ROI 扩展、全角点倒计时与数据目录隔离。 |
-| **`main` 分支源码** | 持续更新（最新同步至 2026-11-29） | 在 `v0.4.0-fix.1` 基础上已完成多轮实机故障驱动的深度优化并新增「领取后自动上架交易行」功能（927 项单元测试通过），尚未重新打包新的 Release ZIP；如需最新能力请按下方[源码构建](#源码构建与测试)本地编译发布。 |
+| **`main` 分支源码** | 持续更新（最新同步至 2026-11-29） | 在 `v0.4.0-fix.1` 基础上已将核心识别引擎升级为本地离线 **PaddleOCR PP-OCRv5 ONNX 深度学习双引擎**（Windows 内置 OCR 自动兜底）并新增「领取后自动上架交易行」等深度优化（943 项单元测试通过），尚未重新打包新的 Release ZIP；如需最新能力请按下方[源码构建](#源码构建与测试)本地编译发布。 |
 
 ---
 
 ## 核心特性与深度优化
 
 ### 1. 字符识别与倒计时解析
-- **槽位名称清洗与双票高置信合并**：去空白后再修正实测中文同形误读（`喵准镜/描准镜/瞄准锯 → 瞄准镜`、`氵敫 → 激`），折叠框形/圈形零（`囗/〇/○ → 0`，保留汉字 `口`）、顿号小数点与 `PEQ一2 → PEQ-2` 连字符误读；剥离详情标题前的 `僉`/`※` 品质图标噪声；双票合并时优先保留独立标题共识、低噪声惩罚与高倍率（2x 优于 1x）读数。
+- **本地深度学习双引擎 OCR（PP-OCRv5 ONNX 主引擎 + Windows OCR 自动兜底）**：内置官方校验的 `RapidAI/RapidOCR v3.10.0` PP-OCRv5 中文移动版 ONNX 模型（约 21.5 MB，经 `RapidOcrNet 4.2.0` + `SkiaSharp` + `ONNX Runtime 1.29.0` 100% 本地 CPU 推理，零 Python、零云端上传），针对正置游戏 UI 标定 `DoAngle=false` 与 `Padding=48`、并归一化 Windows GDI `BitBlt` 零 Alpha 像素；彻底根治 Windows 内置 OCR 在暗绿亮框「生产」按钮读空、金底「精密护甲维修包」误读、中英数字混排口径与英文配件格脑补汉字（`LA-3C`、`4.6x30`、`9/15`）等系统性识别缺陷，同时在精简版未装系统中文 OCR 语言包的 Windows 环境中也可直接运行；模型缺失或异常时无缝自动回退至 Windows 内置 OCR，并在设置页展示当前生效的识别引擎。
+- **交易行神经网络 4 段重叠整带扫描与同格双行标签合成**：主引擎模式下用 4 段重叠水平分带（单页仅 4 次 ONNX 推理）取代原有 14–58 条窄切条带，自动合成同一格内上下双行弹药标签（如 `4.6x30` + `AP SX` → `4.6x30 AP SX`，阶段一精准打分 92 优于同口径异弹种 65），同时严格剔除右下角堆叠数量。
+- **槽位名称清洗与双票高置信合并**：去空白后再修正实测中文同形误读（`喵准镜/描准镜/瞄准锯 → 瞄准镜`、`氵敫 → 激`），折叠框形/圈形零（`囗/〇/○ → 0`，保留汉字 `口`）、顿号小数点与 `PEQ一2 → PEQ-2` 连字符误读；剥离详情标题前的 `僉`/`※` 品质图标噪声及 `*150` 尾部列表图标噪声；双票合并时优先保留独立标题共识、低噪声惩罚与高倍率（2x 优于 1x）读数。
 - **倒计时全链路容错**：支持独立计时 ROI 形近字归一化（`J/a/A/O/口/〇 → 0`、`& → 7`、`℃ → :0`）与详情页「剩余时尚」标签容错；当严格 `HH:MM:SS` 与主候选归一化均失败时，复用同帧原图 2x 与备用读数（零额外 OCR）救回严格六位纯数字单分隔紧凑计时（`HHMM:SS` / `HH:MMSS`），44 张历史槽位故障原图实测识别率达 **123/124**（仅余 1 张真实空白槽位）。
 - **配方目录规范化与升级保留**：内置 `Data/items.json`（rev 4）补齐 `.300 BLK TAC-TX`、`轻语战术消音器`、`PEQ-2红色激光镭指` 与 `OLIGHT WARRIOR 3S战术手电` 稳定匹配键；默认目录修订号升级时自动先备份 `.bak` 并合并保留玩家自扫描条目。
 
@@ -96,9 +98,9 @@
 DeltaCrafter-Fixed/
 ├── src/
 │   ├── DeltaCrafter.Core/         # 自动化核心（net8.0-windows10.0.19041.0）
-│   │   ├── Data/                  # 内置默认模板：anchors.json (rev 13)、items.json (rev 4)
+│   │   ├── Data/                  # 内置默认模板：anchors.json (rev 13)、items.json (rev 4)、ocr/ (PP-OCRv5 ONNX)
 │   │   ├── L0/                    # 纯数据模型与不变量（TextMatch、CountdownParser、AnchorTable、ItemBindingBadgeDetector 等）
-│   │   ├── L1/                    # 单一系统能力（OcrBrick、ScreenCaptureBrick、InputBrick、JsonStoreBrick、ShotRetention 等）
+│   │   ├── L1/                    # 单一系统能力（OcrBrick、RapidOcrEngineBackend、ScreenCaptureBrick、InputBrick、JsonStoreBrick 等）
 │   │   ├── L2/                    # 单业务流程（ScreenProbe、CollectFlow、CraftStartFlow、MarketSellFlow、LaunchFlow、ScheduleEngine 等）
 │   │   └── L3/                    # 跨流程总编排（AutomationCoordinator、ProfitPlanCoordinator、UpdateCoordinator）
 │   └── DeltaCrafter.App/          # WinUI 3 Fluent 桌面端（unpackaged 自包含 win-x64）
@@ -107,7 +109,7 @@ DeltaCrafter-Fixed/
 │       ├── Controls/ & Design/    # 卡片控件与 Fluent 设计令牌
 │       └── Services/              # 组合根 AppHost、托盘、主题、通知与行情应用服务
 ├── tests/
-│   └── DeltaCrafter.Core.Tests/   # xUnit 核心回归测试套件（927 项用例 + 脱敏样本 Fixtures）
+│   └── DeltaCrafter.Core.Tests/   # xUnit 核心回归测试套件（943 项用例 + PP-OCRv5 实机模型集成测试）
 ├── scripts/
 │   ├── build-release.ps1          # 锁定依赖还原、Release 构建、全量测试、自包含打包与 SHA-256 生成
 │   └── Test-ReleasePrivacy.ps1    # 源码（Source）与发布包（Package）双模式隐私脱敏扫描

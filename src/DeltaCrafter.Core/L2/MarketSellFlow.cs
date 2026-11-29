@@ -322,8 +322,9 @@ public sealed class MarketSellFlow
 
                 var (clusters, pageSig, sampleLabels) = await _probe.ExtractMarketGridClustersFromFrameAsync(
                     scanFrame, ct, scrolled: page > 0);
-                // 首页固定行条带若因容器半行偏移或特殊箱体布局导致词簇异常偏少，自动改用半重叠紧致条带复扫同一帧。
-                if (page == 0 && clusters.Count < 16)
+                // Windows OCR 回退模式下，首页固定行条带若因容器半行偏移导致词簇异常偏少，自动改用半重叠紧致条带复扫同一帧。
+                // PP-OCRv5 神经网络模式首遍已走 4 段重叠整带，无需重复扫。
+                if (page == 0 && clusters.Count < 16 && !_probe.IsNeuralOcrActive)
                 {
                     var (overlapClusters, overlapSig, overlapSamples) = await _probe.ExtractMarketGridClustersFromFrameAsync(
                         scanFrame, ct, scrolled: true);

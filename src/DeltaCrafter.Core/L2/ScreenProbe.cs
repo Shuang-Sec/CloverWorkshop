@@ -290,7 +290,10 @@ public sealed partial class ScreenProbe
         ct.ThrowIfCancellationRequested();
         if (ReferenceEquals(frame, _networkReadFrame) && _networkReadout is not null) return _networkReadout;
         string message = "", confirm = "", login = "";
-        foreach (double scale in new[] { 1.5, 1.0, 2.0 })
+        // PP-OCRv5 主引擎在 1.0x 原分辨率大弹窗区(50%×30%)已具备极高清晰度，单遍即可判定，
+        // 避免无断线时对大区域重复执行 3 遍 ONNX 推理（将所有界面探测与挂机轮询延迟降低约 3 倍）。
+        double[] scales = _ocr.IsNeuralEngineActive ? [1.0] : [1.5, 1.0, 2.0];
+        foreach (double scale in scales)
         {
             ct.ThrowIfCancellationRequested();
             message = (await _ocr.ReadAsync(frame, NetworkReconnectDialogRoi, scale)).FullText;

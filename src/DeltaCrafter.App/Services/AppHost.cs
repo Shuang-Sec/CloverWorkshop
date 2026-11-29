@@ -26,6 +26,7 @@ public sealed class AppHost : ICatalogSink, ICatalogLookup, IAppWindowGuard
     public UiLogSink UiSink { get; }
     public ILogger Log { get; }
     public GameWindowBrick WindowBrick { get; }
+    public OcrBrick Ocr { get; }
     public AutostartBrick Autostart { get; }
     public SleepGuardBrick SleepGuard { get; }
     public ToastNotifier Notifier { get; }
@@ -81,7 +82,7 @@ public sealed class AppHost : ICatalogSink, ICatalogLookup, IAppWindowGuard
         Catalog = Store.Load<ItemCatalog>(Paths.ItemsPath);
 
         var clock = new SystemClock();
-        var ocr = OcrBrick.CreateSimplifiedChinese(); // 缺中文包在此抛出,由 App 弹窗给指引
+        Ocr = OcrBrick.CreateSimplifiedChinese(log: Log); // 优先加载本地 PP-OCRv5 ONNX，异常时自动回退 Windows OCR
         WindowBrick = new GameWindowBrick();
         var capture = new ScreenCaptureBrick();
         var input = new InputBrick();
@@ -90,7 +91,7 @@ public sealed class AppHost : ICatalogSink, ICatalogLookup, IAppWindowGuard
         Autostart = new AutostartBrick(Log);
         Notifier = new ToastNotifier(Log);
 
-        var probe = new ScreenProbe(WindowBrick, capture, ocr, input, LoadAnchors, Paths.ShotsDir, Log);
+        var probe = new ScreenProbe(WindowBrick, capture, Ocr, input, LoadAnchors, Paths.ShotsDir, Log);
         var runner = new StepRunner(probe, Log);
         var launch = new LaunchFlow(process, WindowBrick, probe, input, () => Settings, Log);
         var nav = new SpecOpsNavFlow(probe, runner);
@@ -305,6 +306,7 @@ public sealed class AppHost : ICatalogSink, ICatalogLookup, IAppWindowGuard
         _appStop.Cancel();
         Coordinator.RequestStop();
         _tray?.Dispose();
+        Ocr.Dispose();
         SleepGuard.Dispose();
         Notifier.Unregister();
         Serilog.Log.CloseAndFlush();

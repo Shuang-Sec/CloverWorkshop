@@ -198,6 +198,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string VersionText =>
         "v" + (System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(SettingsViewModel).Assembly)?.InformationalVersion ?? "0.0.0");
 
+    public string OcrEngineStatusText => _host.Ocr.IsNeuralEngineActive
+        ? $"文字识别引擎：{_host.Ocr.ActiveEngineName}"
+        : $"文字识别引擎：{_host.Ocr.ActiveEngineName}（{_host.Ocr.NeuralInitFailureReason}）";
+
     /// <summary>显示修复版手动更新说明。CanExecute 防并发点击。</summary>
     [RelayCommand(CanExecute = nameof(CanCheckUpdate))]
     private async Task CheckUpdateAsync()

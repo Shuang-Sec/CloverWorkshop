@@ -47,6 +47,7 @@ internal sealed record MarketListingSnapshot(
 public sealed partial class ScreenProbe
 {
     internal bool HasEnglishOcr => _ocr.HasEnglishEngine;
+    internal bool IsNeuralOcrActive => _ocr.IsNeuralEngineActive;
 
     /// <summary>判断目标物品是否包含 2 位及以上连续英文字母或数字（如弹药口径 4.6x30 / .300、配件 LA-3C / PEQ-2 / H09），
     /// 以便仅在原图未命中这类目标时按需触发 en-US 英文 OCR 通道，零影响纯中文物品扫描耗时。</summary>
@@ -77,7 +78,8 @@ public sealed partial class ScreenProbe
     private static readonly Regex ListingMetaQtyPattern = new(@"(?:出售数量|数量)[^0-9]{0,6}(?<a>\d{1,4})\s*[/／]\s*(?<b>\d{1,4})", RegexOptions.Compiled);
     private static readonly Regex AmountNumberPattern = new(@"\d{1,3}(?:[,，]\d{3})+|\d{2,9}", RegexOptions.Compiled);
     private static readonly Regex AlnumTokenPattern = new(@"[A-Z0-9]{2,}(?:-[A-Z0-9]+)*", RegexOptions.Compiled);
-    private static readonly Regex RecipeBatchQuantityPattern = new(@"(?:[*×＊]|(?<![\d.])[xX])\s*(?<q>\d{1,4})\s*$", RegexOptions.Compiled);
+    private static readonly Regex RecipeBatchQuantityPattern = new(@"(?:[*×＊]|(?<![\d.])[xX])\s*(?<q>\d{1,4})(?:\s*[=≡三\|])?\s*$", RegexOptions.Compiled);
+    private static readonly Regex PureStackCountPattern = new(@"^(?:\d{1,4}|\d{1,2}/\d{1,2}|[+＋]\d{1,4})$", RegexOptions.Compiled);
 
     /// <summary>
     /// 从生产详情标题解析单次制造产出数量（如「4.6x30mm AP SX * 150」→ 150、「※LA一3C绿色激光镭指*4」→ 4、
@@ -763,11 +765,14 @@ public sealed partial class ScreenProbe
                 continue;
             }
 
-            // 2.5) 弹药口径前缀命中：游戏仓库格子会截断弹药后缀（如「4.6x30mm AP SX」仅显示「4.6x30」、
-            //      「.300 BLK TAC-TX」显示「.300 Blac...」）；阶段一召回同口径弹盒，阶段二在弹窗严格核对精确弹种。
-            if (MatchesAmmoCaliberPrefix(tileNorm, targetNorm))
+            // 2.5) 弹药口径前缀命中：游戏仓库格子会截断弹药后缀（如「4.6x30mm AP SX」第一行显示「4.6x30」、
+            //      第二行显示「AP SX」）；若同格双行合成同时命中精确弹种后缀（如 APSX / M61 / M995），优先打 92 分，
+            //      否则按同口径弹盒打 65 分召回，阶段二仍在弹窗严格核对全名。
+            if (TryMatchAmmoCaliberPrefix(tileNorm, targetNorm, out string variantSuffix))
             {
-                best = Math.Max(best, 65);
+                bool variantMatched = variantSuffix.Length >= 2 &&
+                    tileNorm.Contains(variantSuffix, StringComparison.Ordinal);
+                best = Math.Max(best, variantMatched ? 92 : 65);
                 continue;
             }
 
@@ -795,19 +800,26 @@ public sealed partial class ScreenProbe
     private static readonly Regex MetricCaliberPattern = new(@"^(?<a1>\d+(?:\.\d+)?)X(?<a2>\d+)(?:MM|R)?", RegexOptions.Compiled);
     private static readonly Regex DotCaliberPattern = new(@"^\.?(?<num>\d{2,3})(?<tag>BLK|ACP|BMG|LAP)", RegexOptions.Compiled);
 
-    internal static bool MatchesAmmoCaliberPrefix(string tileNorm, string targetNorm)
+    internal static bool MatchesAmmoCaliberPrefix(string tileNorm, string targetNorm) =>
+        TryMatchAmmoCaliberPrefix(tileNorm, targetNorm, out _);
+
+    private static bool TryMatchAmmoCaliberPrefix(string tileNorm, string targetNorm, out string variantSuffix)
     {
+        variantSuffix = "";
         var metric = MetricCaliberPattern.Match(targetNorm);
         if (metric.Success)
         {
             string cal = metric.Groups["a1"].Value + "X" + metric.Groups["a2"].Value;
-            if (tileNorm.Contains(cal, StringComparison.Ordinal))
-                return true;
-            // 容忍小字 OCR 漏掉小数点或把 x 丢掉（如 4.6x30 → 46X30 / 4.630）
-            string noDot = cal.Replace(".", "", StringComparison.Ordinal);
-            if (noDot.Length >= 4 && tileNorm.Replace(".", "", StringComparison.Ordinal).Contains(noDot, StringComparison.Ordinal))
-                return true;
-            return false;
+            bool calHit = tileNorm.Contains(cal, StringComparison.Ordinal);
+            if (!calHit)
+            {
+                // 容忍小字 OCR 漏掉小数点或把 x 丢掉（如 4.6x30 → 46X30 / 4.630）
+                string noDot = cal.Replace(".", "", StringComparison.Ordinal);
+                calHit = noDot.Length >= 4 && tileNorm.Replace(".", "", StringComparison.Ordinal).Contains(noDot, StringComparison.Ordinal);
+            }
+            if (!calHit) return false;
+            variantSuffix = targetNorm[metric.Length..];
+            return true;
         }
         var dot = DotCaliberPattern.Match(targetNorm);
         if (dot.Success)
@@ -816,7 +828,9 @@ public sealed partial class ScreenProbe
             string tag = dot.Groups["tag"].Value;
             if (!tileNorm.Contains(num, StringComparison.Ordinal)) return false;
             // .300 BLK 在仓库格子里显示为「.300 Blac...」；匹配数字 + 前 2 字母（BL/AC/BM/LA）
-            return tileNorm.Contains(tag[..2], StringComparison.Ordinal);
+            if (!tileNorm.Contains(tag[..2], StringComparison.Ordinal)) return false;
+            variantSuffix = targetNorm[dot.Length..];
+            return true;
         }
         return false;
     }
@@ -994,60 +1008,173 @@ public sealed partial class ScreenProbe
     }
 
     /// <summary>
-    /// 单遍提取「请选择要上架的道具」网格当前页的全部窄行词簇（供多个待上架物品复用同一页 OCR 结果）。
+    /// 神经网络 OCR 专用的 4 段重叠水平分带（取代 Windows OCR 的 14–58 条窄切条带）：
+    /// 每带高约 22.5% 画面（约 3.8 个格子行），相邻带重叠约 4.5%（约 0.75 个格子行），
+    /// 无论首页还是任意滚动偏移，每行标签（含 2 行弹药口径+弹种）都完整落于至少 1 个完整上下文分带内，
+    /// 单页仅需 4 次 ONNX 推理即可覆盖全部 9×12 网格。
+    /// </summary>
+    internal static IReadOnlyList<NRect> BuildMarketGridNeuralBands(NRect grid)
+    {
+        const int bandCount = 4;
+        double step = grid.H / bandCount;
+        double overlap = Math.Min(0.045, step * 0.25);
+        double gridBottom = grid.Y + grid.H;
+        var bands = new List<NRect>(bandCount);
+        for (int i = 0; i < bandCount; i++)
+        {
+            double y = Math.Max(grid.Y, grid.Y + i * step - (i > 0 ? overlap * 0.5 : 0));
+            double desiredBottom = i == bandCount - 1
+                ? gridBottom
+                : Math.Min(gridBottom, grid.Y + (i + 1) * step + overlap * 0.5);
+            double h = desiredBottom - y;
+            if (h >= 0.03)
+                bands.Add(new NRect { X = grid.X, Y = y, W = grid.W, H = h });
+        }
+        return bands;
+    }
+
+    /// <summary>
+    /// 将同一仓库格子内上下紧邻的两行标签（如第 1 行「4.6x30」+ 第 2 行「AP SX」、或「7.62x51」+「M61」）
+    /// 合成一个完整双行候选簇，同时保留原始单行簇。
+    /// 严格过滤纯堆叠数量/耐久数字（如 80、120、5/5），并约束水平左沿对齐与上半格纵向范围，绝不跨格误拼。
+    /// </summary>
+    internal static IReadOnlyList<(string Text, double Left, double Top, double Right, double Bottom)>
+        MergeAdjacentTwoLineTileClusters(
+            IReadOnlyList<(string Text, double Left, double Top, double Right, double Bottom)> rawClusters,
+            int cellWidth,
+            int cellHeight)
+    {
+        if (rawClusters.Count < 2 || cellWidth <= 0 || cellHeight <= 0)
+            return rawClusters;
+
+        var result = new List<(string Text, double Left, double Top, double Right, double Bottom)>(rawClusters.Count + 8);
+        result.AddRange(rawClusters);
+
+        double maxLeftDrift = cellWidth * 0.45;
+        double maxVerticalGap = cellHeight * 0.22;
+        double maxCombinedHeight = cellHeight * 0.56;
+
+        for (int i = 0; i < rawClusters.Count; i++)
+        {
+            var top = rawClusters[i];
+            string topNorm = Normalize(top.Text);
+            if (topNorm.Length < 2 || PureStackCountPattern.IsMatch(topNorm)) continue;
+
+            for (int j = 0; j < rawClusters.Count; j++)
+            {
+                if (i == j) continue;
+                var bottom = rawClusters[j];
+                if (bottom.Top <= top.Top + 1.0) continue;
+
+                double vGap = bottom.Top - top.Bottom;
+                if (vGap < -cellHeight * 0.12 || vGap > maxVerticalGap) continue;
+                if (bottom.Bottom - top.Top > maxCombinedHeight) continue;
+                if (Math.Abs(bottom.Left - top.Left) > maxLeftDrift) continue;
+
+                string botNorm = Normalize(bottom.Text);
+                if (botNorm.Length < 2 || PureStackCountPattern.IsMatch(botNorm)) continue;
+                if (string.Equals(topNorm, botNorm, StringComparison.OrdinalIgnoreCase)) continue;
+
+                result.Add((
+                    top.Text.Trim() + " " + bottom.Text.Trim(),
+                    Math.Min(top.Left, bottom.Left),
+                    top.Top,
+                    Math.Max(top.Right, bottom.Right),
+                    bottom.Bottom));
+            }
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// 单遍提取「请选择要上架的道具」网格当前页的全部词簇（供多个待上架物品复用同一页 OCR 结果）。
+    /// PP-OCRv5 ONNX 主引擎走 4 段重叠神经网络分带 + 同格双行合成；Windows OCR 回退时走紧致行条带。
     /// </summary>
     internal async Task<(IReadOnlyList<MarketGridCluster> Clusters, string PageSignature, string SampleLabels)>
         ExtractMarketGridClustersFromFrameAsync(CapturedFrame frame, CancellationToken ct, bool scrolled = false)
     {
         var grid = Screen(AnchorKeys.MarketSell).Roi(AnchorKeys.RoiMarketGridArea);
-        var strips = BuildMarketGridLabelStrips(grid, scrolled);
-
         int cellW = Math.Max(20, (int)Math.Round(frame.Width * ItemBindingBadgeDetector.GridCellWidthNorm));
         int cellH = Math.Max(20, (int)Math.Round(frame.Height * ItemBindingBadgeDetector.GridCellHeightNorm));
-        var clusters = new List<MarketGridCluster>();
+        var rawBoxes = new List<(string Text, double Left, double Top, double Right, double Bottom)>();
         var sigBuilder = new StringBuilder();
-        var sampleLabels = new List<string>(24);
 
-        void CollectFromDetailed(OcrDetailedReadout detailed)
+        void CollectBoxes(OcrDetailedReadout detailed)
         {
             sigBuilder.Append(Normalize(detailed.Readout.FullText));
             foreach (var words in detailed.LineWords)
             {
                 foreach (var cluster in SplitLineWordsIntoTileClusters(words, frame.Width))
                 {
-                    string clean = Normalize(cluster.Text);
-                    if (clean.Length >= 2 && sampleLabels.Count < 24 && !sampleLabels.Contains(clean))
-                        sampleLabels.Add(clean);
-
-                    double clickX = (cluster.Left + cluster.Right) / 2.0;
-                    double clickY = Math.Min(frame.Height - 4, cluster.Top + cellH * 0.45);
-                    int tileLeft = Math.Max(0, (int)Math.Round(cluster.Left - cellW * 0.08));
-                    int tileTop = Math.Max(0, (int)Math.Round(cluster.Top - cellH * 0.06));
-                    int tileW = Math.Max(cellW, (int)Math.Round((cluster.Right - cluster.Left) * 1.15));
-
-                    bool bound = ItemBindingBadgeDetector.HasBoundBadge(frame, tileLeft, tileTop, tileW, cellH);
-                    bool dimmed = ItemBindingBadgeDetector.IsTileDimmedUnsellable(frame, tileLeft, tileTop, tileW, cellH);
-                    double bright = ItemBindingBadgeDetector.MeasureTileHighlightScore(frame, tileLeft, tileTop, tileW, cellH);
-                    clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound, dimmed));
+                    if (Normalize(cluster.Text).Length == 0) continue;
+                    // 去除重叠分带接缝处的完全同位重复检出
+                    double cx = (cluster.Left + cluster.Right) / 2.0;
+                    double cy = (cluster.Top + cluster.Bottom) / 2.0;
+                    string norm = Normalize(cluster.Text);
+                    bool duplicate = rawBoxes.Any(existing =>
+                        Math.Abs(((existing.Left + existing.Right) / 2.0) - cx) < cellW * 0.35 &&
+                        Math.Abs(((existing.Top + existing.Bottom) / 2.0) - cy) < cellH * 0.28 &&
+                        string.Equals(Normalize(existing.Text), norm, StringComparison.OrdinalIgnoreCase));
+                    if (!duplicate)
+                        rawBoxes.Add(cluster);
                 }
             }
         }
 
-        foreach (var strip in strips)
+        if (_ocr.IsNeuralEngineActive)
         {
-            ct.ThrowIfCancellationRequested();
-            if (!HasStripVisualContent(frame, strip)) continue;
-            var detailed = await _ocr.ReadDetailedAsync(frame, strip, 2.5);
-            if (detailed.Readout.Lines.Count > 0)
-            {
-                CollectFromDetailed(detailed);
-            }
-            else
+            var bands = BuildMarketGridNeuralBands(grid);
+            foreach (var band in bands)
             {
                 ct.ThrowIfCancellationRequested();
-                var fallback = await _ocr.ReadDetailedAsync(frame, strip, 2.0);
-                CollectFromDetailed(fallback);
+                if (!HasStripVisualContent(frame, band)) continue;
+                var detailed = await _ocr.ReadDenseGridDetailedAsync(frame, band, 1.5);
+                CollectBoxes(detailed);
             }
+        }
+        else
+        {
+            var strips = BuildMarketGridLabelStrips(grid, scrolled);
+            foreach (var strip in strips)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (!HasStripVisualContent(frame, strip)) continue;
+                var detailed = await _ocr.ReadDetailedAsync(frame, strip, 2.5);
+                if (detailed.Readout.Lines.Count > 0)
+                {
+                    CollectBoxes(detailed);
+                }
+                else
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var fallback = await _ocr.ReadDetailedAsync(frame, strip, 2.0);
+                    CollectBoxes(fallback);
+                }
+            }
+        }
+
+        var mergedBoxes = _ocr.IsNeuralEngineActive
+            ? MergeAdjacentTwoLineTileClusters(rawBoxes, cellW, cellH)
+            : rawBoxes;
+
+        var clusters = new List<MarketGridCluster>(mergedBoxes.Count);
+        var sampleLabels = new List<string>(24);
+        foreach (var cluster in mergedBoxes)
+        {
+            string clean = Normalize(cluster.Text);
+            if (clean.Length >= 2 && sampleLabels.Count < 24 && !sampleLabels.Contains(clean))
+                sampleLabels.Add(clean);
+
+            double clickX = (cluster.Left + cluster.Right) / 2.0;
+            double clickY = Math.Min(frame.Height - 4, cluster.Top + cellH * 0.45);
+            int tileLeft = Math.Max(0, (int)Math.Round(cluster.Left - cellW * 0.08));
+            int tileTop = Math.Max(0, (int)Math.Round(cluster.Top - cellH * 0.06));
+            int tileW = Math.Max(cellW, (int)Math.Round((cluster.Right - cluster.Left) * 1.15));
+
+            bool bound = ItemBindingBadgeDetector.HasBoundBadge(frame, tileLeft, tileTop, tileW, cellH);
+            bool dimmed = ItemBindingBadgeDetector.IsTileDimmedUnsellable(frame, tileLeft, tileTop, tileW, cellH);
+            double bright = ItemBindingBadgeDetector.MeasureTileHighlightScore(frame, tileLeft, tileTop, tileW, cellH);
+            clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound, dimmed));
         }
 
         return (clusters, sigBuilder.ToString(), string.Join("/", sampleLabels));
@@ -1063,45 +1190,64 @@ public sealed partial class ScreenProbe
         CapturedFrame frame, CancellationToken ct, bool scrolled = false)
     {
         var grid = Screen(AnchorKeys.MarketSell).Roi(AnchorKeys.RoiMarketGridArea);
-        var strips = BuildMarketGridLabelStrips(grid, scrolled);
         int cellW = Math.Max(20, (int)Math.Round(frame.Width * ItemBindingBadgeDetector.GridCellWidthNorm));
         int cellH = Math.Max(20, (int)Math.Round(frame.Height * ItemBindingBadgeDetector.GridCellHeightNorm));
-        var clusters = new List<MarketGridCluster>();
+        var rawBoxes = new List<(string Text, double Left, double Top, double Right, double Bottom)>();
 
-        foreach (var strip in strips)
+        async Task ScanEnhancedRegionAsync(NRect region, double scale)
         {
             ct.ThrowIfCancellationRequested();
-            if (!HasBrightLabelCandidates(frame, strip)) continue;
-
-            var (leftHalf, rightHalf) = BuildSplitHalfStrips(strip);
-            foreach (var half in new[] { leftHalf, rightHalf })
+            if (!HasBrightLabelCandidates(frame, region)) return;
+            var (cropLeft, cropTop, _, _) = PixelMapper.ToPixelRect(region, frame.Width, frame.Height);
+            var enhanced = CropAndEnhanceContrast(frame, region, threshold: 145);
+            var detailed = _ocr.IsNeuralEngineActive
+                ? await _ocr.ReadDenseGridDetailedAsync(enhanced, new NRect { X = 0, Y = 0, W = 1, H = 1 }, scale)
+                : await _ocr.ReadDetailedAsync(enhanced, roi: null, scale);
+            foreach (var words in detailed.LineWords)
             {
-                ct.ThrowIfCancellationRequested();
-                if (!HasBrightLabelCandidates(frame, half)) continue;
-                var (cropLeft, cropTop, _, _) = PixelMapper.ToPixelRect(half, frame.Width, frame.Height);
-                var enhanced = CropAndEnhanceContrast(frame, half, threshold: 145);
-                var detailed = await _ocr.ReadDetailedAsync(enhanced, roi: null, 2.5);
-                foreach (var words in detailed.LineWords)
+                var mappedWords = words
+                    .Select(w => new OcrWordBox(w.Text, w.Left + cropLeft, w.Top + cropTop, w.Right + cropLeft, w.Bottom + cropTop))
+                    .ToList();
+                foreach (var cluster in SplitLineWordsIntoTileClusters(mappedWords, frame.Width))
                 {
-                    // 将裁剪局部坐标还原到整帧物理像素坐标后再按词距拆簇。
-                    var mappedWords = words
-                        .Select(w => new OcrWordBox(w.Text, w.Left + cropLeft, w.Top + cropTop, w.Right + cropLeft, w.Bottom + cropTop))
-                        .ToList();
-                    foreach (var cluster in SplitLineWordsIntoTileClusters(mappedWords, frame.Width))
-                    {
-                        double clickX = (cluster.Left + cluster.Right) / 2.0;
-                        double clickY = Math.Min(frame.Height - 4, cluster.Top + cellH * 0.45);
-                        int tileLeft = Math.Max(0, (int)Math.Round(cluster.Left - cellW * 0.08));
-                        int tileTop = Math.Max(0, (int)Math.Round(cluster.Top - cellH * 0.06));
-                        int tileW = Math.Max(cellW, (int)Math.Round((cluster.Right - cluster.Left) * 1.15));
-
-                        bool bound = ItemBindingBadgeDetector.HasBoundBadge(frame, tileLeft, tileTop, tileW, cellH);
-                        bool dimmed = ItemBindingBadgeDetector.IsTileDimmedUnsellable(frame, tileLeft, tileTop, tileW, cellH);
-                        double bright = ItemBindingBadgeDetector.MeasureTileHighlightScore(frame, tileLeft, tileTop, tileW, cellH);
-                        clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound, dimmed));
-                    }
+                    if (Normalize(cluster.Text).Length > 0)
+                        rawBoxes.Add(cluster);
                 }
             }
+        }
+
+        if (_ocr.IsNeuralEngineActive)
+        {
+            foreach (var band in BuildMarketGridNeuralBands(grid))
+                await ScanEnhancedRegionAsync(band, 1.5);
+            rawBoxes = MergeAdjacentTwoLineTileClusters(rawBoxes, cellW, cellH).ToList();
+        }
+        else
+        {
+            var strips = BuildMarketGridLabelStrips(grid, scrolled);
+            foreach (var strip in strips)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (!HasBrightLabelCandidates(frame, strip)) continue;
+                var (leftHalf, rightHalf) = BuildSplitHalfStrips(strip);
+                await ScanEnhancedRegionAsync(leftHalf, 2.5);
+                await ScanEnhancedRegionAsync(rightHalf, 2.5);
+            }
+        }
+
+        var clusters = new List<MarketGridCluster>(rawBoxes.Count);
+        foreach (var cluster in rawBoxes)
+        {
+            double clickX = (cluster.Left + cluster.Right) / 2.0;
+            double clickY = Math.Min(frame.Height - 4, cluster.Top + cellH * 0.45);
+            int tileLeft = Math.Max(0, (int)Math.Round(cluster.Left - cellW * 0.08));
+            int tileTop = Math.Max(0, (int)Math.Round(cluster.Top - cellH * 0.06));
+            int tileW = Math.Max(cellW, (int)Math.Round((cluster.Right - cluster.Left) * 1.15));
+
+            bool bound = ItemBindingBadgeDetector.HasBoundBadge(frame, tileLeft, tileTop, tileW, cellH);
+            bool dimmed = ItemBindingBadgeDetector.IsTileDimmedUnsellable(frame, tileLeft, tileTop, tileW, cellH);
+            double bright = ItemBindingBadgeDetector.MeasureTileHighlightScore(frame, tileLeft, tileTop, tileW, cellH);
+            clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound, dimmed));
         }
         return clusters;
     }

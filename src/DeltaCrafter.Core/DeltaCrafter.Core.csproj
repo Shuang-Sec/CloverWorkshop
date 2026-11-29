@@ -13,12 +13,21 @@
     <!-- schtasks 输出走 OEM 中文代码页(936);该 Provider 不在共享框架内,需显式引入,
          否则 Encoding.GetEncoding(936) 运行时抛异常、CodePagesEncodingProvider 编译不过。 -->
     <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" />
+    <!-- 本地离线深度学习 OCR 引擎(PP-OCRv5 中文移动版 ONNX + SkiaSharp + ONNX Runtime)。
+         ExcludeAssets="build" 屏蔽其默认 .targets 拷贝未使用的拉丁模型,改由下方 Data\ocr 精确分发已校验的中文模型。 -->
+    <PackageReference Include="RapidOcrNet" Version="4.2.0" ExcludeAssets="build" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="3.119.1" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- 默认数据随构建输出到 Data\,首次运行复制到 %LocalAppData%\DeltaCrafter 后即以后者为准。 -->
+    <!-- 默认数据随构建输出到 Data\,首次运行复制到 %LocalAppData%\DeltaCrafterFixed 后即以后者为准。 -->
     <Content Include="Data\anchors.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Data\items.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 官方 RapidAI/RapidOCR v3.10.0 PP-OCRv5 中文移动版 ONNX 模型(只读随程序分发,不拷贝至 AppData)。 -->
+    <Content Include="Data\ocr\ch_PP-OCRv5_det_mobile.onnx" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Data\ocr\ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Data\ocr\ch_PP-OCRv5_rec_mobile.onnx" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Data\ocr\ppocrv5_dict.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
