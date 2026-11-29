@@ -497,7 +497,7 @@ public sealed class MarketSellFlow
                         if (resolved.Status == MarketSellStatus.Listed && pending.Count > 0)
                         {
                             _probe.ParkCursorAtNormalizedPoint(hwnd, ScreenProbe.MarketNeutralParkPoint);
-                            await Task.Delay(180, ct);
+                            await Task.Delay(260, ct);
                             var refreshed = _probe.Capture(hwnd);
                             (clusters, previousSig, _) = await _probe.ExtractMarketGridClustersFromFrameAsync(
                                 refreshed, ct, scrolled: page > 0);

@@ -2,7 +2,7 @@
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?logo=windows)](#环境要求与运行方式)
 [![Framework](https://img.shields.io/badge/.NET-8.0%20%7C%20WinUI%203-512BD4?logo=dotnet)](#源码构建与测试)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-971%20Passed-2EA043)](#源码构建与测试)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-973%20Passed-2EA043)](#源码构建与测试)
 [![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
 《三角洲行动》特勤处本地自动制造与调度助手的非官方社区修复维护分支，基于上游 [ixekico/DeltaCrafting](https://github.com/ixekico/DeltaCrafting) `v0.4.0`（固定基线提交 `04b19179fb629bf6803dde1b17fd8857ba516d45`）持续演进。
@@ -30,7 +30,7 @@
 | 渠道 | 版本 / 状态 | 说明 |
 | --- | --- | --- |
 | **GitHub Releases** | `v0.4.0-fix.1`（2026-10-24） | 首个预发布运行包，包含手电匹配键、长标题 ROI 扩展、全角点倒计时与数据目录隔离。 |
-| **`main` 分支源码** | 持续更新（最新同步至 2026-11-29） | 在 `v0.4.0-fix.1` 基础上已将核心识别引擎升级为本地离线 **PaddleOCR PP-OCRv5 ONNX 深度学习双引擎**（Windows 内置 OCR 自动兜底）并完成伽马无关压暗格硬过滤、配方单次产量持久化回填与全批量自动上架深度优化（971 项单元测试通过），尚未重新打包新的 Release ZIP；如需最新能力请按下方[源码构建](#源码构建与测试)本地编译发布。 |
+| **`main` 分支源码** | 持续更新（最新同步至 2026-11-29） | 在 `v0.4.0-fix.1` 基础上已将核心识别引擎升级为本地离线 **PaddleOCR PP-OCRv5 ONNX 深度学习双引擎**（Windows 内置 OCR 自动兜底）并完成伽马无关压暗格硬过滤、配方单次产量持久化回填与全批量自动上架深度优化（973 项单元测试通过），尚未重新打包新的 Release ZIP；如需最新能力请按下方[源码构建](#源码构建与测试)本地编译发布。 |
 
 ---
 
@@ -109,7 +109,7 @@ DeltaCrafter-Fixed/
 │       ├── Controls/ & Design/    # 卡片控件与 Fluent 设计令牌
 │       └── Services/              # 组合根 AppHost、托盘、主题、通知与行情应用服务
 ├── tests/
-│   └── DeltaCrafter.Core.Tests/   # xUnit 核心回归测试套件（971 项用例 + PP-OCRv5 实机模型集成测试）
+│   └── DeltaCrafter.Core.Tests/   # xUnit 核心回归测试套件（973 项用例 + PP-OCRv5 实机模型集成测试）
 ├── scripts/
 │   ├── build-release.ps1          # 锁定依赖还原、Release 构建、全量测试、自包含打包与 SHA-256 生成
 │   └── Test-ReleasePrivacy.ps1    # 源码（Source）与发布包（Package）双模式隐私脱敏扫描

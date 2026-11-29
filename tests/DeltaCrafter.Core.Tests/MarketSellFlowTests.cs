@@ -1151,6 +1151,95 @@ public class MarketSellFlowTests
         Assert.True(TextMatch.MatchesRecipeName(title, title.Split('*')[0].Trim()));
     }
 
+    [Fact]
+    public void BuildMarketGridCluster_never_false_skips_bright_multicell_item_with_white_artwork_and_clamps_click_in_grid()
+    {
+        // 复现 2026-11-29 18:11:51 实机故障：3×2 亮起可售「精密护甲维修包」在 1×cellH 下沿存在白色金属箱体与暗阴影，
+        // 直接运行 1×1 HasBoundBadge 会假阳性返回 true；但同帧纯白基准压暗检测已明确判定其为亮格(!IsDimmed)，
+        // BuildMarketGridCluster 绝不得将其误标为 HasBoundBadge 跳过。
+        var frame = CreateSolidFrame(1000, 600, 62, 66, 72);
+        // 写入高亮白字标签笔画（y=102..112, x=660..710）
+        for (int y = 102; y <= 112; y++)
+            for (int x = 660; x <= 710; x++)
+                SetPixel(frame, x, y, 235, 238, 240);
+        // 在 1×cellH 左下角（y=128..137, x=658..668）绘制亮银白箱体边角 + 深阴影，使其精确命中 HasBoundBadge
+        for (int y = 128; y <= 136; y++)
+            for (int x = 660; x <= 666; x++)
+                SetPixel(frame, x, y, 225, 228, 230);
+
+        Assert.True(ItemBindingBadgeDetector.HasBoundBadge(frame, 656, 100, 60, 38));
+
+        var brightCluster = ScreenProbe.BuildMarketGridCluster(
+            frame,
+            ("精密护甲", 658, 100, 712, 114),
+            refWhiteLum: 240,
+            cellW: 36,
+            cellH: 38,
+            gridLeftPx: 642,
+            gridRightLimitPx: 946,
+            gridBottomLimitPx: 540);
+        Assert.False(brightCluster.IsDimmed);
+        Assert.False(brightCluster.HasBoundBadge);
+
+        // 底边半露出格子的点击坐标必须被夹紧在网格视口内，绝不点到网格外。
+        var bottomEdgeCluster = ScreenProbe.BuildMarketGridCluster(
+            frame,
+            ("LA-3C", 940, 535, 960, 545),
+            refWhiteLum: 240,
+            cellW: 36,
+            cellH: 38,
+            gridLeftPx: 642,
+            gridRightLimitPx: 946,
+            gridBottomLimitPx: 540);
+        Assert.InRange(bottomEdgeCluster.ClickFrameX, 646, 946);
+        Assert.InRange(bottomEdgeCluster.ClickFrameY, 4, 540);
+
+        // 真正压暗不可售的格子（字亮 100 / 240 = 0.42）必须继续被稳定判为 IsDimmed=true 跳过。
+        var dimFrame = CreateSolidFrame(1000, 600, 42, 44, 48);
+        for (int y = 102; y <= 112; y++)
+            for (int x = 660; x <= 710; x++)
+                SetPixel(dimFrame, x, y, 100, 102, 104);
+        var dimmedCluster = ScreenProbe.BuildMarketGridCluster(
+            dimFrame,
+            ("精密护甲", 658, 100, 712, 114),
+            refWhiteLum: 240,
+            cellW: 36,
+            cellH: 38,
+            gridLeftPx: 642,
+            gridRightLimitPx: 946,
+            gridBottomLimitPx: 540);
+        Assert.True(dimmedCluster.IsDimmed);
+    }
+
+    [Fact]
+    public void IsGridScrollbarUnchanged_ignores_outer_mist_animation_and_detects_real_thumb_movement()
+    {
+        var grid = new NRect { X = 0.642, Y = 0.163, W = 0.308, H = 0.744 };
+        var frameA = CreateSolidFrame(1000, 600, 40, 45, 50);
+        var frameB = CreateSolidFrame(1000, 600, 40, 45, 50);
+
+        // 在实际滚动条轨道（x=948..950）绘制相同位置的亮滑块
+        for (int y = 120; y <= 240; y++)
+            for (int x = 948; x <= 950; x++)
+            {
+                SetPixel(frameA, x, y, 220, 220, 220);
+                SetPixel(frameB, x, y, 220, 220, 220);
+            }
+        // 在面板右侧外雾面背景（x=954..970）制造大幅亮度变化，不应干扰滚动条静止判定。
+        for (int y = 100; y <= 540; y++)
+            for (int x = 954; x <= 970; x++)
+                SetPixel(frameB, x, y, 165, 170, 175);
+
+        Assert.True(ScreenProbe.IsGridScrollbarUnchanged(frameA, frameB, grid));
+
+        // 真正下滚时滑块移至 y=300..420，必须立即检出滚动条变化。
+        var frameScrolled = CreateSolidFrame(1000, 600, 40, 45, 50);
+        for (int y = 300; y <= 420; y++)
+            for (int x = 948; x <= 950; x++)
+                SetPixel(frameScrolled, x, y, 220, 220, 220);
+        Assert.False(ScreenProbe.IsGridScrollbarUnchanged(frameA, frameScrolled, grid));
+    }
+
     private static AutomationCoordinator CreateMinimalCoordinator(AppSettings settings)
     {
         string tempDir = Path.Combine(Path.GetTempPath(), "dc-market-test-" + Guid.NewGuid().ToString("N"));

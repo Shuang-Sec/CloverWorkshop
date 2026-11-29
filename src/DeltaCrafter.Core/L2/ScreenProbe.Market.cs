@@ -350,7 +350,7 @@ public sealed partial class ScreenProbe
         {
             X = gridRoi.X,
             Y = gridRoi.Y,
-            W = Math.Min(1.0 - gridRoi.X, gridRoi.W + 0.014),
+            W = Math.Min(1.0 - gridRoi.X, gridRoi.W + 0.003),
             H = gridRoi.H,
         };
         var (left, top, width, height) = PixelMapper.ToPixelRect(expanded, current.Width, current.Height);
@@ -382,11 +382,13 @@ public sealed partial class ScreenProbe
     {
         if (previous.Width != current.Width || previous.Height != current.Height || previous.Width <= 0)
             return false;
+        // 实机逐列测量证实滚动条滑块严格位于 x=0.9473..0.9502；右侧 >0.952 为仓库面板外的动态雾面背景，
+        // 必须收紧到真实滚动条轨道（0.9465..0.9520），避免外侧雾面动画触发误判导致主仓库见底后重复空翻。
         var track = new NRect
         {
-            X = Math.Min(0.99, gridRoi.X + gridRoi.W - 0.002),
+            X = Math.Min(0.99, gridRoi.X + gridRoi.W - 0.0035),
             Y = gridRoi.Y,
-            W = Math.Min(0.016, 1.0 - Math.Min(0.99, gridRoi.X + gridRoi.W - 0.002)),
+            W = Math.Min(0.0055, 1.0 - Math.Min(0.99, gridRoi.X + gridRoi.W - 0.0035)),
             H = gridRoi.H,
         };
         var (left, top, width, height) = PixelMapper.ToPixelRect(track, current.Width, current.Height);
@@ -1200,8 +1202,9 @@ public sealed partial class ScreenProbe
 
         var marketSpec = Screen(AnchorKeys.MarketSell);
         int refWhiteLum = ItemBindingBadgeDetector.MeasureReferenceWhiteLum(frame, marketSpec.Probe.Roi);
-        var (gridPxX, _, gridPxW, _) = PixelMapper.ToPixelRect(grid, frame.Width, frame.Height);
+        var (gridPxX, gridPxY, gridPxW, gridPxH) = PixelMapper.ToPixelRect(grid, frame.Width, frame.Height);
         int gridRightLimitPx = Math.Max(gridPxX + 8, gridPxX + gridPxW - 4);
+        int gridBottomLimitPx = Math.Clamp(gridPxY + gridPxH - 4, 4, frame.Height - 4);
 
         var clusters = new List<MarketGridCluster>(mergedBoxes.Count);
         var sampleLabels = new List<string>(24);
@@ -1211,20 +1214,43 @@ public sealed partial class ScreenProbe
             if (clean.Length >= 2 && sampleLabels.Count < 24 && !sampleLabels.Contains(clean))
                 sampleLabels.Add(clean);
 
-            double clickX = (cluster.Left + cluster.Right) / 2.0;
-            double clickY = Math.Min(frame.Height - 4, cluster.Top + cellH * 0.45);
-            int tileLeft = Math.Max(0, (int)Math.Round(cluster.Left - cellW * 0.04));
-            int tileTop = Math.Max(0, (int)Math.Round(cluster.Top));
-            int tileW = Math.Max(cellW, (int)Math.Round((cluster.Right - cluster.Left) * 1.10));
-
-            bool bound = ItemBindingBadgeDetector.HasBoundBadge(frame, tileLeft, tileTop, tileW, cellH);
-            var (dimmed, relLabel, _) = ItemBindingBadgeDetector.EvaluateTileDimmedRelative(
-                frame, refWhiteLum, cluster.Left, cluster.Top, cluster.Right, cluster.Bottom, cellW, cellH, gridRightLimitPx);
-            double bright = ItemBindingBadgeDetector.MeasureTileHighlightScore(frame, tileLeft, tileTop, tileW, cellH);
-            clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound, dimmed, relLabel));
+            clusters.Add(BuildMarketGridCluster(
+                frame, cluster, refWhiteLum, cellW, cellH, gridPxX, gridRightLimitPx, gridBottomLimitPx));
         }
 
         return (clusters, sigBuilder.ToString(), string.Join("/", sampleLabels));
+    }
+
+    /// <summary>
+    /// 从单格 OCR 文本框构造交易行「出售（请选择要上架的道具）」候选词簇：
+    /// 1) 点击坐标夹紧在当前网格视口内（防止底边半露出格子点到网格外）；
+    /// 2) 以同帧纯白基准伽马无关压暗检测（EvaluateTileDimmedRelative）判定游戏引擎是否已将该格压暗不可售；
+    /// 3) 交易行「出售」页中游戏引擎会对全部绑定/损耗/不可售格施加压暗着色器，而多格大件（如 3×2 精密护甲维修包、
+    ///    2×3 野战徒步背包、3×3 护甲）高超过 1×cellH，在亮格上按 1×cellH 运行 HasBoundBadge 会切中白色/银色 3D 图标
+    ///    导致假阳性误杀（2026-11-29 18:11 实机复现）。因此仅对已压暗格附加 HasBoundBadge 标记；亮起可售格（!dimmed）
+    ///    绝不被 1×1 像素启发式误杀，点开弹窗后仍由 Stage 2 严格复核完整名称与绑定/禁售红线。
+    /// </summary>
+    internal static MarketGridCluster BuildMarketGridCluster(
+        CapturedFrame frame,
+        (string Text, double Left, double Top, double Right, double Bottom) cluster,
+        int refWhiteLum,
+        int cellW,
+        int cellH,
+        int gridLeftPx,
+        int gridRightLimitPx,
+        int gridBottomLimitPx)
+    {
+        double clickX = Math.Clamp((cluster.Left + cluster.Right) / 2.0, gridLeftPx + 4, gridRightLimitPx);
+        double clickY = Math.Clamp(cluster.Top + cellH * 0.45, 4, gridBottomLimitPx);
+        int tileLeft = Math.Max(0, (int)Math.Round(cluster.Left - cellW * 0.04));
+        int tileTop = Math.Max(0, (int)Math.Round(cluster.Top));
+        int tileW = Math.Max(cellW, (int)Math.Round((cluster.Right - cluster.Left) * 1.10));
+
+        var (dimmed, relLabel, _) = ItemBindingBadgeDetector.EvaluateTileDimmedRelative(
+            frame, refWhiteLum, cluster.Left, cluster.Top, cluster.Right, cluster.Bottom, cellW, cellH, gridRightLimitPx);
+        bool bound = dimmed && ItemBindingBadgeDetector.HasBoundBadge(frame, tileLeft, tileTop, tileW, cellH);
+        double bright = ItemBindingBadgeDetector.MeasureTileHighlightScore(frame, tileLeft, tileTop, tileW, cellH);
+        return new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound, dimmed, relLabel);
     }
 
     /// <summary>
@@ -1284,23 +1310,15 @@ public sealed partial class ScreenProbe
 
         var marketSpec = Screen(AnchorKeys.MarketSell);
         int refWhiteLum = ItemBindingBadgeDetector.MeasureReferenceWhiteLum(frame, marketSpec.Probe.Roi);
-        var (gridPxX, _, gridPxW, _) = PixelMapper.ToPixelRect(grid, frame.Width, frame.Height);
+        var (gridPxX, gridPxY, gridPxW, gridPxH) = PixelMapper.ToPixelRect(grid, frame.Width, frame.Height);
         int gridRightLimitPx = Math.Max(gridPxX + 8, gridPxX + gridPxW - 4);
+        int gridBottomLimitPx = Math.Clamp(gridPxY + gridPxH - 4, 4, frame.Height - 4);
 
         var clusters = new List<MarketGridCluster>(rawBoxes.Count);
         foreach (var cluster in rawBoxes)
         {
-            double clickX = (cluster.Left + cluster.Right) / 2.0;
-            double clickY = Math.Min(frame.Height - 4, cluster.Top + cellH * 0.45);
-            int tileLeft = Math.Max(0, (int)Math.Round(cluster.Left - cellW * 0.04));
-            int tileTop = Math.Max(0, (int)Math.Round(cluster.Top));
-            int tileW = Math.Max(cellW, (int)Math.Round((cluster.Right - cluster.Left) * 1.10));
-
-            bool bound = ItemBindingBadgeDetector.HasBoundBadge(frame, tileLeft, tileTop, tileW, cellH);
-            var (dimmed, relLabel, _) = ItemBindingBadgeDetector.EvaluateTileDimmedRelative(
-                frame, refWhiteLum, cluster.Left, cluster.Top, cluster.Right, cluster.Bottom, cellW, cellH, gridRightLimitPx);
-            double bright = ItemBindingBadgeDetector.MeasureTileHighlightScore(frame, tileLeft, tileTop, tileW, cellH);
-            clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound, dimmed, relLabel));
+            clusters.Add(BuildMarketGridCluster(
+                frame, cluster, refWhiteLum, cellW, cellH, gridPxX, gridRightLimitPx, gridBottomLimitPx));
         }
         return clusters;
     }
@@ -1322,8 +1340,9 @@ public sealed partial class ScreenProbe
 
         var marketSpec = Screen(AnchorKeys.MarketSell);
         int refWhiteLum = ItemBindingBadgeDetector.MeasureReferenceWhiteLum(frame, marketSpec.Probe.Roi);
-        var (gridPxX, _, gridPxW, _) = PixelMapper.ToPixelRect(grid, frame.Width, frame.Height);
+        var (gridPxX, gridPxY, gridPxW, gridPxH) = PixelMapper.ToPixelRect(grid, frame.Width, frame.Height);
         int gridRightLimitPx = Math.Max(gridPxX + 8, gridPxX + gridPxW - 4);
+        int gridBottomLimitPx = Math.Clamp(gridPxY + gridPxH - 4, 4, frame.Height - 4);
 
         void CollectMapped(OcrDetailedReadout detailed, int offsetX, int offsetY)
         {
@@ -1334,17 +1353,8 @@ public sealed partial class ScreenProbe
                     : words.Select(w => new OcrWordBox(w.Text, w.Left + offsetX, w.Top + offsetY, w.Right + offsetX, w.Bottom + offsetY)).ToList();
                 foreach (var cluster in SplitLineWordsIntoTileClusters(mappedWords, frame.Width))
                 {
-                    double clickX = (cluster.Left + cluster.Right) / 2.0;
-                    double clickY = Math.Min(frame.Height - 4, cluster.Top + cellH * 0.45);
-                    int tileLeft = Math.Max(0, (int)Math.Round(cluster.Left - cellW * 0.04));
-                    int tileTop = Math.Max(0, (int)Math.Round(cluster.Top));
-                    int tileW = Math.Max(cellW, (int)Math.Round((cluster.Right - cluster.Left) * 1.10));
-
-                    bool bound = ItemBindingBadgeDetector.HasBoundBadge(frame, tileLeft, tileTop, tileW, cellH);
-                    var (dimmed, relLabel, _) = ItemBindingBadgeDetector.EvaluateTileDimmedRelative(
-                        frame, refWhiteLum, cluster.Left, cluster.Top, cluster.Right, cluster.Bottom, cellW, cellH, gridRightLimitPx);
-                    double bright = ItemBindingBadgeDetector.MeasureTileHighlightScore(frame, tileLeft, tileTop, tileW, cellH);
-                    clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound, dimmed, relLabel));
+                    clusters.Add(BuildMarketGridCluster(
+                        frame, cluster, refWhiteLum, cellW, cellH, gridPxX, gridRightLimitPx, gridBottomLimitPx));
                 }
             }
         }
