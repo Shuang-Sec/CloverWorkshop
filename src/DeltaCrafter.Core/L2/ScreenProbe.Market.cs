@@ -13,7 +13,8 @@ internal sealed record MarketGridCandidate(
     double ClickFrameY,
     double TileHighlightScore,
     bool HasBoundBadge,
-    bool IsDimmed = false);
+    bool IsDimmed = false,
+    double RelLabelLum = 1.0);
 
 /// <summary>网格单页提取出的原始词簇（供单遍扫描同时匹配多个待上架物品，避免重复翻箱与重复 OCR）。</summary>
 internal sealed record MarketGridCluster(
@@ -22,7 +23,8 @@ internal sealed record MarketGridCluster(
     double ClickFrameY,
     double TileHighlightScore,
     bool HasBoundBadge,
-    bool IsDimmed = false);
+    bool IsDimmed = false,
+    double RelLabelLum = 1.0);
 
 /// <summary>「△ 上架物品」弹窗的单帧只读核验快照。</summary>
 internal sealed record MarketListingSnapshot(
@@ -766,13 +768,21 @@ public sealed partial class ScreenProbe
             }
 
             // 2.5) 弹药口径前缀命中：游戏仓库格子会截断弹药后缀（如「4.6x30mm AP SX」第一行显示「4.6x30」、
-            //      第二行显示「AP SX」）；若同格双行合成同时命中精确弹种后缀（如 APSX / M61 / M995），优先打 92 分，
+            //      第二行显示「AP SX」）；若同格双行合成同时命中精确弹种后缀（如 APSX / M61 / M995），优先打 92 分；
+            //      若明确携带相互冲突的其它弹种后缀（如目标 AP SX 而该格写着 FMJ SX），直接返回 -1 显式冲突拒点，
             //      否则按同口径弹盒打 65 分召回，阶段二仍在弹窗严格核对全名。
-            if (TryMatchAmmoCaliberPrefix(tileNorm, targetNorm, out string variantSuffix))
+            if (TryMatchAmmoCaliberPrefix(tileNorm, targetNorm, out string targetVariant, out string tileVariant))
             {
-                bool variantMatched = variantSuffix.Length >= 2 &&
-                    tileNorm.Contains(variantSuffix, StringComparison.Ordinal);
-                best = Math.Max(best, variantMatched ? 92 : 65);
+                bool variantMatched = targetVariant.Length >= 2 &&
+                    tileNorm.Contains(targetVariant, StringComparison.Ordinal);
+                if (variantMatched)
+                {
+                    best = Math.Max(best, 92);
+                    continue;
+                }
+                if (IsConflictingAmmoVariant(tileVariant, targetVariant))
+                    return -1;
+                best = Math.Max(best, 65);
                 continue;
             }
 
@@ -801,24 +811,36 @@ public sealed partial class ScreenProbe
     private static readonly Regex DotCaliberPattern = new(@"^\.?(?<num>\d{2,3})(?<tag>BLK|ACP|BMG|LAP)", RegexOptions.Compiled);
 
     internal static bool MatchesAmmoCaliberPrefix(string tileNorm, string targetNorm) =>
-        TryMatchAmmoCaliberPrefix(tileNorm, targetNorm, out _);
+        TryMatchAmmoCaliberPrefix(tileNorm, targetNorm, out _, out _);
 
-    private static bool TryMatchAmmoCaliberPrefix(string tileNorm, string targetNorm, out string variantSuffix)
+    private static bool TryMatchAmmoCaliberPrefix(
+        string tileNorm, string targetNorm, out string targetVariant, out string tileVariant)
     {
-        variantSuffix = "";
+        targetVariant = "";
+        tileVariant = "";
         var metric = MetricCaliberPattern.Match(targetNorm);
         if (metric.Success)
         {
             string cal = metric.Groups["a1"].Value + "X" + metric.Groups["a2"].Value;
-            bool calHit = tileNorm.Contains(cal, StringComparison.Ordinal);
-            if (!calHit)
+            int idx = tileNorm.IndexOf(cal, StringComparison.Ordinal);
+            int matchedLen = cal.Length;
+            if (idx < 0)
             {
                 // 容忍小字 OCR 漏掉小数点或把 x 丢掉（如 4.6x30 → 46X30 / 4.630）
                 string noDot = cal.Replace(".", "", StringComparison.Ordinal);
-                calHit = noDot.Length >= 4 && tileNorm.Replace(".", "", StringComparison.Ordinal).Contains(noDot, StringComparison.Ordinal);
+                string tileNoDot = tileNorm.Replace(".", "", StringComparison.Ordinal);
+                if (noDot.Length >= 4 && tileNoDot.Contains(noDot, StringComparison.Ordinal))
+                {
+                    targetVariant = targetNorm[metric.Length..];
+                    return true;
+                }
+                return false;
             }
-            if (!calHit) return false;
-            variantSuffix = targetNorm[metric.Length..];
+            targetVariant = targetNorm[metric.Length..];
+            string tail = tileNorm[(idx + matchedLen)..];
+            if (tail.StartsWith("MM", StringComparison.Ordinal)) tail = tail[2..];
+            else if (tail.StartsWith("R", StringComparison.Ordinal)) tail = tail[1..];
+            tileVariant = tail;
             return true;
         }
         var dot = DotCaliberPattern.Match(targetNorm);
@@ -829,10 +851,23 @@ public sealed partial class ScreenProbe
             if (!tileNorm.Contains(num, StringComparison.Ordinal)) return false;
             // .300 BLK 在仓库格子里显示为「.300 Blac...」；匹配数字 + 前 2 字母（BL/AC/BM/LA）
             if (!tileNorm.Contains(tag[..2], StringComparison.Ordinal)) return false;
-            variantSuffix = targetNorm[dot.Length..];
+            targetVariant = targetNorm[dot.Length..];
             return true;
         }
         return false;
+    }
+
+    /// <summary>判断双行合并后的弹药格子后缀是否与目标弹种明确冲突（如 FMJSX vs APSX），容忍单字符 OCR 误差（距离 &lt;= 1）。</summary>
+    internal static bool IsConflictingAmmoVariant(string tileVariant, string targetVariant)
+    {
+        if (tileVariant.Length < 2 || targetVariant.Length < 2) return false;
+        int asciiLetters = tileVariant.Count(char.IsAsciiLetter);
+        if (asciiLetters < 2) return false;
+        if (tileVariant.Contains(targetVariant, StringComparison.Ordinal) ||
+            targetVariant.Contains(tileVariant, StringComparison.Ordinal))
+            return false;
+        return TextMatch.SubstringDistance(tileVariant, targetVariant) >= 2 &&
+               TextMatch.SubstringDistance(targetVariant, tileVariant) >= 2;
     }
 
     private static bool MatchesSplitCjkPrefix(string tileNorm, string cjkPrefix4)
@@ -1157,6 +1192,11 @@ public sealed partial class ScreenProbe
             ? MergeAdjacentTwoLineTileClusters(rawBoxes, cellW, cellH)
             : rawBoxes;
 
+        var marketSpec = Screen(AnchorKeys.MarketSell);
+        int refWhiteLum = ItemBindingBadgeDetector.MeasureReferenceWhiteLum(frame, marketSpec.Probe.Roi);
+        var (gridPxX, _, gridPxW, _) = PixelMapper.ToPixelRect(grid, frame.Width, frame.Height);
+        int gridRightLimitPx = Math.Max(gridPxX + 8, gridPxX + gridPxW - 4);
+
         var clusters = new List<MarketGridCluster>(mergedBoxes.Count);
         var sampleLabels = new List<string>(24);
         foreach (var cluster in mergedBoxes)
@@ -1167,14 +1207,15 @@ public sealed partial class ScreenProbe
 
             double clickX = (cluster.Left + cluster.Right) / 2.0;
             double clickY = Math.Min(frame.Height - 4, cluster.Top + cellH * 0.45);
-            int tileLeft = Math.Max(0, (int)Math.Round(cluster.Left - cellW * 0.08));
-            int tileTop = Math.Max(0, (int)Math.Round(cluster.Top - cellH * 0.06));
-            int tileW = Math.Max(cellW, (int)Math.Round((cluster.Right - cluster.Left) * 1.15));
+            int tileLeft = Math.Max(0, (int)Math.Round(cluster.Left - cellW * 0.04));
+            int tileTop = Math.Max(0, (int)Math.Round(cluster.Top));
+            int tileW = Math.Max(cellW, (int)Math.Round((cluster.Right - cluster.Left) * 1.10));
 
             bool bound = ItemBindingBadgeDetector.HasBoundBadge(frame, tileLeft, tileTop, tileW, cellH);
-            bool dimmed = ItemBindingBadgeDetector.IsTileDimmedUnsellable(frame, tileLeft, tileTop, tileW, cellH);
+            var (dimmed, relLabel, _) = ItemBindingBadgeDetector.EvaluateTileDimmedRelative(
+                frame, refWhiteLum, cluster.Left, cluster.Top, cluster.Right, cluster.Bottom, cellW, cellH, gridRightLimitPx);
             double bright = ItemBindingBadgeDetector.MeasureTileHighlightScore(frame, tileLeft, tileTop, tileW, cellH);
-            clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound, dimmed));
+            clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound, dimmed, relLabel));
         }
 
         return (clusters, sigBuilder.ToString(), string.Join("/", sampleLabels));
@@ -1235,19 +1276,25 @@ public sealed partial class ScreenProbe
             }
         }
 
+        var marketSpec = Screen(AnchorKeys.MarketSell);
+        int refWhiteLum = ItemBindingBadgeDetector.MeasureReferenceWhiteLum(frame, marketSpec.Probe.Roi);
+        var (gridPxX, _, gridPxW, _) = PixelMapper.ToPixelRect(grid, frame.Width, frame.Height);
+        int gridRightLimitPx = Math.Max(gridPxX + 8, gridPxX + gridPxW - 4);
+
         var clusters = new List<MarketGridCluster>(rawBoxes.Count);
         foreach (var cluster in rawBoxes)
         {
             double clickX = (cluster.Left + cluster.Right) / 2.0;
             double clickY = Math.Min(frame.Height - 4, cluster.Top + cellH * 0.45);
-            int tileLeft = Math.Max(0, (int)Math.Round(cluster.Left - cellW * 0.08));
-            int tileTop = Math.Max(0, (int)Math.Round(cluster.Top - cellH * 0.06));
-            int tileW = Math.Max(cellW, (int)Math.Round((cluster.Right - cluster.Left) * 1.15));
+            int tileLeft = Math.Max(0, (int)Math.Round(cluster.Left - cellW * 0.04));
+            int tileTop = Math.Max(0, (int)Math.Round(cluster.Top));
+            int tileW = Math.Max(cellW, (int)Math.Round((cluster.Right - cluster.Left) * 1.10));
 
             bool bound = ItemBindingBadgeDetector.HasBoundBadge(frame, tileLeft, tileTop, tileW, cellH);
-            bool dimmed = ItemBindingBadgeDetector.IsTileDimmedUnsellable(frame, tileLeft, tileTop, tileW, cellH);
+            var (dimmed, relLabel, _) = ItemBindingBadgeDetector.EvaluateTileDimmedRelative(
+                frame, refWhiteLum, cluster.Left, cluster.Top, cluster.Right, cluster.Bottom, cellW, cellH, gridRightLimitPx);
             double bright = ItemBindingBadgeDetector.MeasureTileHighlightScore(frame, tileLeft, tileTop, tileW, cellH);
-            clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound, dimmed));
+            clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound, dimmed, relLabel));
         }
         return clusters;
     }
@@ -1267,6 +1314,11 @@ public sealed partial class ScreenProbe
         int cellH = Math.Max(20, (int)Math.Round(frame.Height * ItemBindingBadgeDetector.GridCellHeightNorm));
         var clusters = new List<MarketGridCluster>();
 
+        var marketSpec = Screen(AnchorKeys.MarketSell);
+        int refWhiteLum = ItemBindingBadgeDetector.MeasureReferenceWhiteLum(frame, marketSpec.Probe.Roi);
+        var (gridPxX, _, gridPxW, _) = PixelMapper.ToPixelRect(grid, frame.Width, frame.Height);
+        int gridRightLimitPx = Math.Max(gridPxX + 8, gridPxX + gridPxW - 4);
+
         void CollectMapped(OcrDetailedReadout detailed, int offsetX, int offsetY)
         {
             foreach (var words in detailed.LineWords)
@@ -1278,14 +1330,15 @@ public sealed partial class ScreenProbe
                 {
                     double clickX = (cluster.Left + cluster.Right) / 2.0;
                     double clickY = Math.Min(frame.Height - 4, cluster.Top + cellH * 0.45);
-                    int tileLeft = Math.Max(0, (int)Math.Round(cluster.Left - cellW * 0.08));
-                    int tileTop = Math.Max(0, (int)Math.Round(cluster.Top - cellH * 0.06));
-                    int tileW = Math.Max(cellW, (int)Math.Round((cluster.Right - cluster.Left) * 1.15));
+                    int tileLeft = Math.Max(0, (int)Math.Round(cluster.Left - cellW * 0.04));
+                    int tileTop = Math.Max(0, (int)Math.Round(cluster.Top));
+                    int tileW = Math.Max(cellW, (int)Math.Round((cluster.Right - cluster.Left) * 1.10));
 
                     bool bound = ItemBindingBadgeDetector.HasBoundBadge(frame, tileLeft, tileTop, tileW, cellH);
-                    bool dimmed = ItemBindingBadgeDetector.IsTileDimmedUnsellable(frame, tileLeft, tileTop, tileW, cellH);
+                    var (dimmed, relLabel, _) = ItemBindingBadgeDetector.EvaluateTileDimmedRelative(
+                        frame, refWhiteLum, cluster.Left, cluster.Top, cluster.Right, cluster.Bottom, cellW, cellH, gridRightLimitPx);
                     double bright = ItemBindingBadgeDetector.MeasureTileHighlightScore(frame, tileLeft, tileTop, tileW, cellH);
-                    clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound, dimmed));
+                    clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound, dimmed, relLabel));
                 }
             }
         }
@@ -1324,13 +1377,31 @@ public sealed partial class ScreenProbe
         int cellW = Math.Max(20, (int)Math.Round(frameWidth * ItemBindingBadgeDetector.GridCellWidthNorm));
         int cellH = Math.Max(20, (int)Math.Round(frameHeight * ItemBindingBadgeDetector.GridCellHeightNorm));
         var rawCandidates = new List<MarketGridCandidate>();
+        var conflictCells = new List<(double X, double Y)>();
 
         foreach (var c in clusters)
         {
             int score = ScoreMarketGridCandidate(c.Text, displayName, matchName);
-            if (score <= 0) continue;
+            if (score < 0)
+            {
+                conflictCells.Add((c.ClickFrameX, c.ClickFrameY));
+                continue;
+            }
+            if (score == 0) continue;
             rawCandidates.Add(new MarketGridCandidate(
-                c.Text, score, c.ClickFrameX, c.ClickFrameY, c.TileHighlightScore, c.HasBoundBadge, c.IsDimmed));
+                c.Text, score, c.ClickFrameX, c.ClickFrameY, c.TileHighlightScore, c.HasBoundBadge, c.IsDimmed, c.RelLabelLum));
+        }
+
+        // 若同一格子经双行合成已明确确认属于其它冲突弹种（如 4.6x30 FMJ SX vs 目标 AP SX），
+        // 屏蔽该格子的单行裸口径（4.6x30）召回，避免连续无效点开多组错弹弹窗。
+        if (conflictCells.Count > 0)
+        {
+            double conflictRadiusX = cellW * 0.55;
+            double conflictRadiusY = cellH * 0.45;
+            rawCandidates.RemoveAll(cand =>
+                cand.MatchScore < 90 &&
+                conflictCells.Any(cf => Math.Abs(cf.X - cand.ClickFrameX) < conflictRadiusX
+                                     && Math.Abs(cf.Y - cand.ClickFrameY) < conflictRadiusY));
         }
 
         var deduped = new List<MarketGridCandidate>();
@@ -1338,8 +1409,9 @@ public sealed partial class ScreenProbe
         double mergeRadiusY = cellH * 0.55;
         foreach (var c in rawCandidates
             .OrderBy(c => c.HasBoundBadge || c.IsDimmed)
-            .ThenByDescending(c => c.TileHighlightScore >= 65.0)
+            .ThenByDescending(c => c.RelLabelLum >= 0.61)
             .ThenByDescending(c => c.MatchScore)
+            .ThenByDescending(c => c.RelLabelLum)
             .ThenByDescending(c => c.TileHighlightScore))
         {
             if (deduped.Any(e => Math.Abs(e.ClickFrameX - c.ClickFrameX) < mergeRadiusX

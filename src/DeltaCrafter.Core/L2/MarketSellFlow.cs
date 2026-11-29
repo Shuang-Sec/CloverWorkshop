@@ -280,7 +280,13 @@ public sealed class MarketSellFlow
             if (!tab.IsHighlighted || tab.Index == 0)
             {
                 _probe.ClickNormalizedPoint(hwnd, new NPoint { X = tab.CenterX, Y = tab.CenterY });
+                _probe.ParkCursorAtNormalizedPoint(hwnd, ScreenProbe.MarketNeutralParkPoint);
                 await Task.Delay(450, ct);
+            }
+            else
+            {
+                _probe.ParkCursorAtNormalizedPoint(hwnd, ScreenProbe.MarketNeutralParkPoint);
+                await Task.Delay(150, ct);
             }
             // 游戏会记住玩家之前在主仓库停留的滚动位置（如 10:08 实机进入时停在主仓库中部导致漏掉顶部弹药）；
             // 扫描主仓库前先向上滚动复位至真正顶部（若已在顶部，1 次上滚无变化立即退出，仅耗时 <0.8s）。
@@ -316,7 +322,8 @@ public sealed class MarketSellFlow
                     _log.Debug("容器#{Box} 第{Page}页下滚未见变化，再补拉一次确认是否真正见底({Stagnant}/{Req})。",
                         tab.Index, page + 1, stagnantScrolls, requiredStagnantScrolls);
                     _probe.ScrollRoi(hwnd, gridArea, ScrollNotchesPerPage - 2);
-                    await Task.Delay(550, ct);
+                    _probe.ParkCursorAtNormalizedPoint(hwnd, ScreenProbe.MarketNeutralParkPoint);
+                    await Task.Delay(500, ct);
                     continue;
                 }
 
@@ -354,7 +361,8 @@ public sealed class MarketSellFlow
                         break;
                     }
                     _probe.ScrollRoi(hwnd, gridArea, ScrollNotchesPerPage - 2);
-                    await Task.Delay(550, ct);
+                    _probe.ParkCursorAtNormalizedPoint(hwnd, ScreenProbe.MarketNeutralParkPoint);
+                    await Task.Delay(500, ct);
                     continue;
                 }
 
@@ -365,9 +373,10 @@ public sealed class MarketSellFlow
                 _log.Debug("容器#{Box} 第{Page}/{Max}页单遍扫描(待寻 {Pending} 件): 词簇={Clusters}, 样例=[{Samples}]",
                     tab.Index, page + 1, maxPages, pending.Count, clusters.Count, sampleLabels);
 
-                // 同页逐一匹配所有尚未完成的待上架物品；若首遍原图对某些目标 0 命中，按需复用同一帧依次执行：
-                // 1) 亮字二值化分半补扫（解决金色/红色浅底白字低对比度问题）；
-                // 2) 英文(en-US) OCR 分半补扫（仅对含英文字母/口径的目标，根治 LA-3C → -老lu灬、4.6x30 → 43 汉字脑补）。
+                // 同页逐一匹配所有尚未完成的待上架物品；
+                // PP-OCRv5 神经网络主引擎首遍已覆盖中英口径与全品质彩底，仅在词簇异常偏少(<8)时按需补扫，
+                // 避免在 7 个无目标扩容箱上空耗冗余二值化与 Windows 英文 OCR（将整轮扫描提速约 2.5 倍）；
+                // Windows OCR 回退模式下保留完整二值化 + en-US 按需补扫。
                 IReadOnlyList<MarketGridCluster>? enhancedClusters = null;
                 IReadOnlyList<MarketGridCluster>? asciiClusters = null;
                 for (int i = 0; i < pending.Count; )
@@ -377,7 +386,7 @@ public sealed class MarketSellFlow
                     var req = pending[i];
                     var candidates = ScreenProbe.MatchCandidatesFromClusters(
                         clusters, scanFrame.Width, scanFrame.Height, req.DisplayName, req.MatchName);
-                    if (candidates.Count == 0)
+                    if (candidates.Count == 0 && (!_probe.IsNeuralOcrActive || clusters.Count < 8))
                     {
                         if (enhancedClusters is null)
                         {
@@ -400,7 +409,7 @@ public sealed class MarketSellFlow
                                 enhancedClusters, scanFrame.Width, scanFrame.Height, req.DisplayName, req.MatchName);
                         }
                     }
-                    if (candidates.Count == 0 && _probe.HasEnglishOcr &&
+                    if (candidates.Count == 0 && !_probe.IsNeuralOcrActive && _probe.HasEnglishOcr &&
                         ScreenProbe.HasAsciiTargetPrefix(req.DisplayName, req.MatchName))
                     {
                         if (asciiClusters is null)
@@ -440,24 +449,28 @@ public sealed class MarketSellFlow
                         if (candidate.HasBoundBadge || candidate.IsDimmed)
                         {
                             sawBound.Add(req);
-                            _log.Debug("{Facility}「{Item}」跳过{Reason}候选格({Label},亮={Bright:0.0})。",
+                            _log.Debug("{Facility}「{Item}」跳过{Reason}候选格({Label},relL={RelL:0.00},亮={Bright:0.0})。",
                                 facilityName, req.DisplayName,
                                 candidate.HasBoundBadge ? "带左下角绑定标志的" : "交易行压暗不可售的",
-                                candidate.LabelText, candidate.TileHighlightScore);
+                                candidate.LabelText, candidate.RelLabelLum, candidate.TileHighlightScore);
                             continue;
                         }
                         if (triedOnPage >= MaxCandidatesPerPage) break;
                         triedOnPage++;
 
-                        _log.Debug("{Facility}「{Item}」命中容器#{Box} 第{Page}页候选「{Label}」(分={Score},亮={Bright:0.0})。",
+                        _log.Debug("{Facility}「{Item}」命中容器#{Box} 第{Page}页候选「{Label}」(分={Score},relL={RelL:0.00},亮={Bright:0.0})。",
                             facilityName, req.DisplayName, tab.Index, page + 1, candidate.LabelText,
-                            candidate.MatchScore, candidate.TileHighlightScore);
+                            candidate.MatchScore, candidate.RelLabelLum, candidate.TileHighlightScore);
 
                         _probe.ClickFramePoint(hwnd, candidate.ClickFrameX, candidate.ClickFrameY);
 
-                        var listingFrame = await WaitForListingModalAsync(hwnd, 1600, ct);
+                        var listingFrame = await WaitForListingModalAsync(hwnd, 1200, ct);
                         if (listingFrame is null)
+                        {
+                            // 点击亮格却未弹出上架弹窗（如未测出压暗的特殊不可售状态）：移开光标避免残余浮窗，计入不可售证据。
+                            _probe.ParkCursorAtNormalizedPoint(hwnd, ScreenProbe.MarketNeutralParkPoint);
                             continue;
+                        }
 
                         var modalOutcome = await HandleOpenedListingModalAsync(
                             hwnd, listingFrame, req, adjustSteps, dryRun, tab.Index, ct);
@@ -476,9 +489,11 @@ public sealed class MarketSellFlow
                             remainingSlots--;
                         else if (resolved.Status == MarketSellStatus.SkippedSlotsFull)
                             slotsExhausted = true;
-                        // 成功上架后网格元素会减少/前移，重新截帧更新当前页（不跳过同页其它待上架物品）。
+                        // 成功上架后网格元素会减少/前移，先移开光标消去残余浮窗，再重新截帧更新当前页（不跳过同页其它待上架物品）。
                         if (resolved.Status == MarketSellStatus.Listed && pending.Count > 0)
                         {
+                            _probe.ParkCursorAtNormalizedPoint(hwnd, ScreenProbe.MarketNeutralParkPoint);
+                            await Task.Delay(180, ct);
                             var refreshed = _probe.Capture(hwnd);
                             (clusters, previousSig, _) = await _probe.ExtractMarketGridClustersFromFrameAsync(
                                 refreshed, ct, scrolled: page > 0);
@@ -497,7 +512,8 @@ public sealed class MarketSellFlow
                 if (pending.Count > 0 && page + 1 < maxPages && (dryRun || (!slotsExhausted && remainingSlots > 0)))
                 {
                     _probe.ScrollRoi(hwnd, gridArea, ScrollNotchesPerPage);
-                    await Task.Delay(550, ct);
+                    _probe.ParkCursorAtNormalizedPoint(hwnd, ScreenProbe.MarketNeutralParkPoint);
+                    await Task.Delay(500, ct);
                 }
             }
         }
@@ -534,6 +550,7 @@ public sealed class MarketSellFlow
         {
             ct.ThrowIfCancellationRequested();
             _probe.ScrollRoi(hwnd, gridArea, +14);
+            _probe.ParkCursorAtNormalizedPoint(hwnd, ScreenProbe.MarketNeutralParkPoint);
             await Task.Delay(350, ct);
             var after = _probe.Capture(hwnd);
             if (ScreenProbe.IsGridRegionUnchanged(before, after, gridArea))
@@ -558,7 +575,7 @@ public sealed class MarketSellFlow
                 .Aggregate("", (acc, line) => acc + line.Text);
             if (ScreenProbe.Normalize(title).Contains("上架", StringComparison.Ordinal))
                 return frame;
-            await Task.Delay(250, ct);
+            await Task.Delay(150, ct);
         }
         return null;
     }

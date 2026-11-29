@@ -254,4 +254,82 @@ public class NeuralOcrUpgradeTests
         double actual = RapidOcrEngineBackend.ComputeEffectiveScale(w, h, fullFrame, requested, denseGrid);
         Assert.InRange(actual, expected - 0.01, expected + 0.01);
     }
+
+    [Theory]
+    [InlineData(247, 112, 120, true)]   // 高伽马压暗格（11:25 实机痛点：绝对亮度虽高但相对纯白仅 0.45）
+    [InlineData(192, 86, 104, true)]    // 低伽马压暗格（精密护甲#1-#4）
+    [InlineData(247, 196, 145, false)]  // 高伽马深紫亮格 LA-3C（字亮 0.79）
+    [InlineData(192, 136, 116, false)]  // 低伽马深紫亮格 LA-3C（字亮 0.71）
+    [InlineData(247, 208, 240, false)]  // 高伽马金底亮格 精密护甲
+    public void Relative_dimmed_detector_is_gamma_invariant_and_immune_to_row_above_bleed(
+        int refWhite, int glyphLum, int bodyLum, bool expectedDimmed)
+    {
+        // 构造 400x300 帧：顶部铺设纯白高光行模拟上一行亮格（如扑克牌/CPU）紧贴 labelTop 上沿，
+        // 以及右侧亮滚动条，验证内缩采样完全免疫邻格渗光与滚动条串扰。
+        int w = 400, h = 300;
+        byte[] bgra = new byte[w * h * 4];
+        void FillRect(int x0, int y0, int x1, int y1, byte lum)
+        {
+            for (int y = y0; y < y1; y++)
+            for (int x = x0; x < x1; x++)
+            {
+                int o = (y * w + x) * 4;
+                bgra[o] = lum; bgra[o + 1] = lum; bgra[o + 2] = lum; bgra[o + 3] = 255;
+            }
+        }
+
+        FillRect(0, 0, w, h, 35);
+        // 顶部 y=0..102 紧贴 labelTop(100) 渗入 2px 亮行（模拟 UnClipRatio 向上越界进入上一行亮格）
+        FillRect(80, 0, 220, 102, (byte)refWhite);
+        // 右侧亮滚动条 x=175..195
+        FillRect(175, 90, 195, 220, (byte)refWhite);
+        // 标签文字核心区 y=104..116
+        FillRect(102, 104, 160, 116, (byte)glyphLum);
+        // 格体图标区 y=122..182
+        FillRect(104, 122, 168, 182, (byte)bodyLum);
+
+        var frame = new CapturedFrame(w, h, bgra);
+        var (isDimmed, _, _) = ItemBindingBadgeDetector.EvaluateTileDimmedRelative(
+            frame, refWhite,
+            labelLeft: 98, labelTop: 100, labelRight: 164, labelBottom: 120,
+            cellWidth: 86, cellHeight: 86, gridRightLimitPx: 172);
+
+        Assert.Equal(expectedDimmed, isDimmed);
+    }
+
+    [Fact]
+    public void Conflicting_ammo_variant_suppresses_wrong_caliber_tile_while_keeping_exact_and_ambiguous_tiles()
+    {
+        var clusters = new MarketGridCluster[]
+        {
+            // 格 1：4.6x30 + FMJ SX（明确错弹，应连同同格裸口径 4.6x30 一并屏蔽）
+            new("4.6x30", 120, 130, 225, false, false, 0.85),
+            new("4.6x30 FMJ SX", 122, 134, 225, false, false, 0.85),
+            // 格 2：4.6x30 + AP SX（精确命中，92 分）
+            new("4.6x30", 220, 130, 225, false, false, 0.85),
+            new("4.6x30 AP SX", 222, 134, 225, false, false, 0.85),
+            // 格 3：仅读出裸口径 4.6x30（未读出第二行，保留召回供弹窗确认）
+            new("4.6x30", 320, 130, 225, false, false, 0.85),
+        };
+
+        var candidates = ScreenProbe.MatchCandidatesFromClusters(
+            clusters, frameWidth: 2560, frameHeight: 1440,
+            displayName: "4.6×30mm AP SX", matchName: "4.6x30mm AP SX");
+
+        Assert.Equal(2, candidates.Count);
+        Assert.Equal("4.6x30 AP SX", candidates[0].LabelText);
+        Assert.Equal(92, candidates[0].MatchScore);
+        Assert.Equal(320, candidates[1].ClickFrameX);
+        Assert.DoesNotContain(candidates, c => Math.Abs(c.ClickFrameX - 120) < 20);
+    }
+
+    [Theory]
+    [InlineData("4.6x30 FMJ SX", "4.6×30mm AP SX", -1)]
+    [InlineData("4.6x30 AP SX", "4.6×30mm AP SX", 92)]
+    [InlineData("4.6x30 AP5X", "4.6×30mm AP SX", 65)] // 1 字符 OCR 误差不得误判冲突
+    [InlineData(".300 Blac...", ".300 BLK TAC-TX", 70)] // .300 Blac 命中口径特征词，不得误判冲突
+    public void Ammo_variant_conflict_scoring_respects_ocr_tolerance(string tile, string target, int expectedScore)
+    {
+        Assert.Equal(expectedScore, ScreenProbe.ScoreMarketGridCandidate(tile, target, target));
+    }
 }

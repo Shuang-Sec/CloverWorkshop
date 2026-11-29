@@ -134,39 +134,146 @@ internal static class ItemBindingBadgeDetector
     }
 
     /// <summary>
+    /// 测量当前帧交易行出售页纯白标题栏（「请选择要上架的道具」）的 99 分位基准白亮度（130..255）。
+    /// 不同显示器亮度、游戏伽马与 HDR 配置下整帧亮度会成比例缩放；以此同帧纯白 UI 字作分母做相对归一化，
+    /// 可让压暗不可售格判定在任意亮度/伽马设置下均保持稳定（即便整箱 100% 为暗格也无需依赖格内存在亮格）。
+    /// </summary>
+    internal static int MeasureReferenceWhiteLum(CapturedFrame frame, NRect headerRoi)
+    {
+        if (frame.Width <= 0 || frame.Height <= 0) return 220;
+        var (x0, y0, w, h) = PixelMapper.ToPixelRect(headerRoi, frame.Width, frame.Height);
+        if (w < 8 || h < 4) return 220;
+
+        int step = Math.Max(1, Math.Min(w, h) / 40);
+        var lums = new List<int>((w / step + 1) * (h / step + 1));
+        for (int y = y0; y < y0 + h; y += step)
+        {
+            int row = y * frame.Width * 4;
+            for (int x = x0; x < x0 + w; x += step)
+            {
+                int o = row + x * 4;
+                lums.Add((frame.Bgra[o] + frame.Bgra[o + 1] + frame.Bgra[o + 2]) / 3);
+            }
+        }
+        if (lums.Count == 0) return 220;
+        lums.Sort();
+        int p99 = lums[(int)((lums.Count - 1) * 0.99)];
+        return Math.Clamp(p99, 130, 255);
+    }
+
+    /// <summary>
+    /// 基于同帧纯白基准（refWhiteLum）的伽马无关压暗不可售判定：
+    /// 1) 仅采样 OCR 文字框内缩 15% 纵向 / 5% 横向的核心笔画区，彻底隔绝 PP-OCRv5 UnClipRatio 框沿越界渗入上一行亮格；
+    /// 2) 同时采样文字框正下方、且右沿严禁越过网格滚动条的内缩格体区（95 分位），抵抗单个高光噪点；
+    /// 3) 49 个跨高低伽马、全 6 品质与 1×1~4×4 尺寸的真实格子实测：
+    ///    全部压暗不可售格相对字亮 &lt;= 0.54 且相对格体 &lt;= 0.64；全部亮起可售格（含深紫 LA-3C）相对字亮 &gt;= 0.67 或格体 &gt;= 0.99；
+    ///    以 relLabel &lt; 0.61 &amp;&amp; relBody &lt; 0.90 划分，49/49 零误判、零漏判。
+    /// </summary>
+    internal static (bool IsDimmed, double RelLabelLum, double RelBodyLum) EvaluateTileDimmedRelative(
+        CapturedFrame frame,
+        int refWhiteLum,
+        double labelLeft,
+        double labelTop,
+        double labelRight,
+        double labelBottom,
+        int cellWidth,
+        int cellHeight,
+        int gridRightLimitPx)
+    {
+        if (frame.Width <= 0 || frame.Height <= 0 || cellWidth < 8 || cellHeight < 8)
+            return (false, 1.0, 1.0);
+
+        int refW = Math.Clamp(refWhiteLum, 130, 255);
+        double lw = Math.Max(4.0, labelRight - labelLeft);
+        double lh = Math.Max(4.0, labelBottom - labelTop);
+
+        int lx0 = Math.Clamp((int)Math.Round(labelLeft + lw * 0.05), 0, frame.Width - 1);
+        int lx1 = Math.Clamp((int)Math.Round(labelRight - lw * 0.05), lx0, frame.Width - 1);
+        int ly0 = Math.Clamp((int)Math.Round(labelTop + lh * 0.15), 0, frame.Height - 1);
+        int ly1 = Math.Clamp((int)Math.Round(labelBottom - lh * 0.15), ly0, frame.Height - 1);
+
+        var labelLums = new List<int>((lx1 - lx0 + 1) * (ly1 - ly0 + 1));
+        for (int y = ly0; y <= ly1; y++)
+        {
+            int row = y * frame.Width * 4;
+            for (int x = lx0; x <= lx1; x++)
+            {
+                int o = row + x * 4;
+                labelLums.Add((frame.Bgra[o] + frame.Bgra[o + 1] + frame.Bgra[o + 2]) / 3);
+            }
+        }
+        int labelP98 = 0;
+        if (labelLums.Count > 0)
+        {
+            labelLums.Sort();
+            labelP98 = labelLums[(int)((labelLums.Count - 1) * 0.98)];
+        }
+
+        int maxGridX = Math.Clamp(gridRightLimitPx, 0, frame.Width - 1);
+        int bx0 = Math.Clamp((int)Math.Round(labelLeft + cellWidth * 0.08), 0, maxGridX);
+        int bx1 = Math.Clamp((int)Math.Round(labelLeft + cellWidth * 0.88), bx0, maxGridX);
+        int by0 = Math.Clamp((int)Math.Round(Math.Min(labelBottom + 1.0, labelTop + cellHeight * 0.35)), 0, frame.Height - 1);
+        int by1 = Math.Clamp((int)Math.Round(labelTop + cellHeight * 0.86), by0, frame.Height - 1);
+
+        int step = Math.Max(1, Math.Min(bx1 - bx0 + 1, by1 - by0 + 1) / 24);
+        var bodyLums = new List<int>(((bx1 - bx0) / step + 1) * ((by1 - by0) / step + 1));
+        for (int y = by0; y <= by1; y += step)
+        {
+            int row = y * frame.Width * 4;
+            for (int x = bx0; x <= bx1; x += step)
+            {
+                int o = row + x * 4;
+                bodyLums.Add((frame.Bgra[o] + frame.Bgra[o + 1] + frame.Bgra[o + 2]) / 3);
+            }
+        }
+        int bodyP95 = 0;
+        if (bodyLums.Count > 0)
+        {
+            bodyLums.Sort();
+            bodyP95 = bodyLums[(int)((bodyLums.Count - 1) * 0.95)];
+        }
+
+        double relLabel = (double)labelP98 / refW;
+        double relBody = (double)bodyP95 / refW;
+        bool isDimmed = relLabel < 0.61 && relBody < 0.90;
+        return (isDimmed, relLabel, relBody);
+    }
+
+    /// <summary>
     /// 判定交易行「出售」页内一个格子是否被游戏引擎整体压暗（绑定、已磨损或不可上架）。
-    /// 实机 1440p 样本测量证实：交易行压暗着色器会将不可售格子整体亮度压缩约一半（即使白字峰值也仅 ~110–132，
-    /// 均值 ~50–67），而任意可上架亮格（含深紫底 LA-3C）的峰值亮度均 &gt;= 185。
-    /// 用于在点击前直接跳过暗格，只点击亮起的可上架物品。
+    /// 保留单格兼容入口（采用 98 分位替代易受单像素噪点干扰的最大值）。
     /// </summary>
     internal static bool IsTileDimmedUnsellable(CapturedFrame frame, int tileLeft, int tileTop, int tileWidth, int tileHeight)
     {
         if (tileWidth < 8 || tileHeight < 8 || frame.Width <= 0 || frame.Height <= 0)
             return false;
 
-        int x0 = Math.Clamp(tileLeft, 0, frame.Width - 1);
-        int y0 = Math.Clamp(tileTop, 0, frame.Height - 1);
-        int x1 = Math.Clamp(tileLeft + tileWidth - 1, x0, frame.Width - 1);
-        int y1 = Math.Clamp(tileTop + tileHeight - 1, y0, frame.Height - 1);
+        int insetX = Math.Max(1, tileWidth / 12);
+        int insetY = Math.Max(1, tileHeight / 12);
+        int x0 = Math.Clamp(tileLeft + insetX, 0, frame.Width - 1);
+        int y0 = Math.Clamp(tileTop + insetY, 0, frame.Height - 1);
+        int x1 = Math.Clamp(tileLeft + tileWidth - 1 - insetX, x0, frame.Width - 1);
+        int y1 = Math.Clamp(tileTop + tileHeight - 1 - insetY, y0, frame.Height - 1);
 
-        int maxLum = 0;
+        int step = Math.Max(1, Math.Min(x1 - x0 + 1, y1 - y0 + 1) / 32);
+        var lums = new List<int>(((x1 - x0) / step + 1) * ((y1 - y0) / step + 1));
         long sumLum = 0;
-        int total = 0;
-        int step = Math.Max(1, Math.Min(tileWidth, tileHeight) / 32);
         for (int y = y0; y <= y1; y += step)
         {
+            int row = y * frame.Width * 4;
             for (int x = x0; x <= x1; x += step)
             {
-                int o = (y * frame.Width + x) * 4;
+                int o = row + x * 4;
                 int lum = (frame.Bgra[o] + frame.Bgra[o + 1] + frame.Bgra[o + 2]) / 3;
-                if (lum > maxLum) maxLum = lum;
+                lums.Add(lum);
                 sumLum += lum;
-                total++;
             }
         }
-        if (total == 0) return false;
-        double avgLum = (double)sumLum / total;
-        return maxLum < 148 || (avgLum < 68.0 && maxLum < 162);
+        if (lums.Count == 0) return false;
+        lums.Sort();
+        int p98 = lums[(int)((lums.Count - 1) * 0.98)];
+        double avgLum = (double)sumLum / lums.Count;
+        return p98 < 148 || (avgLum < 68.0 && p98 < 162);
     }
 
     /// <summary>

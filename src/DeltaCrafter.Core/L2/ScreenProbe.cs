@@ -1026,6 +1026,17 @@ public sealed partial class ScreenProbe
         _input.ClickAt(x, y);
     }
 
+    /// <summary>交易行扫格前将光标停放到仓库网格外的空白雾面背景（不点击），防止鼠标悬停弹出物品信息浮窗遮挡格子或产生假标题命中。</summary>
+    internal static readonly NPoint MarketNeutralParkPoint = new() { X = 0.555, Y = 0.880 };
+
+    internal void ParkCursorAtNormalizedPoint(nint hwnd, NPoint point)
+    {
+        var rect = FocusedClientRect(hwnd);
+        var (x, y) = PixelMapper.ToPixel(point, rect.Left, rect.Top, rect.Width, rect.Height);
+        RequireFocusedTarget(() => _window.IsForeground(hwnd));
+        _input.MoveTo(x, y);
+    }
+
     /// <summary>在区域中心滚动(负档向下翻列表)。</summary>
     public void ScrollRoi(nint hwnd, NRect roi, int notches)
     {

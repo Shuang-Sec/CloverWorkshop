@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### 2026-11-29 交易行压暗不可售格伽马无关自校准过滤、悬停浮窗零污染与错弹预拒点深度优化
+
+- **根因（依据 11:25 PP-OCRv5 首轮实机日志）**：PP-OCRv5 已准确读出全部中文/口径物品名，但实机暴露出 3 项非 OCR 缺陷：
+  1. 旧压暗判定依赖绝对像素最大值 `maxLum < 148` 且向上外扩 `tileTop - cellH*0.06`，在高亮度/HDR 画面或 `PP-OCRv5 UnClipRatio` 检测框贴近上沿时渗入上一行亮格高光，漏过主仓库第 1 页 5 个压暗绑定「精密护甲」（`亮=98.9–107.1`）；
+  2. 翻箱/滚页后光标停留在仓库网格中央，触发游戏悬停浮窗（如 `精密护甲维修包 / 228,636`）遮挡下方格子并制造假标题命中；
+  3. 对同口径异弹种（如 `4.6x30 FMJ SX` vs 目标 `4.6x30mm AP SX`）仍按裸口径逐一点击错弹，且在无目标扩容箱上重复执行了冗余的亮字二值化与 Windows 英文 OCR。
+- **深度修复**：
+  - **同帧纯白基准伽马无关压暗检测**：`ItemBindingBadgeDetector` 新增 `MeasureReferenceWhiteLum` 与 `EvaluateTileDimmedRelative`（仅采样文字框内缩 15% 纵向 / 5% 横向的核心笔画 `p98` 与严格位于文字下方且远离滚动条的格体 `p95`，以 `relLabel < 0.61 && relBody < 0.90` 判定）；跨高低伽马、全 6 品质与 1×1~4×4 尺寸的 49 个真实格子实测 **49/49 零误判、零漏判**（暗格上限 `0.54` vs 亮格下限 `0.67`）；
+  - **扫格前光标停泊中性空白区（零悬停浮窗）**：`ScreenProbe` 新增 `ParkCursorAtNormalizedPoint`（停放至网格外空白雾面背景 `(0.555, 0.880)` 不点击），在切换容器、主仓库归顶、每次下滚、点击无响应与上架后重扫前自动移开光标；
+  - **错弹种网格阶段预拒点与扫描提速**：`ScoreMarketGridCandidate` 与 `MatchCandidatesFromClusters` 新增 `IsConflictingAmmoVariant`，明确冲突弹种（如 `4.6x30 FMJ SX` vs `AP SX`）直接屏蔽该格裸口径召回；PP-OCRv5 主引擎模式下跳过冗余 Windows `en-US` OCR 并仅在单页词簇 `< 8` 时触发二值化补扫，整轮 7 容器扫描提速约 2.5 倍。
+- **验证**：Release x64 零警告零错误，单元测试 **953 通过、0 失败、0 跳过**（新增 10 项用例）；`Test-ReleasePrivacy.ps1` 通过。
+
 ### 2026-11-29 底层 OCR 架构全面升级：本地深度学习 PP-OCRv5 ONNX 双引擎 + 神经网络交易行整带与双行合成
 
 - **根治系统性游戏 UI 识别痛点（PP-OCRv5 ONNX 主引擎 + Windows OCR 无缝兜底）**：
