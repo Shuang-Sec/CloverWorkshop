@@ -46,6 +46,29 @@ internal sealed record MarketListingSnapshot(
 /// </summary>
 public sealed partial class ScreenProbe
 {
+    internal bool HasEnglishOcr => _ocr.HasEnglishEngine;
+
+    /// <summary>判断目标物品是否包含 2 位及以上连续英文字母或数字（如弹药口径 4.6x30 / .300、配件 LA-3C / PEQ-2 / H09），
+    /// 以便仅在原图未命中这类目标时按需触发 en-US 英文 OCR 通道，零影响纯中文物品扫描耗时。</summary>
+    internal static bool HasAsciiTargetPrefix(string displayName, string matchName)
+    {
+        string combined = (displayName ?? "") + " " + (matchName ?? "");
+        int asciiRun = 0;
+        foreach (char c in combined)
+        {
+            if (char.IsAsciiLetterOrDigit(c))
+            {
+                asciiRun++;
+                if (asciiRun >= 2) return true;
+            }
+            else if (c is not '.' and not '-' and not '×' and not 'x' and not 'X')
+            {
+                asciiRun = 0;
+            }
+        }
+        return false;
+    }
+
     private static readonly NRect MarketTopNavRoi = new() { X = 0.06, Y = 0.025, W = 0.51, H = 0.05 };
     private static readonly NRect MarketSubNavRoi = new() { X = 0.05, Y = 0.080, W = 0.26, H = 0.045 };
     private static readonly string[] ForbiddenVendorKeywords = ["军需处", "回收价", "回收", "绑定", "不可上架"];
@@ -280,7 +303,7 @@ public sealed partial class ScreenProbe
                 return (used, max);
             }
         }
-        // 大字白字在复杂背景上做两次局部对比度增强回退（吸收「9/15」偶发粘连为「町15」）。
+        // 大字白字在复杂背景上做两次局部对比度增强回退（吸收「9/15」偶发粘连为「町15/酊15」）。
         string enhText = "";
         foreach (int threshold in new[] { 145, 170 })
         {
@@ -290,6 +313,20 @@ public sealed partial class ScreenProbe
             {
                 _log.Debug("交易行上架栏位解析(对比度增强 th={Th}):{Used}/{Max} (原文:{Raw})", threshold, eUsed, eMax, Compact(enhText));
                 return (eUsed, eMax);
+            }
+        }
+        // 英文 OCR 引擎不会把数字与斜杠「9/15」误读为汉字「町/酊」，作为数字分数最终兜底。
+        if (_ocr.HasEnglishEngine)
+        {
+            foreach (double scale in new[] { 2.0, 1.5 })
+            {
+                ct.ThrowIfCancellationRequested();
+                string enText = (await _ocr.ReadEnglishDetailedAsync(frame, roi, scale)).Readout.FullText;
+                if (TryParseMarketSlotUsage(enText, out int enUsed, out int enMax))
+                {
+                    _log.Debug("交易行上架栏位解析(英文OCR,{Scale:0.#}x):{Used}/{Max} (原文:{Raw})", scale, enUsed, enMax, Compact(enText));
+                    return (enUsed, enMax);
+                }
             }
         }
         _log.Debug("交易行上架栏位未解析出合法分数(原文:{Raw}, 增强:{Enh})。", Compact(lastRaw), Compact(enhText));
@@ -623,7 +660,11 @@ public sealed partial class ScreenProbe
             && MatchesTargetItemName(stripped, displayName, matchName);
     }
 
-    internal async Task<bool> IsListingTitleMatchAsync(CapturedFrame frame, string displayName, string matchName, CancellationToken ct)
+    internal async Task<bool> IsListingTitleMatchAsync(CapturedFrame frame, string displayName, string matchName, CancellationToken ct) =>
+        (await MatchListingTitleWithTextAsync(frame, displayName, matchName, ct)).Matched;
+
+    internal async Task<(bool Matched, string ConfirmedTitle)> MatchListingTitleWithTextAsync(
+        CapturedFrame frame, string displayName, string matchName, CancellationToken ct)
     {
         var roi = Screen(AnchorKeys.MarketListing).Roi(AnchorKeys.RoiDetailTitle);
         foreach (double scale in new[] { 2.0, 1.5, 3.0, 1.0 })
@@ -631,7 +672,7 @@ public sealed partial class ScreenProbe
             ct.ThrowIfCancellationRequested();
             string text = (await _ocr.ReadAsync(frame, roi, scale)).FullText;
             if (MatchesListingModalItemName(text, displayName, matchName))
-                return true;
+                return (true, text);
         }
         // 金色/红色/紫色高亮品质标题栏（实测底色亮度 62–105，白字笔画亮度 140–212；10:08 实机原图将
         // 金底「精密护甲维修包」误读成「精栌甲维修包」）：按实测分布做白字二值化提取，仍严格走 MatchesListingModalItemName。
@@ -646,11 +687,11 @@ public sealed partial class ScreenProbe
                 if (MatchesListingModalItemName(text, displayName, matchName))
                 {
                     _log.Debug("上架弹窗标题经白字二值化复核确认(th={Th},{Scale:0.#}x):{Text}", threshold, scale, Compact(text));
-                    return true;
+                    return (true, text);
                 }
             }
         }
-        return false;
+        return (false, "");
     }
 
     internal static bool MatchesTargetItemName(string observed, string displayName, string matchName) =>
@@ -1059,6 +1100,67 @@ public sealed partial class ScreenProbe
                         double bright = ItemBindingBadgeDetector.MeasureTileHighlightScore(frame, tileLeft, tileTop, tileW, cellH);
                         clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound, dimmed));
                     }
+                }
+            }
+        }
+        return clusters;
+    }
+
+    /// <summary>
+    /// 按需英文（en-US）OCR 网格补扫（仅当页面尚有未命中的含英文/数字/口径目标且本机已装英文 OCR 时复用同一帧）：
+    /// 彻底解决简体中文 OCR 引擎将小号纯英文数字标签强行拆成汉字的问题（如 10:26 实机日志 LA-3C → -老lu灬、
+    /// 4.6x30 → 43/4彐、5.7x28 → 5.娌8、.300 Blac → 引a以..3）。
+    /// </summary>
+    internal async Task<IReadOnlyList<MarketGridCluster>> ExtractMarketGridAsciiClustersFromFrameAsync(
+        CapturedFrame frame, CancellationToken ct, bool scrolled = false)
+    {
+        if (!_ocr.HasEnglishEngine) return [];
+        var grid = Screen(AnchorKeys.MarketSell).Roi(AnchorKeys.RoiMarketGridArea);
+        var strips = BuildMarketGridLabelStrips(grid, scrolled);
+        int cellW = Math.Max(20, (int)Math.Round(frame.Width * ItemBindingBadgeDetector.GridCellWidthNorm));
+        int cellH = Math.Max(20, (int)Math.Round(frame.Height * ItemBindingBadgeDetector.GridCellHeightNorm));
+        var clusters = new List<MarketGridCluster>();
+
+        void CollectMapped(OcrDetailedReadout detailed, int offsetX, int offsetY)
+        {
+            foreach (var words in detailed.LineWords)
+            {
+                var mappedWords = offsetX == 0 && offsetY == 0
+                    ? words
+                    : words.Select(w => new OcrWordBox(w.Text, w.Left + offsetX, w.Top + offsetY, w.Right + offsetX, w.Bottom + offsetY)).ToList();
+                foreach (var cluster in SplitLineWordsIntoTileClusters(mappedWords, frame.Width))
+                {
+                    double clickX = (cluster.Left + cluster.Right) / 2.0;
+                    double clickY = Math.Min(frame.Height - 4, cluster.Top + cellH * 0.45);
+                    int tileLeft = Math.Max(0, (int)Math.Round(cluster.Left - cellW * 0.08));
+                    int tileTop = Math.Max(0, (int)Math.Round(cluster.Top - cellH * 0.06));
+                    int tileW = Math.Max(cellW, (int)Math.Round((cluster.Right - cluster.Left) * 1.15));
+
+                    bool bound = ItemBindingBadgeDetector.HasBoundBadge(frame, tileLeft, tileTop, tileW, cellH);
+                    bool dimmed = ItemBindingBadgeDetector.IsTileDimmedUnsellable(frame, tileLeft, tileTop, tileW, cellH);
+                    double bright = ItemBindingBadgeDetector.MeasureTileHighlightScore(frame, tileLeft, tileTop, tileW, cellH);
+                    clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound, dimmed));
+                }
+            }
+        }
+
+        foreach (var strip in strips)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (!HasBrightLabelCandidates(frame, strip)) continue;
+            var (leftHalf, rightHalf) = BuildSplitHalfStrips(strip);
+            foreach (var half in new[] { leftHalf, rightHalf })
+            {
+                ct.ThrowIfCancellationRequested();
+                if (!HasBrightLabelCandidates(frame, half)) continue;
+                var rawEn = await _ocr.ReadEnglishDetailedAsync(frame, half, 3.0);
+                CollectMapped(rawEn, 0, 0);
+                if (rawEn.Readout.Lines.Count == 0)
+                {
+                    var (cropLeft, cropTop, _, _) = PixelMapper.ToPixelRect(half, frame.Width, frame.Height);
+                    var enhanced = CropAndEnhanceContrast(frame, half, threshold: 145);
+                    var enhEn = await _ocr.ReadEnglishDetailedAsync(enhanced, roi: null, 3.0);
+                    CollectMapped(enhEn, cropLeft, cropTop);
                 }
             }
         }

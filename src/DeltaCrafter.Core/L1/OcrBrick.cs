@@ -25,8 +25,15 @@ internal sealed record OcrDetailedReadout(OcrReadout Readout, IReadOnlyList<IRea
 public sealed class OcrBrick
 {
     private readonly OcrEngine _engine;
+    private readonly OcrEngine? _englishEngine;
 
-    private OcrBrick(OcrEngine engine) => _engine = engine;
+    private OcrBrick(OcrEngine engine, OcrEngine? englishEngine)
+    {
+        _engine = engine;
+        _englishEngine = englishEngine;
+    }
+
+    internal bool HasEnglishEngine => _englishEngine is not null;
 
     public static OcrBrick CreateSimplifiedChinese()
     {
@@ -37,7 +44,24 @@ public sealed class OcrBrick
                 "中文(简体) → 语言选项,安装「光学字符识别」后重启本程序。");
         var engine = OcrEngine.TryCreateFromLanguage(lang)
             ?? throw new InvalidOperationException("中文 OCR 引擎初始化失败(语言包状态异常)。");
-        return new OcrBrick(engine);
+        return new OcrBrick(engine, TryCreateEnglishEngine());
+    }
+
+    private static OcrEngine? TryCreateEnglishEngine()
+    {
+        try
+        {
+            var enUs = new Language("en-US");
+            if (OcrEngine.IsLanguageSupported(enUs))
+                return OcrEngine.TryCreateFromLanguage(enUs);
+            var anyEn = OcrEngine.AvailableRecognizerLanguages
+                .FirstOrDefault(l => l.LanguageTag.StartsWith("en", StringComparison.OrdinalIgnoreCase));
+            return anyEn is not null ? OcrEngine.TryCreateFromLanguage(anyEn) : null;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     /// <summary>识别帧内区域文本。roi 为空表示整帧(诊断用)。</summary>
@@ -45,7 +69,19 @@ public sealed class OcrBrick
         (await ReadDetailedAsync(frame, roi, upscale)).Readout;
 
     /// <summary>识别帧内区域文本并保留逐词边界框，便于在相邻标签合并为同行时精确定位目标词。</summary>
-    internal async Task<OcrDetailedReadout> ReadDetailedAsync(CapturedFrame frame, NRect? roi = null, double upscale = 2.0)
+    internal Task<OcrDetailedReadout> ReadDetailedAsync(CapturedFrame frame, NRect? roi = null, double upscale = 2.0) =>
+        ReadDetailedCoreAsync(_engine, frame, roi, upscale);
+
+    /// <summary>
+    /// 使用系统已安装的英文（en-US）OCR 引擎识别纯英文/数字/口径小字标签（如 4.6x30、LA-3C、.300 Blac、9/15），
+    /// 彻底避免中文 OCR 引擎将小号拉丁字母与数字强行脑补为汉字（如 LA-3C → -老lu灬、4.6x30 → 4彐）。
+    /// 未安装英文语言包时优雅退回简体中文引擎，不增加部署门槛。
+    /// </summary>
+    internal Task<OcrDetailedReadout> ReadEnglishDetailedAsync(CapturedFrame frame, NRect? roi = null, double upscale = 2.5) =>
+        ReadDetailedCoreAsync(_englishEngine ?? _engine, frame, roi, upscale);
+
+    private static async Task<OcrDetailedReadout> ReadDetailedCoreAsync(
+        OcrEngine engine, CapturedFrame frame, NRect? roi, double upscale)
     {
         var (cx, cy, cw, ch) = roi is null
             ? (0, 0, frame.Width, frame.Height)
@@ -60,7 +96,7 @@ public sealed class OcrBrick
         var resampled = NearestResample(frame, cx, cy, cw, ch, dw, dh);
         using var bitmap = SoftwareBitmap.CreateCopyFromBuffer(
             resampled.AsBuffer(), BitmapPixelFormat.Bgra8, dw, dh, BitmapAlphaMode.Ignore);
-        var result = await _engine.RecognizeAsync(bitmap);
+        var result = await engine.RecognizeAsync(bitmap);
 
         double sx = (double)dw / cw, sy = (double)dh / ch;
         var lines = new List<OcrLine>();

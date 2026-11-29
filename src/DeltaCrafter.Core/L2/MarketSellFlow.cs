@@ -176,14 +176,25 @@ public sealed class MarketSellFlow
         return false;
     }
 
-    private async Task<bool> IsModalTitleAllowedForRequestAsync(CapturedFrame frame, MarketSellRequest req, CancellationToken ct)
+    private async Task<bool> IsModalTitleAllowedForRequestAsync(CapturedFrame frame, MarketSellRequest req, CancellationToken ct) =>
+        (await MatchModalTitleForRequestAsync(frame, req, ct)).Matched;
+
+    private async Task<(bool Matched, string ConfirmedTitle)> MatchModalTitleForRequestAsync(
+        CapturedFrame frame, MarketSellRequest req, CancellationToken ct)
     {
-        if (!await _probe.IsListingTitleMatchAsync(frame, req.DisplayName, req.MatchName, ct))
-            return false;
+        var (itemOk, confirmedTitle) = await _probe.MatchListingTitleWithTextAsync(frame, req.DisplayName, req.MatchName, ct);
+        if (!itemOk)
+            return (false, "");
         if (!string.IsNullOrWhiteSpace(req.ExpectedPresetName) || !string.IsNullOrWhiteSpace(req.ExpectedPresetMatchName))
-            return await _probe.IsListingTitleMatchAsync(
-                frame, req.ExpectedPresetName ?? "", req.ExpectedPresetMatchName ?? "", ct);
-        return true;
+        {
+            string presetDisplay = req.ExpectedPresetName ?? "";
+            string presetMatch = req.ExpectedPresetMatchName ?? "";
+            if (ScreenProbe.MatchesListingModalItemName(confirmedTitle, presetDisplay, presetMatch))
+                return (true, confirmedTitle);
+            bool presetOk = await _probe.IsListingTitleMatchAsync(frame, presetDisplay, presetMatch, ct);
+            return (presetOk, presetOk ? confirmedTitle : "");
+        }
+        return (true, confirmedTitle);
     }
 
     private async Task<bool> EnsureOnMarketSellAsync(nint hwnd, CancellationToken ct)
@@ -353,9 +364,11 @@ public sealed class MarketSellFlow
                 _log.Debug("容器#{Box} 第{Page}/{Max}页单遍扫描(待寻 {Pending} 件): 词簇={Clusters}, 样例=[{Samples}]",
                     tab.Index, page + 1, maxPages, pending.Count, clusters.Count, sampleLabels);
 
-                // 同页逐一匹配所有尚未完成的待上架物品；若首遍原图对某些目标 0 命中，按需复用同一帧执行一次
-                // 亮字二值化分半补扫（彻底解决金色/红色浅底白字在原图低对比度下的漏读问题），零额外截图。
+                // 同页逐一匹配所有尚未完成的待上架物品；若首遍原图对某些目标 0 命中，按需复用同一帧依次执行：
+                // 1) 亮字二值化分半补扫（解决金色/红色浅底白字低对比度问题）；
+                // 2) 英文(en-US) OCR 分半补扫（仅对含英文字母/口径的目标，根治 LA-3C → -老lu灬、4.6x30 → 43 汉字脑补）。
                 IReadOnlyList<MarketGridCluster>? enhancedClusters = null;
+                IReadOnlyList<MarketGridCluster>? asciiClusters = null;
                 for (int i = 0; i < pending.Count; )
                 {
                     if (!dryRun && (slotsExhausted || remainingSlots <= 0)) break;
@@ -384,6 +397,30 @@ public sealed class MarketSellFlow
                         {
                             candidates = ScreenProbe.MatchCandidatesFromClusters(
                                 enhancedClusters, scanFrame.Width, scanFrame.Height, req.DisplayName, req.MatchName);
+                        }
+                    }
+                    if (candidates.Count == 0 && _probe.HasEnglishOcr &&
+                        ScreenProbe.HasAsciiTargetPrefix(req.DisplayName, req.MatchName))
+                    {
+                        if (asciiClusters is null)
+                        {
+                            asciiClusters = await _probe.ExtractMarketGridAsciiClustersFromFrameAsync(
+                                scanFrame, ct, scrolled: page > 0);
+                            if (asciiClusters.Count > 0)
+                            {
+                                string enSamples = string.Join("/", asciiClusters
+                                    .Select(c => ScreenProbe.Normalize(c.Text))
+                                    .Where(t => t.Length >= 2)
+                                    .Distinct()
+                                    .Take(20));
+                                _log.Debug("容器#{Box} 第{Page}页按需英文OCR补扫: 词簇={Count}, 样例=[{Samples}]",
+                                    tab.Index, page + 1, asciiClusters.Count, enSamples);
+                            }
+                        }
+                        if (asciiClusters.Count > 0)
+                        {
+                            candidates = ScreenProbe.MatchCandidatesFromClusters(
+                                asciiClusters, scanFrame.Width, scanFrame.Height, req.DisplayName, req.MatchName);
                         }
                     }
                     if (candidates.Count == 0)
@@ -445,6 +482,7 @@ public sealed class MarketSellFlow
                             (clusters, previousSig, _) = await _probe.ExtractMarketGridClustersFromFrameAsync(
                                 refreshed, ct, scrolled: page > 0);
                             enhancedClusters = null;
+                            asciiClusters = null;
                             scanFrame = refreshed;
                             previousFrame = refreshed;
                         }
@@ -551,9 +589,12 @@ public sealed class MarketSellFlow
         await Task.Delay(dryRun ? 300 : ListingModalSettleMs, ct);
         var settledFrame = _probe.Capture(hwnd);
         var snapshot = await _probe.ReadListingModalFromFrameAsync(settledFrame, ct);
-        bool titleMatched = await IsModalTitleAllowedForRequestAsync(settledFrame, req, ct);
+        var (titleMatched, confirmedTitle) = await MatchModalTitleForRequestAsync(settledFrame, req, ct);
+        string displayTitle = confirmedTitle.Length > 0
+            ? ScreenProbe.Normalize(confirmedTitle)
+            : ScreenProbe.Normalize(snapshot.ItemTitle);
         _log.Debug("已打开「△ 上架物品」核验: 标题=「{Title}」, 匹配={Match}, 安全={Safe}, 数量={Qty}/{Total}, 售位={WillUse}/{Avail}, 价格={Price}, 收入={Income}, 按钮=「{Btn}」, 拒绝={Reject}",
-            ScreenProbe.Normalize(snapshot.ItemTitle), titleMatched, snapshot.IsSafe,
+            displayTitle, titleMatched, snapshot.IsSafe,
             snapshot.SellQuantity, snapshot.TotalQuantity, snapshot.SlotsWillUse, snapshot.SlotsAvailable,
             ScreenProbe.Normalize(snapshot.PriceText), snapshot.ExpectedIncome,
             ScreenProbe.Normalize(snapshot.ActionButtonText), snapshot.RejectReason);
@@ -561,7 +602,7 @@ public sealed class MarketSellFlow
         if (!titleMatched)
         {
             _log.Debug("上架弹窗完整名称「{Actual}」与目标「{Expected}」不符，按 ESC 关闭并继续查找。",
-                ScreenProbe.Normalize(snapshot.ItemTitle), req.DisplayName);
+                displayTitle, req.DisplayName);
             await DismissListingModalAsync(hwnd, ct);
             return null;
         }
@@ -587,7 +628,7 @@ public sealed class MarketSellFlow
         {
             await DismissListingModalAsync(hwnd, ct);
             string qtyHint = req.DesiredQuantity is > 1 ? $",目标批量:{req.DesiredQuantity}" : "";
-            string detail = $"容器#{containerIndex} 核验通过(名称:{ScreenProbe.Normalize(snapshot.ItemTitle)},数量:{qtyLabel}{qtyHint},预期收入:{incomeLabel},未上架)";
+            string detail = $"容器#{containerIndex} 核验通过(名称:{displayTitle},数量:{qtyLabel}{qtyHint},预期收入:{incomeLabel},未上架)";
             _log.Information("[只看不卖]「{Item}」{Detail}", req.DisplayName, detail);
             return new MarketSellItemOutcome(req, MarketSellStatus.DryRunVerified, detail);
         }

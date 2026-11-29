@@ -932,6 +932,31 @@ public class MarketSellFlowTests
         Assert.True(ranked[1].IsDimmed);
     }
 
+    [Theory]
+    [InlineData("4.6x30mm AP SX", "4.6×30mm AP SX", true)]
+    [InlineData("LA-3C绿色激光镭指", "LA-3C绿色激光镭指", true)]
+    [InlineData(".300 BLK TAC-TX", "", true)]
+    [InlineData("H09防暴头盔", "H09防暴头盔", true)]
+    [InlineData("PEQ-2红色激光镭指", "", true)]
+    [InlineData("精密护甲维修包", "精密护甲维修包", false)]
+    [InlineData("精英防弹背心", "精英防弹背心", false)]
+    [InlineData("体能强化剂", "体能强化剂", false)]
+    public void HasAsciiTargetPrefix_identifies_latin_and_caliber_items_for_optional_english_ocr(
+        string displayName, string matchName, bool expected)
+    {
+        Assert.Equal(expected, ScreenProbe.HasAsciiTargetPrefix(displayName, matchName));
+    }
+
+    [Fact]
+    public async Task OcrBrick_ReadEnglishDetailedAsync_handles_optional_english_engine_safely()
+    {
+        var ocr = OcrBrick.CreateSimplifiedChinese();
+        var blank = CreateSolidFrame(120, 40, 20, 20, 20);
+        var result = await ocr.ReadEnglishDetailedAsync(blank, roi: null, 2.0);
+        Assert.NotNull(result);
+        Assert.Empty(result.Readout.Lines);
+    }
+
     private static AutomationCoordinator CreateMinimalCoordinator(AppSettings settings)
     {
         string tempDir = Path.Combine(Path.GetTempPath(), "dc-market-test-" + Guid.NewGuid().ToString("N"));
