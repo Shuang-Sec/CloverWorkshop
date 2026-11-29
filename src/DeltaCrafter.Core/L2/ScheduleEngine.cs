@@ -63,6 +63,24 @@ public sealed class ScheduleEngine
         }
     }
 
+    /// <summary>
+    /// 基于实机游戏截图与运行日志直接核验的多产出配方默认单次产量表（仅在本地尚未从实机学习到该配方产量时兜底；
+    /// 一旦生产界面实机读出新产量并写入 KnownRecipeBatchQuantities，实机读数始终优先于本表）。
+    /// </summary>
+    private static readonly IReadOnlyDictionary<string, int> VerifiedDefaultBatchQuantities =
+        new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            [TextMatch.RecipeCanonical("4.6x30mm AP SX")] = 150,
+            [TextMatch.RecipeCanonical(".300 BLK TAC-TX")] = 120,
+            [TextMatch.RecipeCanonical(".50 BMG M903 SLAP")] = 10,
+            [TextMatch.RecipeCanonical(".50 BMG M3 K-0")] = 15,
+            [TextMatch.RecipeCanonical(".50 BMG M10 RAZOR")] = 15,
+            [TextMatch.RecipeCanonical("7.62x54R SNB")] = 60,
+            [TextMatch.RecipeCanonical("7.62x51mm M61")] = 60,
+            [TextMatch.RecipeCanonical("6.8x51mm AP")] = 60,
+            [TextMatch.RecipeCanonical("LA-3C绿色激光镭指")] = 4,
+        };
+
     internal void RecordAssistantCraftStarted(FacilityKey key, string itemName, int? batchQuantity = null)
     {
         if (string.IsNullOrWhiteSpace(itemName)) return;
@@ -70,10 +88,67 @@ public sealed class ScheduleEngine
         {
             var rt = State.For(key);
             rt.LastAssistantCraftedItem = itemName.Trim();
-            if (batchQuantity is > 0)
+            if (batchQuantity is >= 1 and <= 999)
+            {
                 rt.LastAssistantCraftedQuantity = batchQuantity;
+                State.KnownRecipeBatchQuantities ??= new(StringComparer.Ordinal);
+                string canonical = TextMatch.RecipeCanonical(itemName);
+                if (canonical.Length > 0)
+                    State.KnownRecipeBatchQuantities[canonical] = batchQuantity.Value;
+            }
             Save();
         }
+    }
+
+    /// <summary>将生产详情页实机读出的配方单次产出数量（如 *4 / *150）持久化到 state.json，供后续同轮及跨轮上架复用。</summary>
+    internal void RecordKnownRecipeBatchQuantity(string itemName, int batchQuantity)
+    {
+        if (string.IsNullOrWhiteSpace(itemName) || batchQuantity is < 1 or > 999) return;
+        string canonical = TextMatch.RecipeCanonical(itemName);
+        if (canonical.Length == 0) return;
+        lock (_gate)
+        {
+            State.KnownRecipeBatchQuantities ??= new(StringComparer.Ordinal);
+            if (State.KnownRecipeBatchQuantities.TryGetValue(canonical, out int existing) && existing == batchQuantity)
+                return;
+            State.KnownRecipeBatchQuantities[canonical] = batchQuantity;
+            Save();
+        }
+    }
+
+    /// <summary>
+    /// 按「实机已学习缓存 → 实机截图标定默认表」顺序查询配方单次制造产出数量；
+    /// 未知配方返回 null（保持交易行弹窗默认单件/单组数量，绝不猜测）。
+    /// </summary>
+    internal int? ResolveKnownRecipeBatchQuantity(string displayName, string? matchName = null)
+    {
+        lock (_gate)
+        {
+            var learned = State.KnownRecipeBatchQuantities;
+            if (learned is not null && learned.Count > 0)
+            {
+                foreach (string? candidate in new[] { displayName, matchName })
+                {
+                    if (string.IsNullOrWhiteSpace(candidate)) continue;
+                    string key = TextMatch.RecipeCanonical(candidate);
+                    if (key.Length > 0 && learned.TryGetValue(key, out int qty) && qty is >= 1 and <= 999)
+                        return qty;
+                }
+            }
+        }
+        return TryGetVerifiedDefaultBatchQuantity(displayName, matchName);
+    }
+
+    internal static int? TryGetVerifiedDefaultBatchQuantity(string displayName, string? matchName = null)
+    {
+        foreach (string? candidate in new[] { displayName, matchName })
+        {
+            if (string.IsNullOrWhiteSpace(candidate)) continue;
+            string key = TextMatch.RecipeCanonical(candidate);
+            if (key.Length > 0 && VerifiedDefaultBatchQuantities.TryGetValue(key, out int qty))
+                return qty;
+        }
+        return null;
     }
 
     internal string? GetLastAssistantCraftedItem(FacilityKey key)

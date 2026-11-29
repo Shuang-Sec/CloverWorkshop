@@ -1026,6 +1026,17 @@ public sealed partial class ScreenProbe
         _input.ClickAt(x, y);
     }
 
+    internal void DragNormalizedPoints(nint hwnd, NPoint fromPoint, NPoint toPoint)
+    {
+        var rect = FocusedClientRect(hwnd);
+        var (fx, fy) = PixelMapper.ToPixel(fromPoint, rect.Left, rect.Top, rect.Width, rect.Height);
+        var (tx, ty) = PixelMapper.ToPixel(toPoint, rect.Left, rect.Top, rect.Width, rect.Height);
+        RequireFocusedTarget(() => _window.IsForeground(hwnd));
+        _log.Debug("拖拽滑条 ({FX},{FY}) → ({TX},{TY})。", fx, fy, tx, ty);
+        InvalidateRestartSceneForInput();
+        _input.DragBetween(fx, fy, tx, ty);
+    }
+
     /// <summary>交易行扫格前将光标停放到仓库网格外的空白雾面背景（不点击），防止鼠标悬停弹出物品信息浮窗遮挡格子或产生假标题命中。</summary>
     internal static readonly NPoint MarketNeutralParkPoint = new() { X = 0.555, Y = 0.880 };
 

@@ -80,7 +80,7 @@ public sealed partial class ScreenProbe
     private static readonly Regex ListingMetaQtyPattern = new(@"(?:出售数量|数量)[^0-9]{0,6}(?<a>\d{1,4})\s*[/／]\s*(?<b>\d{1,4})", RegexOptions.Compiled);
     private static readonly Regex AmountNumberPattern = new(@"\d{1,3}(?:[,，]\d{3})+|\d{2,9}", RegexOptions.Compiled);
     private static readonly Regex AlnumTokenPattern = new(@"[A-Z0-9]{2,}(?:-[A-Z0-9]+)*", RegexOptions.Compiled);
-    private static readonly Regex RecipeBatchQuantityPattern = new(@"(?:[*×＊]|(?<![\d.])[xX])\s*(?<q>\d{1,4})(?:\s*[=≡三\|])?\s*$", RegexOptions.Compiled);
+    private static readonly Regex RecipeBatchQuantityPattern = new(@"(?:[*×＊]|(?<![\d.])[xX])\s*(?<q>\d{1,4})(?:\s*[=≡三\|目])?\s*$", RegexOptions.Compiled);
     private static readonly Regex PureStackCountPattern = new(@"^(?:\d{1,4}|\d{1,2}/\d{1,2}|[+＋]\d{1,4})$", RegexOptions.Compiled);
 
     /// <summary>
@@ -567,37 +567,44 @@ public sealed partial class ScreenProbe
             if (ParseListingMeta(meta3x).SellQty is not null || Normalize(meta3x).Length > Normalize(metaText).Length)
                 metaText = meta3x;
         }
+        var (sellQty, totalQty, willUse, available) = ParseListingMeta(metaText);
         string priceText = (await _ocr.ReadAsync(frame, spec.Roi(AnchorKeys.RoiListingPrice), 2.0)).FullText;
         var incomeRoi = spec.Roi(AnchorKeys.RoiListingIncome);
         string incomeText = (await _ocr.ReadAsync(frame, incomeRoi, 2.0)).FullText;
-        // 预期收入金色小字在 2x 下偶发丢位（如 26,825 → 2,625 或 180,050 → 50）；若金额显著偏低或未解析出数字，
-        // 同帧追加 3x/1.5x 及局部亮度二值化复核。
-        if (TryParsePositiveAmount(priceText, out int priceVal) &&
-            (!TryParsePositiveAmount(incomeText, out int incVal) || incVal < priceVal * 0.5))
+        // 预期收入金色小字在 2x 下偶发丢位（如 26,825 → 2,625 或 180,050 → 50）；
+        // 结合「单价 × 当前出售数量」计算税前基准额（适配 4/4 配件与 150/150 子弹等多件总收入），
+        // 若金额显著偏低或未解析出数字，同帧追加 3x/1.5x 及局部亮度二值化复核。
+        if (TryParsePositiveAmount(priceText, out int priceVal))
         {
-            bool recovered = false;
-            foreach (double scale in new[] { 3.0, 1.5 })
+            long expectedGross = (long)priceVal * Math.Max(1, sellQty ?? 1);
+            if (!TryParsePositiveAmount(incomeText, out int incVal) || incVal < expectedGross * 0.5)
             {
-                ct.ThrowIfCancellationRequested();
-                string alt = (await _ocr.ReadAsync(frame, incomeRoi, scale)).FullText;
-                if (TryParsePositiveAmount(alt, out int altVal) && altVal >= priceVal * 0.5 && altVal <= priceVal)
-                {
-                    incomeText = alt;
-                    recovered = true;
-                    break;
-                }
-            }
-            if (!recovered)
-            {
-                foreach (int th in new[] { 135, 155 })
+                bool recovered = false;
+                foreach (double scale in new[] { 3.0, 1.5 })
                 {
                     ct.ThrowIfCancellationRequested();
-                    var enh = CropAndEnhanceContrast(frame, incomeRoi, th);
-                    string alt = (await _ocr.ReadAsync(enh, roi: null, 2.5)).FullText;
-                    if (TryParsePositiveAmount(alt, out int altVal) && altVal >= priceVal * 0.5 && altVal <= priceVal)
+                    string alt = (await _ocr.ReadAsync(frame, incomeRoi, scale)).FullText;
+                    if (TryParsePositiveAmount(alt, out int altVal) &&
+                        altVal >= expectedGross * 0.5 && altVal <= expectedGross * 1.05)
                     {
                         incomeText = alt;
+                        recovered = true;
                         break;
+                    }
+                }
+                if (!recovered)
+                {
+                    foreach (int th in new[] { 135, 155 })
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        var enh = CropAndEnhanceContrast(frame, incomeRoi, th);
+                        string alt = (await _ocr.ReadAsync(enh, roi: null, 2.5)).FullText;
+                        if (TryParsePositiveAmount(alt, out int altVal) &&
+                            altVal >= expectedGross * 0.5 && altVal <= expectedGross * 1.05)
+                        {
+                            incomeText = alt;
+                            break;
+                        }
                     }
                 }
             }
@@ -621,7 +628,6 @@ public sealed partial class ScreenProbe
         }
 
         var (isSafe, rejectReason) = ValidateListingModal(modalTitle, metaText, priceText, incomeText, actionButtonText);
-        var (sellQty, totalQty, willUse, available) = ParseListingMeta(metaText);
         int? incomeVal = TryParsePositiveAmount(incomeText, out int inc) ? inc : null;
 
         return new MarketListingSnapshot(

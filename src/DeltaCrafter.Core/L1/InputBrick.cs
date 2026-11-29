@@ -48,6 +48,27 @@ public sealed class InputBrick
         Send(input);
     }
 
+    /// <summary>按住左键从起点平滑拖动到终点（用于仅响应滑块拖拽而不响应点击轨道的 UMG 滑条回退）。</summary>
+    internal void DragBetween(int fromX, int fromY, int toX, int toY, int steps = 8)
+    {
+        int clampedSteps = Math.Clamp(steps, 2, 20);
+        MoveTo(fromX, fromY);
+        Thread.Sleep(70);
+        Send(Mouse(NativeInputApi.MOUSEEVENTF_LEFTDOWN));
+        Thread.Sleep(50);
+        for (int i = 1; i <= clampedSteps; i++)
+        {
+            double t = (double)i / clampedSteps;
+            int x = (int)Math.Round(fromX + (toX - fromX) * t);
+            int y = (int)Math.Round(fromY + (toY - fromY) * t);
+            MoveTo(x, y);
+            Thread.Sleep(18);
+        }
+        Thread.Sleep(40);
+        Send(Mouse(NativeInputApi.MOUSEEVENTF_LEFTUP));
+        Thread.Sleep(80);
+    }
+
     /// <summary>在指定位置滚动列表。notches 负值向下翻。每档间隔,避免游戏丢滚动事件。</summary>
     public void ScrollAt(int x, int y, int notches)
     {

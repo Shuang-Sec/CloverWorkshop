@@ -42,7 +42,9 @@ public sealed class CraftStartFlow
             startedCheckpoint is null ? null : (remaining, _) => startedCheckpoint(remaining));
 
     internal async Task<CraftStartResult> StartAsync(nint hwnd, FacilityKey key, string searchName,
-        string displayName, bool autoReplenish, CancellationToken ct, Action<TimeSpan?, int?>? startedCheckpoint)
+        string displayName, bool autoReplenish, CancellationToken ct,
+        Action<TimeSpan?, int?>? startedCheckpoint,
+        Action<int>? onBatchQuantityObserved = null)
     {
         string facility = FacilityKeys.DisplayName(key);
         var prodSpec = _probe.Screen(AnchorKeys.Production);
@@ -64,6 +66,8 @@ public sealed class CraftStartFlow
             TimeSpan.FromSeconds(12)), ct);
 
         int batchQuantity = await FindAndSelectItemAsync(hwnd, facility, searchName, displayName, prodSpec, ct);
+        if (batchQuantity is >= 1 and <= 999)
+            onBatchQuantityObserved?.Invoke(batchQuantity);
 
         string label = await ReadActionLabelAsync(hwnd, prodSpec, ct);
         if (LabelHits(label, kw.ButtonAbort))

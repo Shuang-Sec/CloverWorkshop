@@ -33,7 +33,11 @@ public enum MarketSellStatus
     SkippedSafetyGuard,
 }
 
-public sealed record MarketSellItemOutcome(MarketSellRequest Request, MarketSellStatus Status, string Detail);
+public sealed record MarketSellItemOutcome(
+    MarketSellRequest Request,
+    MarketSellStatus Status,
+    string Detail,
+    int SlotsConsumed = 0);
 
 public sealed record MarketSellBatchResult(
     IReadOnlyList<MarketSellItemOutcome> Outcomes,
@@ -486,7 +490,7 @@ public sealed class MarketSellFlow
                         outcomes.Add(resolved);
                         pending.RemoveAt(i);
                         if (resolved.Status == MarketSellStatus.Listed && remainingSlots < int.MaxValue)
-                            remainingSlots--;
+                            remainingSlots = Math.Max(0, remainingSlots - Math.Max(1, resolved.SlotsConsumed));
                         else if (resolved.Status == MarketSellStatus.SkippedSlotsFull)
                             slotsExhausted = true;
                         // 成功上架后网格元素会减少/前移，先移开光标消去残余浮窗，再重新截帧更新当前页（不跳过同页其它待上架物品）。
@@ -602,8 +606,9 @@ public sealed class MarketSellFlow
         int containerIndex,
         CancellationToken ct)
     {
-        // 等待弹窗入场动画、实时行情与防误触冷却完全就绪后再重新截帧核验与操作；
-        // 2026-11-28 18:47 实机日志证实：刚点开弹窗 <1s 且光标压在按钮内直接点击「上架」可能被游戏忽略。
+        // 先将光标移至弹窗外安全中转点再等待入场动画、实时行情与防误触冷却就绪：
+        // 避免刚点击的仓库格子（如第 5–6 行）恰好与弹窗内的「+」按钮或「上架」按钮重叠，导致 UMG 吞掉悬停事件。
+        _probe.ParkCursorAtNormalizedPoint(hwnd, ListingHoverNeutralPoint);
         await Task.Delay(dryRun ? 300 : ListingModalSettleMs, ct);
         var settledFrame = _probe.Capture(hwnd);
         var snapshot = await _probe.ReadListingModalFromFrameAsync(settledFrame, ct);
@@ -611,9 +616,9 @@ public sealed class MarketSellFlow
         string displayTitle = confirmedTitle.Length > 0
             ? ScreenProbe.Normalize(confirmedTitle)
             : ScreenProbe.Normalize(snapshot.ItemTitle);
-        _log.Debug("已打开「△ 上架物品」核验: 标题=「{Title}」, 匹配={Match}, 安全={Safe}, 数量={Qty}/{Total}, 售位={WillUse}/{Avail}, 价格={Price}, 收入={Income}, 按钮=「{Btn}」, 拒绝={Reject}",
+        _log.Debug("已打开「△ 上架物品」核验: 标题=「{Title}」, 匹配={Match}, 安全={Safe}, 数量={Qty}/{Total}, 目标批量={Desired}, 售位={WillUse}/{Avail}, 价格={Price}, 收入={Income}, 按钮=「{Btn}」, 拒绝={Reject}",
             displayTitle, titleMatched, snapshot.IsSafe,
-            snapshot.SellQuantity, snapshot.TotalQuantity, snapshot.SlotsWillUse, snapshot.SlotsAvailable,
+            snapshot.SellQuantity, snapshot.TotalQuantity, req.DesiredQuantity, snapshot.SlotsWillUse, snapshot.SlotsAvailable,
             ScreenProbe.Normalize(snapshot.PriceText), snapshot.ExpectedIncome,
             ScreenProbe.Normalize(snapshot.ActionButtonText), snapshot.RejectReason);
 
@@ -672,11 +677,16 @@ public sealed class MarketSellFlow
                     () => _probe.ClickPoint(hwnd, AnchorKeys.MarketListing, AnchorKeys.PointQtyPlus),
                     () => _probe.ClickPoint(hwnd, AnchorKeys.MarketListing, AnchorKeys.PointQtyMinus),
                     ratio => _probe.ClickNormalizedPoint(hwnd, ComputeQuantitySliderPoint(sliderLeft, sliderRight, ratio)),
+                    (fromRatio, toRatio) => _probe.DragNormalizedPoints(
+                        hwnd,
+                        ComputeQuantitySliderPoint(sliderLeft, sliderRight, fromRatio),
+                        ComputeQuantitySliderPoint(sliderLeft, sliderRight, toRatio)),
                     () => _probe.ReadListingMetaFromFrameAsync(_probe.Capture(hwnd), ct),
                     (ms, token) => Task.Delay(ms, token),
                     ct);
-                _log.Information("「{Item}」已调节上架数量:{Init}/{Total} → {Actual}/{Total}(本轮制造目标:{Target})。",
-                    req.DisplayName, curQty, totQty, adjusted.SellQty, adjusted.TotalQty, effectiveTargetQty.Value);
+                _log.Information("「{Item}」已调节上架数量:{Init}/{Total} → {Actual}/{Total}(本轮制造目标:{Target},售位:{WillUse}/{Avail})。",
+                    req.DisplayName, curQty, totQty, adjusted.SellQty, adjusted.TotalQty,
+                    effectiveTargetQty.Value, adjusted.WillUse, adjusted.Avail);
             }
         }
 
@@ -749,7 +759,8 @@ public sealed class MarketSellFlow
             ? $"已上架(数量:{qtyLabel},降价{adjustSteps}档,预期收入:{incomeLabel})"
             : $"已上架(数量:{qtyLabel},推荐最低价,预期收入:{incomeLabel})";
         _log.Information("「{Item}」{Detail}。", req.DisplayName, listedDetail);
-        return new MarketSellItemOutcome(req, MarketSellStatus.Listed, listedDetail);
+        int slotsConsumed = Math.Max(1, finalPreSnap?.SlotsWillUse ?? 1);
+        return new MarketSellItemOutcome(req, MarketSellStatus.Listed, listedDetail, slotsConsumed);
     }
 
     /// <summary>
@@ -769,10 +780,12 @@ public sealed class MarketSellFlow
     /// <summary>
     /// 「△ 上架物品」出售数量闭环调节器（纯逻辑，供单元测试全路径验证）：
     /// 1) 先点一次「+」或「-」探测实际步长（适配单件 +1、子弹 +1/+10/+60 等任意游戏步长）；
-    /// 2) 若剩余差值较大（如 60 → 150 且步长仅 1），单次点击滑条快速跳至目标附近，再点「+」/「-」精准微调；
-    /// 3) 遇游戏单笔上限或售位上限导致数量停滞即优雅停止；若因大步长跨过目标值则立即退回至 &lt;= targetQty，绝不超卖库存。
+    /// 2) 若剩余差值较大（如 60 → 150 且步长仅 1），点击滑条快速跳至目标附近（若点击轨道未生效自动回退拖拽滑块），
+    ///    再点「+」/「-」精准微调；
+    /// 3) 遇游戏单笔上限导致数量停滞、或售位超限（WillUse &gt; Avail）立即退回至安全上限；
+    ///    若因大步长跨过目标值则立即退回至 &lt;= targetQty，绝不超卖库存或触发售位不足拒单。
     /// </summary>
-    internal static async Task<(int SellQty, int TotalQty, int? WillUse, int? Avail)> AdjustListingQuantityAsync(
+    internal static Task<(int SellQty, int TotalQty, int? WillUse, int? Avail)> AdjustListingQuantityAsync(
         int targetQty,
         int initialSellQty,
         int totalQty,
@@ -783,8 +796,28 @@ public sealed class MarketSellFlow
         Action<double> clickSliderAtRatio,
         Func<Task<(int? SellQty, int? TotalQty, int? WillUse, int? Avail)>> readMetaAsync,
         Func<int, CancellationToken, Task> delayAsync,
+        CancellationToken ct) =>
+        AdjustListingQuantityAsync(
+            targetQty, initialSellQty, totalQty, initialWillUse, initialAvail,
+            clickPlus, clickMinus, clickSliderAtRatio, dragSliderBetweenRatios: null,
+            readMetaAsync, delayAsync, ct);
+
+    internal static async Task<(int SellQty, int TotalQty, int? WillUse, int? Avail)> AdjustListingQuantityAsync(
+        int targetQty,
+        int initialSellQty,
+        int totalQty,
+        int? initialWillUse,
+        int? initialAvail,
+        Action clickPlus,
+        Action clickMinus,
+        Action<double> clickSliderAtRatio,
+        Action<double, double>? dragSliderBetweenRatios,
+        Func<Task<(int? SellQty, int? TotalQty, int? WillUse, int? Avail)>> readMetaAsync,
+        Func<int, CancellationToken, Task> delayAsync,
         CancellationToken ct)
     {
+        static bool IsSlotOvershot(int? wu, int? av) => wu is > 0 && av is > 0 && wu.Value > av.Value;
+
         int cur = initialSellQty;
         int total = totalQty;
         int? willUse = initialWillUse;
@@ -792,47 +825,99 @@ public sealed class MarketSellFlow
         if (targetQty <= 0 || cur == targetQty)
             return (cur, total, willUse, avail);
 
-        const int maxActions = 25;
+        const int maxActions = 35;
+        int effectiveTarget = targetQty;
+        int lastSafeQty = initialSellQty;
         int actions = 0;
-        bool sliderUsed = false;
+        int sliderAttempts = 0;
+        bool sliderDragTried = false;
         int stagnant = 0;
         int detectedStep = 1;
 
-        while (actions < maxActions && cur != targetQty)
+        while (actions < maxActions && cur != effectiveTarget)
         {
             ct.ThrowIfCancellationRequested();
-            bool needIncrease = cur < targetQty;
+            bool needIncrease = cur < effectiveTarget;
 
-            // 大跨度单次滑条直跳（先经首步探测确认步长较小后再跳，避免大步长无谓滑条误差）
-            if (actions >= 1 && !sliderUsed && total > 1 &&
-                Math.Abs(targetQty - cur) > Math.Max(8, detectedStep * 6))
+            // 大跨度滑条直跳（先经首步探测确认步长较小后再跳，避免大步长无谓滑条误差；最多允许 2 次粗调）
+            if (actions >= 1 && sliderAttempts < 2 && total > 1 &&
+                Math.Abs(effectiveTarget - cur) > Math.Max(8, detectedStep * 6))
             {
-                sliderUsed = true;
-                double ratio = Math.Clamp((double)(targetQty - 1) / Math.Max(1, total - 1), 0.0, 1.0);
-                clickSliderAtRatio(ratio);
+                sliderAttempts++;
+                double curRatio = Math.Clamp((double)(cur - 1) / Math.Max(1, total - 1), 0.0, 1.0);
+                double targetRatio = Math.Clamp((double)(effectiveTarget - 1) / Math.Max(1, total - 1), 0.0, 1.0);
+                clickSliderAtRatio(targetRatio);
                 actions++;
-                await delayAsync(180, ct);
+                await delayAsync(200, ct);
                 var snap = await readMetaAsync();
                 if (snap.TotalQty is > 0) total = snap.TotalQty.Value;
                 if (snap.WillUse is not null) willUse = snap.WillUse;
                 if (snap.Avail is not null) avail = snap.Avail;
-                if (snap.SellQty is { } jumped)
+
+                int? jumped = snap.SellQty;
+                // 若 UMG 滑条不响应单点轨道而停在原地，自动回退按住当前滑块拖动至目标比例。
+                if (jumped == cur && dragSliderBetweenRatios is not null && !sliderDragTried && actions < maxActions)
                 {
-                    stagnant = jumped == cur ? stagnant + 1 : 0;
-                    cur = jumped;
+                    sliderDragTried = true;
+                    dragSliderBetweenRatios(curRatio, targetRatio);
+                    actions++;
+                    await delayAsync(220, ct);
+                    var dragSnap = await readMetaAsync();
+                    if (dragSnap.TotalQty is > 0) total = dragSnap.TotalQty.Value;
+                    if (dragSnap.WillUse is not null) willUse = dragSnap.WillUse;
+                    if (dragSnap.Avail is not null) avail = dragSnap.Avail;
+                    if (dragSnap.SellQty is not null) jumped = dragSnap.SellQty;
+                }
+
+                if (jumped is { } newQty)
+                {
+                    if (IsSlotOvershot(willUse, avail))
+                    {
+                        // 滑条跳过了可用售位上限（如 150 发需要 3 槽但仅剩 2 槽）：立刻按售位比例回拉至安全区内，
+                        // 并停止后续粗调跳回超限区，由「+」逐格逼近可用售位下的最大可上架数量。
+                        sliderAttempts = 2;
+                        effectiveTarget = Math.Max(lastSafeQty, Math.Min(effectiveTarget, newQty - 1));
+                        cur = newQty;
+                        if (cur - lastSafeQty > 6 && actions < maxActions && willUse is > 0 && avail is > 0)
+                        {
+                            int scaledSafe = (int)Math.Floor(cur * ((double)avail.Value / willUse.Value) * 0.96);
+                            int safeTarget = Math.Clamp(scaledSafe, lastSafeQty, cur - 1);
+                            double backFrom = Math.Clamp((double)(cur - 1) / Math.Max(1, total - 1), 0.0, 1.0);
+                            double backTo = Math.Clamp((double)(safeTarget - 1) / Math.Max(1, total - 1), 0.0, 1.0);
+                            if (sliderDragTried && dragSliderBetweenRatios is not null)
+                                dragSliderBetweenRatios(backFrom, backTo);
+                            else
+                                clickSliderAtRatio(backTo);
+                            actions++;
+                            await delayAsync(200, ct);
+                            var backSnap = await readMetaAsync();
+                            if (backSnap.TotalQty is > 0) total = backSnap.TotalQty.Value;
+                            if (backSnap.WillUse is not null) willUse = backSnap.WillUse;
+                            if (backSnap.Avail is not null) avail = backSnap.Avail;
+                            if (backSnap.SellQty is { } bq) cur = bq;
+                            if (!IsSlotOvershot(willUse, avail)) lastSafeQty = cur;
+                        }
+                        stagnant = 0;
+                        if (IsSlotOvershot(willUse, avail)) break; // 交给循环末尾硬退回守卫安全收敛
+                        continue;
+                    }
+
+                    stagnant = newQty == cur ? stagnant + 1 : 0;
+                    cur = newQty;
+                    lastSafeQty = cur;
                 }
                 else
                 {
                     stagnant++;
                 }
-                if (stagnant >= 2 || cur == targetQty) break;
+                if (stagnant >= 2 || cur == effectiveTarget) break;
                 continue;
             }
 
             if (needIncrease) clickPlus();
             else clickMinus();
             actions++;
-            await delayAsync(150, ct);
+            await delayAsync(200, ct);
 
             var next = await readMetaAsync();
             if (next.TotalQty is > 0) total = next.TotalQty.Value;
@@ -857,15 +942,32 @@ public sealed class MarketSellFlow
             if (actions == 1 && delta > 0)
                 detectedStep = delta;
 
-            // 防止大步长（如一次 +60）直接越过目标上限导致超卖：若跨过 targetQty 则立刻回调一次。
-            if (needIncrease && nextQty > targetQty && delta > 1)
+            // 若加量导致使用售位超过剩余售位，立即退回一步并停在可用售位对应的最大安全数量，防止被上架前安全闸门拒单。
+            if (needIncrease && IsSlotOvershot(willUse, avail))
             {
                 cur = nextQty;
                 if (actions < maxActions)
                 {
                     clickMinus();
                     actions++;
-                    await delayAsync(150, ct);
+                    await delayAsync(200, ct);
+                    var back = await readMetaAsync();
+                    if (back.SellQty is { } backQty) cur = backQty;
+                    if (back.WillUse is not null) willUse = back.WillUse;
+                    if (back.Avail is not null) avail = back.Avail;
+                }
+                break;
+            }
+
+            // 防止大步长（如一次 +60）直接越过目标上限导致超卖：若跨过 effectiveTarget 则立刻回调一次。
+            if (needIncrease && nextQty > effectiveTarget && delta > 1)
+            {
+                cur = nextQty;
+                if (actions < maxActions)
+                {
+                    clickMinus();
+                    actions++;
+                    await delayAsync(200, ct);
                     var back = await readMetaAsync();
                     if (back.SellQty is { } backQty) cur = backQty;
                     if (back.WillUse is not null) willUse = back.WillUse;
@@ -875,7 +977,23 @@ public sealed class MarketSellFlow
             }
 
             cur = nextQty;
+            if (!IsSlotOvershot(willUse, avail)) lastSafeQty = cur;
             stagnant = 0;
+        }
+
+        // 兜底安全守卫：确保绝不以「使用售位 > 可用售位」的非法态离开数量调节器。
+        int guardSteps = 0;
+        while (IsSlotOvershot(willUse, avail) && guardSteps < 8)
+        {
+            ct.ThrowIfCancellationRequested();
+            clickMinus();
+            guardSteps++;
+            await delayAsync(200, ct);
+            var back = await readMetaAsync();
+            if (back.WillUse is not null) willUse = back.WillUse;
+            if (back.Avail is not null) avail = back.Avail;
+            if (back.SellQty is not { } bq || bq == cur) break;
+            cur = bq;
         }
 
         return (cur, total, willUse, avail);

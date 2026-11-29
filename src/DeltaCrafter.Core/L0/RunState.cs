@@ -39,6 +39,11 @@ public sealed class ScheduleState
     public string? LastRunSummary { get; set; }
     public bool LastRunFailed { get; set; }
     public DateTimeOffset? FailureBackoffUntil { get; set; }
+    /// <summary>
+    /// 配方单次制造产量持久化缓存（键为 TextMatch.RecipeCanonical 规范名，值为单次产出数量，如 LA-3C→4、4.6x30mm AP SX→150）。
+    /// 每次在生产界面选中或开工配方时自动从实机画面学习落盘，供跨升级、手动开工或行情轮换后精准调节交易行出售数量。
+    /// </summary>
+    public Dictionary<string, int> KnownRecipeBatchQuantities { get; set; } = new(StringComparer.Ordinal);
 
     public FacilityRuntime For(FacilityKey key)
     {

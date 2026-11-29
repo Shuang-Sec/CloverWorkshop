@@ -58,11 +58,11 @@ public static class TextMatch
         return actualName.Length > 0 && string.Equals(actualName, expectedName, StringComparison.Ordinal);
     }
 
-    private static string RecipeCanonical(string text)
+    internal static string RecipeCanonical(string text)
     {
         // 数量符号必须明确，不能把型号里的 X180 当作数量吞掉；扫描保存的匹配键也可能含数量；
-        // 兼容生产详情标题 *150 右侧紧邻列表图标 [≡] 被读作尾部 =/≡/三/| 的场景。
-        text = System.Text.RegularExpressions.Regex.Replace(text, @"\s*[*×＊]\s*[0-9]+(?:\s*[=≡三\|])?\s*$", "");
+        // 兼容生产详情标题 *150 右侧紧邻列表图标 [≡] 被读作尾部 =/≡/三/|/目 的场景。
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"\s*[*×＊]\s*[0-9]+(?:\s*[=≡三\|目])?\s*$", "");
         // 实图的标题品质图标会被识别成边缘中文双引号；只去该装饰，不删名称内部字符。
         text = text.Trim().Trim('“', '”');
         // 详情标题左侧的品质图标偶尔会粘成前导字符：实测为「0/》/卜」+数字，

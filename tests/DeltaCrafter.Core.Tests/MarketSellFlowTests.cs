@@ -957,6 +957,200 @@ public class MarketSellFlowTests
         Assert.Empty(result.Readout.Lines);
     }
 
+    [Theory]
+    [InlineData("4.6x30mm AP SX", "4.6×30mm AP SX", 150)]
+    [InlineData("4.6×30mm AP SX", "", 150)]
+    [InlineData(".300BLK TAC-TX", "", 120)]
+    [InlineData(".300 BLK TAC-TX", ".300 BLK TAC-TX", 120)]
+    [InlineData(".50 BMG M903 SLAP", "", 10)]
+    [InlineData(".50 BMG M3 K-0", "", 15)]
+    [InlineData(".50 BMG M10 RAZOR", "", 15)]
+    [InlineData("7.62×54R SNB", "", 60)]
+    [InlineData("7.62x51mm M61", "", 60)]
+    [InlineData("6.8x51mm AP", "", 60)]
+    [InlineData("LA-3C绿色激光镭指", "LA-3C绿色激光镭指", 4)]
+    [InlineData("未知单件新配方", "", null)]
+    public void ScheduleEngine_resolves_verified_default_batch_quantities_without_guessing_unknown_recipes(
+        string displayName, string matchName, int? expected)
+    {
+        Assert.Equal(expected, ScheduleEngine.TryGetVerifiedDefaultBatchQuantity(displayName, matchName));
+    }
+
+    [Fact]
+    public void ScheduleEngine_persists_learned_recipe_batch_quantities_and_overrides_defaults()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), "dc-batch-qty-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            string statePath = Path.Combine(tempDir, "state.json");
+            var log = new LoggerConfiguration().CreateLogger();
+            var store = new JsonStoreBrick();
+            var clock = new FixedClock(DateTimeOffset.UtcNow);
+
+            var engine1 = new ScheduleEngine(store, statePath, clock, log);
+            // 尚未开工过的新配方，未知项返回 null；实机标定项返回默认产量。
+            Assert.Null(engine1.ResolveKnownRecipeBatchQuantity("自定义配件批量测试", ""));
+            Assert.Equal(4, engine1.ResolveKnownRecipeBatchQuantity("LA-3C绿色激光镭指", ""));
+
+            // 开工或选中配方时学习并持久化到 state.json。
+            engine1.RecordAssistantCraftStarted(FacilityKey.TechCenter, "自定义配件批量测试", 6);
+            engine1.RecordKnownRecipeBatchQuantity("LA-3C绿色激光镭指", 5);
+
+            // 模拟应用重启：重新加载 state.json，实机学习值必须完整保留且优先于内置默认表。
+            var engine2 = new ScheduleEngine(store, statePath, clock, log);
+            Assert.Equal(6, engine2.ResolveKnownRecipeBatchQuantity("自定义配件批量测试", ""));
+            Assert.Equal(5, engine2.ResolveKnownRecipeBatchQuantity("LA-3C绿色激光镭指", ""));
+            Assert.Equal(150, engine2.ResolveKnownRecipeBatchQuantity("4.6×30mm AP SX", "4.6x30mm AP SX"));
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void BackfillSaleRequestQuantities_fills_null_from_same_run_recraft_or_defaults_without_overwriting_existing()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), "dc-backfill-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var engine = new ScheduleEngine(
+                new JsonStoreBrick(),
+                Path.Combine(tempDir, "state.json"),
+                new FixedClock(DateTimeOffset.UtcNow),
+                new LoggerConfiguration().CreateLogger());
+
+            // 复现 2026-11-29 15:43 实机场景：升级前已开工的 LA-3C 与 4.6x30mm AP SX 领取时 DesiredQuantity 为 null；
+            // 同轮技术中心续造刚读出自定义配方 *8；另一项已携带明确 DesiredQuantity=90 不得被覆盖。
+            engine.RecordAssistantCraftStarted(FacilityKey.TechCenter, "同轮续造新配件", 8);
+            var requests = new List<MarketSellRequest>
+            {
+                new(FacilityKey.TechCenter, "LA-3C绿色激光镭指", "LA-3C绿色激光镭指", "LA-3C绿色激光镭指", "LA-3C绿色激光镭指", DesiredQuantity: null),
+                new(FacilityKey.Workbench, "4.6x30mm AP SX", "4.6×30mm AP SX", "4.6x30mm AP SX", "4.6×30mm AP SX", DesiredQuantity: null),
+                new(FacilityKey.TechCenter, "同轮续造新配件", "同轮续造新配件", "同轮续造新配件", "同轮续造新配件", DesiredQuantity: null),
+                new(FacilityKey.Workbench, "4.6x30mm AP SX", "4.6×30mm AP SX", "4.6x30mm AP SX", "4.6×30mm AP SX", DesiredQuantity: 90),
+                new(FacilityKey.ArmorStation, "精英防弹背心", "精英防弹背心", "精英防弹背心", "精英防弹背心", DesiredQuantity: null),
+            };
+
+            AutomationCoordinator.BackfillSaleRequestQuantities(requests, engine.ResolveKnownRecipeBatchQuantity);
+
+            Assert.Equal(4, requests[0].DesiredQuantity);
+            Assert.Equal(150, requests[1].DesiredQuantity);
+            Assert.Equal(8, requests[2].DesiredQuantity);
+            Assert.Equal(90, requests[3].DesiredQuantity);
+            Assert.Null(requests[4].DesiredQuantity);
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public async Task AdjustListingQuantityAsync_falls_back_to_slider_drag_when_track_click_is_ignored()
+    {
+        int cur = 60, total = 150;
+        int clickSliderCount = 0, dragSliderCount = 0;
+
+        var res = await MarketSellFlow.AdjustListingQuantityAsync(
+            targetQty: 150,
+            initialSellQty: cur,
+            totalQty: total,
+            initialWillUse: 1,
+            initialAvail: 10,
+            clickPlus: () => cur = Math.Min(total, cur + 1),
+            clickMinus: () => cur = Math.Max(1, cur - 1),
+            clickSliderAtRatio: _ => clickSliderCount++, // 模拟 UMG 滑条忽略单点轨道
+            dragSliderBetweenRatios: (_, toRatio) =>
+            {
+                dragSliderCount++;
+                cur = Math.Clamp(1 + (int)Math.Round(toRatio * (total - 1)) - 1, 1, total);
+            },
+            readMetaAsync: () => Task.FromResult<(int?, int?, int?, int?)>((cur, total, (cur + 59) / 60, 10)),
+            delayAsync: (_, _) => Task.CompletedTask,
+            CancellationToken.None);
+
+        Assert.Equal(150, res.SellQty);
+        Assert.Equal(3, res.WillUse);
+        Assert.Equal(1, clickSliderCount);
+        Assert.Equal(1, dragSliderCount);
+    }
+
+    [Fact]
+    public async Task AdjustListingQuantityAsync_steps_back_cleanly_when_available_slots_are_exceeded()
+    {
+        // 1) 小批量 LA-3C（目标 4，每件 1 售位，仅剩 2 售位）：加到 3 发现 3/2 立即回调到 2/2 停手。
+        int curSmall = 1;
+        var smallRes = await MarketSellFlow.AdjustListingQuantityAsync(
+            targetQty: 4,
+            initialSellQty: curSmall,
+            totalQty: 4,
+            initialWillUse: 1,
+            initialAvail: 2,
+            clickPlus: () => curSmall = Math.Min(4, curSmall + 1),
+            clickMinus: () => curSmall = Math.Max(1, curSmall - 1),
+            clickSliderAtRatio: _ => { },
+            dragSliderBetweenRatios: null,
+            readMetaAsync: () => Task.FromResult<(int?, int?, int?, int?)>((curSmall, 4, curSmall, 2)),
+            delayAsync: (_, _) => Task.CompletedTask,
+            CancellationToken.None);
+
+        Assert.Equal(2, smallRes.SellQty);
+        Assert.Equal(2, smallRes.WillUse);
+        Assert.Equal(2, smallRes.Avail);
+
+        // 2) 大批量子弹 4.6x30mm AP SX（目标 150，60 发/售位，仅剩 2 售位 → 最大可售 120）：
+        // 滑条跳过 2 售位到达 150(3/2) 后必须立刻回拉并收敛到 120(2/2)，绝不以 3/2 触发安全拒单。
+        int curAmmo = 60;
+        var ammoRes = await MarketSellFlow.AdjustListingQuantityAsync(
+            targetQty: 150,
+            initialSellQty: curAmmo,
+            totalQty: 150,
+            initialWillUse: 1,
+            initialAvail: 2,
+            clickPlus: () => curAmmo = Math.Min(150, curAmmo + 1),
+            clickMinus: () => curAmmo = Math.Max(1, curAmmo - 1),
+            clickSliderAtRatio: ratio => curAmmo = Math.Clamp(1 + (int)Math.Round(ratio * 149), 1, 150),
+            dragSliderBetweenRatios: null,
+            readMetaAsync: () => Task.FromResult<(int?, int?, int?, int?)>((curAmmo, 150, (curAmmo + 59) / 60, 2)),
+            delayAsync: (_, _) => Task.CompletedTask,
+            CancellationToken.None);
+
+        Assert.Equal(120, ammoRes.SellQty);
+        Assert.Equal(2, ammoRes.WillUse);
+        Assert.True(ammoRes.WillUse <= ammoRes.Avail);
+
+        // 3) 仅剩 1 售位的子弹（初始 60=1/1）：首步探针 +1 触发 2/1 后立刻退回 60(1/1)。
+        int curOneSlot = 60;
+        var oneSlotRes = await MarketSellFlow.AdjustListingQuantityAsync(
+            targetQty: 150,
+            initialSellQty: curOneSlot,
+            totalQty: 150,
+            initialWillUse: 1,
+            initialAvail: 1,
+            clickPlus: () => curOneSlot = Math.Min(150, curOneSlot + 1),
+            clickMinus: () => curOneSlot = Math.Max(1, curOneSlot - 1),
+            clickSliderAtRatio: _ => { },
+            dragSliderBetweenRatios: null,
+            readMetaAsync: () => Task.FromResult<(int?, int?, int?, int?)>((curOneSlot, 150, (curOneSlot + 59) / 60, 1)),
+            delayAsync: (_, _) => Task.CompletedTask,
+            CancellationToken.None);
+
+        Assert.Equal(60, oneSlotRes.SellQty);
+        Assert.Equal(1, oneSlotRes.WillUse);
+    }
+
+    [Theory]
+    [InlineData("4.6x30mm AP SX * 150目", 150)]
+    [InlineData("LA-3C绿色激光镭指*4目", 4)]
+    public void ParseRecipeBatchQuantity_strips_trailing_list_icon_ocr_noise(string title, int expected)
+    {
+        Assert.Equal(expected, ScreenProbe.ParseRecipeBatchQuantity(title));
+        Assert.True(TextMatch.MatchesRecipeName(title, title.Split('*')[0].Trim()));
+    }
+
     private static AutomationCoordinator CreateMinimalCoordinator(AppSettings settings)
     {
         string tempDir = Path.Combine(Path.GetTempPath(), "dc-market-test-" + Guid.NewGuid().ToString("N"));

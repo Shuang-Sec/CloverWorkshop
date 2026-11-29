@@ -418,9 +418,18 @@ public sealed partial class AutomationCoordinator : IDisposable
         }
 
         // 全部工位领取、续造并落盘完成后，再统一前往交易行「出售」页批量上架本轮刚领取的非绑定产物；
+        // 上架前先用同轮续造刚实机学到的产量 + 持久化缓存 + 实机标定默认表回填尚未携带 DesiredQuantity 的请求
+        // （彻底解决跨升级首轮、手工开工或行情轮换导致单次产量为空、只卖出 1 件/1 组的问题）。
         // 上架受阻/跳过不会影响已落盘的制造倒计时与调度。
         if (_marketSell is not null && collectedForSale.Count > 0)
         {
+            BackfillSaleRequestQuantities(collectedForSale, (display, match) =>
+            {
+                int? resolved = _engine.ResolveKnownRecipeBatchQuantity(display, match);
+                if (resolved is > 0)
+                    _log.Information("已为待上架「{Item}」补齐单次制造目标数量:*{Qty}。", display, resolved.Value);
+                return resolved;
+            });
             await RunAutoSellStageAsync(
                 (items, steps, token) => _marketSell.SellBatchAsync(launch.Hwnd, items, steps, dryRun: false, token),
                 collectedForSale, report, ct);
@@ -606,6 +615,24 @@ public sealed partial class AutomationCoordinator : IDisposable
         }
     }
 
+    /// <summary>
+    /// 用已学到的配方单次产量（含同轮重造刚读出的 *4/*150、state.json 持久化缓存及实机截图标定默认表）
+    /// 回填尚未携带 DesiredQuantity 的待上架请求；已有明确 DesiredQuantity 的请求绝不覆盖。
+    /// </summary>
+    internal static void BackfillSaleRequestQuantities(
+        IList<MarketSellRequest> requests,
+        Func<string, string, int?> resolveKnownBatchQty)
+    {
+        for (int i = 0; i < requests.Count; i++)
+        {
+            var req = requests[i];
+            if (req.DesiredQuantity is > 0) continue;
+            int? resolved = resolveKnownBatchQty(req.DisplayName, req.MatchName);
+            if (resolved is >= 1 and <= 999)
+                requests[i] = req with { DesiredQuantity = resolved.Value };
+        }
+    }
+
     private async Task StartCraftForAsync(nint hwnd, FacilityPlan fp, bool autoReplenishMaterials,
         RunReport report, HashSet<FacilityKey> blocked, CancellationToken ct)
     {
@@ -619,7 +646,8 @@ public sealed partial class AutomationCoordinator : IDisposable
         }
         // SearchName = 目录里的 OCR 原文(若从下拉选中),显示与匹配分离,抗识别误差。
         var result = await _craft.StartAsync(hwnd, fp.Key, fp.SearchName, fp.ItemName,
-            autoReplenishMaterials, ct, CreateCraftStartedCheckpointWithQuantity(fp));
+            autoReplenishMaterials, ct, CreateCraftStartedCheckpointWithQuantity(fp),
+            onBatchQuantityObserved: qty => _engine.RecordKnownRecipeBatchQuantity(fp.ItemName, qty));
         if (result.Started)
         {
             report.Add(result.Remaining is { } remaining

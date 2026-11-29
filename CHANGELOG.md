@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### 2026-11-29 交易行自动上架全量批量回填、配方产量持久化缓存与滑条/售位硬保护
+
+- **根因（依据 `15:42–15:43` 实机全链路验证日志）**：PP-OCRv5 与伽马无关压暗格过滤已零误点、零悬停浮窗完成 `LA-3C绿色激光镭指` 自动上架，但因该批次早在字段上线前开工导致 `lastAssistantCraftedQuantity` 为 `null`，且虽然 33 秒后同轮续造已准确读出 `*4` 并落盘，`collectedForSale` 中先前构建的请求未同步回填 `DesiredQuantity`，触发弹窗跳过数量调节只卖出了 `1/4`。
+- **深度修复**：
+  - **配方产量持久化缓存 + 同轮重造回填 + 实机标定默认表**：`ScheduleState` 新增向后兼容字段 `KnownRecipeBatchQuantities`（键为 `TextMatch.RecipeCanonical`），`CraftStartFlow` 每次选中或开工配方时自动从实机详情标题学习并持久化 `*N`（即使后续缺料受阻也会保留学习值），`ScheduleEngine` 提供「实机已学习缓存 → 9 项实机截图直接核验的多产出默认表」双层解析（实机读数恒优先于默认表）；`AutomationCoordinator` 在全工位续造完成后通过 `BackfillSaleRequestQuantities` 统一回填 `DesiredQuantity`，`AutomationCoordinatorDebug` 只读核验同步注入目标批量；
+  - **滑条拖拽自动回退、售位超限回调与弹窗入场光标停泊**：`InputBrick` / `ScreenProbe` 新增平滑拖拽原语 `DragBetween` / `DragNormalizedPoints`，`AdjustListingQuantityAsync` 在 UMG 滑条忽略单点轨道时自动回退按住滑块拖拽，并新增 `WillUse > Avail` 售位超限守卫（小步 `+` 越界单步回调，大跨度滑条越界按比例回拉并收敛至可用售位对应的最大安全数量，绝不触发售位不足拒单）；打开上架弹窗后先将光标停泊至窗外安全点 `(0.684, 0.785)` 再等待 `850ms` 稳定，杜绝与第 5–6 行仓库格重叠吞掉 `+` 悬停事件；
+  - **多件总收入复核与多售位精确扣减**：`ReadListingModalFromFrameAsync` 改为按 `单价 × 当前出售数量` 计算多件税前基准额用于金色预期收入 OCR 复核；`MarketSellItemOutcome` 记录实际消耗售位 `SlotsConsumed`，`ScanAndProcessBatchSinglePassAsync` 按真实消耗售位扣减剩余栏位（如 150 发子弹消耗 3 售位）。
+- **锚点实图复核与验证**：跨 4 张真实「△ 上架物品」原图逐像素核验，`anchors.json` `rev 13` 的 `qty-minus`/`qty-plus`/`qty-slider-left`/`qty-slider-right`/`price-minus`/`price-plus` 与实图中心误差均 `< 1 px`；Release x64 零警告零错误，单元测试 **971 通过、0 失败、0 跳过**（新增 18 项回归用例）；`Test-ReleasePrivacy.ps1` 通过。
+
 ### 2026-11-29 交易行压暗不可售格伽马无关自校准过滤、悬停浮窗零污染与错弹预拒点深度优化
 
 - **根因（依据 11:25 PP-OCRv5 首轮实机日志）**：PP-OCRv5 已准确读出全部中文/口径物品名，但实机暴露出 3 项非 OCR 缺陷：
