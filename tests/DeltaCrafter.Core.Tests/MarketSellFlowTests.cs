@@ -491,10 +491,11 @@ public class MarketSellFlowTests
         var grid = new NRect { X = 0.642, Y = 0.163, W = 0.308, H = 0.744 };
         var topStrips = ScreenProbe.BuildMarketGridLabelStrips(grid, scrolled: false);
         Assert.InRange(topStrips.Count, 12, 13);
-        Assert.All(topStrips, s => Assert.InRange(s.H, 0.014, 0.030));
+        Assert.All(topStrips, s => Assert.InRange(s.H, 0.014, 0.025));
 
-        // 滚动后任意 y 位置处的 0.013H 高物品标签，都必须完整落在至少一条窄条带内部。
+        // 滚动后任意 y 位置处的 0.013H 高物品标签，都必须完整落在至少一条紧致窄条带内部，避免带入下方 3D 图标。
         var scrolledStrips = ScreenProbe.BuildMarketGridLabelStrips(grid, scrolled: true);
+        Assert.All(scrolledStrips, s => Assert.InRange(s.H, 0.015, 0.025));
         for (double labelY = grid.Y; labelY <= grid.Y + grid.H - 0.016; labelY += 0.004)
         {
             double labelBottom = labelY + 0.013;
@@ -707,6 +708,68 @@ public class MarketSellFlowTests
         // 位于弹窗底部(y≈0.745)下方、底部 Esc 返回(y≈0.873)上方，远离「上架」按钮(y≈0.693)。
         Assert.InRange(neutral.Y, 0.755, 0.830);
         Assert.InRange(neutral.X, 0.58, 0.78);
+    }
+
+    [Theory]
+    [InlineData("脎密护丰", "精密护甲维修包", 80)]
+    [InlineData("精护丰", "精密护甲维修包", 55)]
+    [InlineData("密护", "精密护甲维修包", 40)]
+    [InlineData("X密护Y", "精密护甲维修包", 40)]
+    [InlineData("体能强倦", "体能强化剂", 80)]
+    [InlineData("英防", "精英防弹背心", 40)]
+    [InlineData("精密头盔", "精密护甲维修包", 0)]
+    [InlineData("标准护甲", "精密护甲维修包", 0)]
+    [InlineData("高级护甲", "精密护甲维修包", 0)]
+    [InlineData("自制护甲", "精密护甲维修包", 0)]
+    [InlineData("感知强化剂", "体能强化剂", 0)]
+    public void ScoreMarketGridCandidate_recalls_degraded_small_cjk_labels_while_rejecting_siblings(
+        string tileText, string target, int minExpectedScore)
+    {
+        int score = ScreenProbe.ScoreMarketGridCandidate(tileText, target, target);
+        if (minExpectedScore == 0) Assert.Equal(0, score);
+        else Assert.True(score >= minExpectedScore, $"Expected >= {minExpectedScore} for '{tileText}' vs '{target}', got {score}");
+    }
+
+    [Fact]
+    public void HasBrightLabelCandidates_and_BuildSplitHalfStrips_isolate_bright_tiles_with_overlap()
+    {
+        var darkDimmed = CreateSolidFrame(400, 300, 75, 80, 88);
+        var strip = new NRect { X = 0.642, Y = 0.640, W = 0.308, H = 0.024 };
+        Assert.False(ScreenProbe.HasBrightLabelCandidates(darkDimmed, strip));
+
+        // 模拟金色亮底(lum~110)上的白色可售小字(lum~220)
+        var goldTile = CreateSolidFrame(400, 300, 102, 112, 120);
+        for (int y = 194; y <= 198; y++)
+            for (int x = 296; x <= 316; x++)
+                SetPixel(goldTile, x, y, 220, 222, 225);
+        Assert.True(ScreenProbe.HasBrightLabelCandidates(goldTile, strip));
+
+        var (left, right) = ScreenProbe.BuildSplitHalfStrips(strip);
+        Assert.Equal(strip.X, left.X, 4);
+        Assert.Equal(strip.X + strip.W, right.X + right.W, 4);
+        Assert.True(left.X + left.W > right.X + 0.01); // 中线重叠防止切字
+    }
+
+    [Fact]
+    public async Task FindOrRestoreGameClientAsync_restores_minimized_window_before_debug_dump()
+    {
+        int finds = 0, restores = 0;
+        var expected = new GameWindowInfo(12345, "三角洲行动", "UnrealWindow", 999);
+        var win = await AutomationCoordinator.FindOrRestoreGameClientAsync(
+            () => ++finds >= 3 ? expected : null,
+            () => { restores++; return true; },
+            (_, _) => Task.CompletedTask,
+            CancellationToken.None);
+
+        Assert.Equal(expected, win);
+        Assert.Equal(1, restores);
+
+        var none = await AutomationCoordinator.FindOrRestoreGameClientAsync(
+            () => null,
+            () => false,
+            (_, _) => Task.CompletedTask,
+            CancellationToken.None);
+        Assert.Null(none);
     }
 
     private static AutomationCoordinator CreateMinimalCoordinator(AppSettings settings)

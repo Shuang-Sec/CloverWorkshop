@@ -233,8 +233,8 @@ public sealed partial class ScreenProbe
     {
         var roi = Screen(AnchorKeys.MarketSell).Roi(AnchorKeys.RoiMarketSlotCount);
         string lastRaw = "";
-        // 2560×1440 下「上架数量 7/15」字号较大，1.0x 原图优先；同时兼容小屏 1.5x/2.0x/3.0x。
-        foreach (double scale in new[] { 1.0, 1.5, 2.0, 3.0 })
+        // 2560×1440 下「上架数量 7/15」字号较大，1.0x 原图优先；同时兼容小屏 1.5x/2.0x/2.5x/3.0x。
+        foreach (double scale in new[] { 1.0, 1.5, 2.0, 2.5, 3.0 })
         {
             ct.ThrowIfCancellationRequested();
             string text = (await _ocr.ReadAsync(frame, roi, scale)).FullText;
@@ -245,13 +245,17 @@ public sealed partial class ScreenProbe
                 return (used, max);
             }
         }
-        // 大字白字在复杂背景上做一次局部对比度增强回退。
-        var enhanced = CropAndEnhanceContrast(frame, roi, 145);
-        string enhText = (await _ocr.ReadAsync(enhanced, roi: null, 1.5)).FullText;
-        if (TryParseMarketSlotUsage(enhText, out int eUsed, out int eMax))
+        // 大字白字在复杂背景上做两次局部对比度增强回退（吸收「9/15」偶发粘连为「町15」）。
+        string enhText = "";
+        foreach (int threshold in new[] { 145, 170 })
         {
-            _log.Debug("交易行上架栏位解析(对比度增强):{Used}/{Max} (原文:{Raw})", eUsed, eMax, Compact(enhText));
-            return (eUsed, eMax);
+            var enhanced = CropAndEnhanceContrast(frame, roi, threshold);
+            enhText = (await _ocr.ReadAsync(enhanced, roi: null, 1.5)).FullText;
+            if (TryParseMarketSlotUsage(enhText, out int eUsed, out int eMax))
+            {
+                _log.Debug("交易行上架栏位解析(对比度增强 th={Th}):{Used}/{Max} (原文:{Raw})", threshold, eUsed, eMax, Compact(enhText));
+                return (eUsed, eMax);
+            }
         }
         _log.Debug("交易行上架栏位未解析出合法分数(原文:{Raw}, 增强:{Enh})。", Compact(lastRaw), Compact(enhText));
         return null;
@@ -488,7 +492,23 @@ public sealed partial class ScreenProbe
                 metaText = meta3x;
         }
         string priceText = (await _ocr.ReadAsync(frame, spec.Roi(AnchorKeys.RoiListingPrice), 2.0)).FullText;
-        string incomeText = (await _ocr.ReadAsync(frame, spec.Roi(AnchorKeys.RoiListingIncome), 2.0)).FullText;
+        var incomeRoi = spec.Roi(AnchorKeys.RoiListingIncome);
+        string incomeText = (await _ocr.ReadAsync(frame, incomeRoi, 2.0)).FullText;
+        // 预期收入金色小字在 2x 下偶发丢 1 位（如 26,825 → 2,625）；若金额显著偏低或未解析出数字，同帧追加 3x/1.5x 复核。
+        if (TryParsePositiveAmount(priceText, out int priceVal) &&
+            (!TryParsePositiveAmount(incomeText, out int incVal) || incVal < priceVal * 0.5))
+        {
+            foreach (double scale in new[] { 3.0, 1.5 })
+            {
+                ct.ThrowIfCancellationRequested();
+                string alt = (await _ocr.ReadAsync(frame, incomeRoi, scale)).FullText;
+                if (TryParsePositiveAmount(alt, out int altVal) && altVal >= priceVal * 0.5 && altVal <= priceVal)
+                {
+                    incomeText = alt;
+                    break;
+                }
+            }
+        }
 
         string actionButtonText = "";
         var actionRoi = spec.Roi(AnchorKeys.RoiActionButton);
@@ -569,19 +589,40 @@ public sealed partial class ScreenProbe
         (matchName.Length > 0 && TextMatch.MatchesRecipeName(observed, matchName));
 
     /// <summary>
+    /// 仅用于阶段一网格候选召回的小字 OCR 形近字规整（绝不用于阶段二弹窗全名核验）：
+    /// 覆盖 2560×1440 实机日志反复出现的小字形近错读（如「护丰/户甲→护甲」「脎密/唁密→精密」「强佬/强倦→强化」）。
+    /// </summary>
+    internal static string NormalizeGridLabelForRecall(string tileText)
+    {
+        string s = TextMatch.Canonical(tileText);
+        if (s.Length == 0) return s;
+        return s
+            .Replace("护丰", "护甲", StringComparison.Ordinal)
+            .Replace("护早", "护甲", StringComparison.Ordinal)
+            .Replace("户甲", "护甲", StringComparison.Ordinal)
+            .Replace("脎密", "精密", StringComparison.Ordinal)
+            .Replace("唁密", "精密", StringComparison.Ordinal)
+            .Replace("强佬", "强化", StringComparison.Ordinal)
+            .Replace("强倦", "强化", StringComparison.Ordinal)
+            .Replace("头盆", "头盔", StringComparison.Ordinal)
+            .Replace("头盖", "头盔", StringComparison.Ordinal)
+            .Replace("背必", "背心", StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// 阶段一网格候选打分（纯函数）：仅用于决定「点哪个格子打开上架预览」，绝不直接上架！
     /// 兼容仓库/出售页格子对长物品名的截断（如「精密护甲维修包」显示「精密护甲」、「视点3倍瞄准镜」显示「视点3倍」）。
     /// 真正上架前，阶段二会在「△ 上架物品」弹窗用完整名称做严格 TextMatch.MatchesRecipeName 复核。
     /// </summary>
     internal static int ScoreMarketGridCandidate(string tileText, string displayName, string matchName)
     {
-        string tileNorm = TextMatch.Canonical(tileText);
+        string tileNorm = NormalizeGridLabelForRecall(tileText);
         if (tileNorm.Length < 2) return 0;
 
         int best = 0;
         foreach (string target in new[] { displayName, matchName }.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct())
         {
-            if (TextMatch.MatchesRecipeName(tileText, target))
+            if (TextMatch.MatchesRecipeName(tileText, target) || TextMatch.MatchesRecipeName(tileNorm, target))
                 return 100;
 
             string targetNorm = TextMatch.Canonical(target);
@@ -618,9 +659,39 @@ public sealed partial class ScreenProbe
                 TextMatch.SubstringDistance(tileNorm, cjkPrefix) <= 1)
             {
                 best = Math.Max(best, 55);
+                continue;
+            }
+
+            // 4) 通用双半段保底召回（针对 4 字+ 中文截断标签在小字 OCR 中同时损毁 2 字的场景）：
+            //    要求前半修饰词(前2字)与后半品类名(第3-4字)在词簇中各至少保留 1 字且保持先后顺序，
+            //    既能救回「精护/密甲/X密护Y」，又严格拒绝同修饰异品类(如「精密头盔」)与异修饰同品类(如「标准护甲/高级护甲」)。
+            if (cjkPrefix.Length == 4 && tileNorm.Length is >= 2 and <= 7 &&
+                MatchesSplitCjkPrefix(tileNorm, cjkPrefix))
+            {
+                best = Math.Max(best, 40);
             }
         }
         return best;
+    }
+
+    private static bool MatchesSplitCjkPrefix(string tileNorm, string cjkPrefix4)
+    {
+        int firstHalfIdx = -1;
+        for (int i = 0; i < 2; i++)
+        {
+            int pos = tileNorm.IndexOf(cjkPrefix4[i]);
+            if (pos >= 0 && (firstHalfIdx < 0 || pos < firstHalfIdx))
+                firstHalfIdx = pos;
+        }
+        if (firstHalfIdx < 0) return false;
+
+        for (int j = 2; j < 4; j++)
+        {
+            int pos = tileNorm.IndexOf(cjkPrefix4[j], firstHalfIdx + 1);
+            if (pos > firstHalfIdx)
+                return true;
+        }
+        return false;
     }
 
     private static string ExtractLeadingCjk(string canonical, int maxChars)
@@ -680,11 +751,12 @@ public sealed partial class ScreenProbe
     }
 
     /// <summary>
-    /// 生成「请选择要上架的道具」网格的窄水平标签条带：
-    /// 实机 1440p 原图测试证实，带入下方 3D 物品图标的宽区域会让 Windows OCR 读空或严重乱码，
-    /// 而只裁取每行顶部约 0.028H（~40px）窄标签条并以 2.5x 识别即可清晰读出同排几乎全部物品名。
-    /// 未滚动首页（scrolled=false）按实机精确格距 0.0595H 切 13 条；滚动后（scrolled=true）用步距 0.019H、
-    /// 高 0.032H 重叠扫描，保证任意滚动偏移下的行首标签都完整落入至少一条无图标干扰的窄带。
+    /// 生成「请选择要上架的道具」网格的紧致水平标签条带：
+    /// 实机 1440p 原图测试证实，带入下方 3D 物品图标（尤其是大件 2×2 装备/维修包白色提手等亮图标）会显著干扰中文 OCR；
+    /// 将条带收紧至贴合约 0.013H 的真实字高：
+    /// - 未滚动首页（scrolled=false）按实机精确格距 0.0595H 切 0.022H（~32px）窄条带；
+    /// - 滚动后（scrolled=true）用高 0.024H（~35px）、步距 0.011H（~16px）半重叠扫描，
+    ///   保证任意滚动偏移下每行标签都至少有 1 条纯文字无图标干扰的紧致条带。
     /// </summary>
     internal static IReadOnlyList<NRect> BuildMarketGridLabelStrips(NRect grid, bool scrolled)
     {
@@ -692,7 +764,7 @@ public sealed partial class ScreenProbe
         double gridBottom = grid.Y + grid.H;
         if (!scrolled)
         {
-            const double stripH = 0.028;
+            const double stripH = 0.022;
             for (int row = 0; row < 14; row++)
             {
                 double y = grid.Y + row * ItemBindingBadgeDetector.GridCellHeightNorm - 0.002;
@@ -705,16 +777,25 @@ public sealed partial class ScreenProbe
         }
         else
         {
-            const double stripH = 0.032;
-            const double stride = 0.019;
+            const double stripH = 0.024;
+            const double stride = 0.011;
             for (double y = grid.Y; y < gridBottom - 0.012; y += stride)
             {
                 double h = Math.Min(stripH, gridBottom - y);
-                if (h >= 0.016)
+                if (h >= 0.015)
                     strips.Add(new NRect { X = grid.X, Y = y, W = grid.W, H = h });
             }
         }
         return strips;
+    }
+
+    /// <summary>将一条横跨 9 列的水平窄条带拆成左右两半（中线留 6% 重叠防切字），避免一侧高密 ASCII 标签干扰另一侧中文字识别。</summary>
+    internal static (NRect LeftHalf, NRect RightHalf) BuildSplitHalfStrips(NRect strip)
+    {
+        double halfW = strip.W * 0.53;
+        return (
+            new NRect { X = strip.X, Y = strip.Y, W = halfW, H = strip.H },
+            new NRect { X = strip.X + strip.W - halfW, Y = strip.Y, W = halfW, H = strip.H });
     }
 
     /// <summary>快速跳过无物品的纯色空白行条带（&lt;0.1ms），减少半空扩容箱的无效 OCR 调用。</summary>
@@ -740,6 +821,32 @@ public sealed partial class ScreenProbe
     }
 
     /// <summary>
+    /// 检测条带内是否存在高亮可售白字前景（用于按需二值化补扫，快速跳过全暗绑定行与空白行）。
+    /// 交易行可售物品的白色小字亮度普遍 &gt;= 180，而变暗绑定格通常 &lt; 150。
+    /// </summary>
+    internal static bool HasBrightLabelCandidates(CapturedFrame frame, NRect strip)
+    {
+        var (left, top, width, height) = PixelMapper.ToPixelRect(strip, frame.Width, frame.Height);
+        if (width < 8 || height < 4) return false;
+        int minLum = 255, maxLum = 0, brightHits = 0;
+        int stepX = Math.Max(2, width / 120);
+        int stepY = Math.Max(2, height / 10);
+        for (int y = top; y < top + height; y += stepY)
+        {
+            int row = y * frame.Width * 4;
+            for (int x = left; x < left + width; x += stepX)
+            {
+                int o = row + x * 4;
+                int lum = (frame.Bgra[o] + frame.Bgra[o + 1] + frame.Bgra[o + 2]) / 3;
+                if (lum < minLum) minLum = lum;
+                if (lum > maxLum) maxLum = lum;
+                if (lum >= 175) brightHits++;
+            }
+        }
+        return brightHits >= 4 && (maxLum - minLum) >= 40;
+    }
+
+    /// <summary>
     /// 单遍提取「请选择要上架的道具」网格当前页的全部窄行词簇（供多个待上架物品复用同一页 OCR 结果）。
     /// </summary>
     internal async Task<(IReadOnlyList<MarketGridCluster> Clusters, string PageSignature, string SampleLabels)>
@@ -752,7 +859,7 @@ public sealed partial class ScreenProbe
         int cellH = Math.Max(20, (int)Math.Round(frame.Height * ItemBindingBadgeDetector.GridCellHeightNorm));
         var clusters = new List<MarketGridCluster>();
         var sigBuilder = new StringBuilder();
-        var sampleLabels = new List<string>(10);
+        var sampleLabels = new List<string>(24);
 
         void CollectFromDetailed(OcrDetailedReadout detailed)
         {
@@ -762,7 +869,7 @@ public sealed partial class ScreenProbe
                 foreach (var cluster in SplitLineWordsIntoTileClusters(words, frame.Width))
                 {
                     string clean = Normalize(cluster.Text);
-                    if (clean.Length >= 2 && sampleLabels.Count < 10 && !sampleLabels.Contains(clean))
+                    if (clean.Length >= 2 && sampleLabels.Count < 24 && !sampleLabels.Contains(clean))
                         sampleLabels.Add(clean);
 
                     double clickX = (cluster.Left + cluster.Right) / 2.0;
@@ -796,6 +903,58 @@ public sealed partial class ScreenProbe
         }
 
         return (clusters, sigBuilder.ToString(), string.Join("/", sampleLabels));
+    }
+
+    /// <summary>
+    /// 按需亮字二值化分半补扫（仅当原图首遍未能命中当前页待上架目标时复用同一帧执行）：
+    /// 1) 仅扫描含高亮白字前景的条带，跳过空白与变暗绑定行；
+    /// 2) 按左右两半拆分（中线 6% 重叠）并做阈值 165 二值化，将金色/红色/紫色等各品质浅底全部归黑、白字归纯白，
+    ///    彻底解决金色亮底白字（如精密护甲维修包、高价值大金/医疗维修件）原图对比度不足与邻格 ASCII 串扰漏读问题。
+    /// </summary>
+    internal async Task<IReadOnlyList<MarketGridCluster>> ExtractMarketGridEnhancedClustersFromFrameAsync(
+        CapturedFrame frame, CancellationToken ct, bool scrolled = false)
+    {
+        var grid = Screen(AnchorKeys.MarketSell).Roi(AnchorKeys.RoiMarketGridArea);
+        var strips = BuildMarketGridLabelStrips(grid, scrolled);
+        int cellW = Math.Max(20, (int)Math.Round(frame.Width * ItemBindingBadgeDetector.GridCellWidthNorm));
+        int cellH = Math.Max(20, (int)Math.Round(frame.Height * ItemBindingBadgeDetector.GridCellHeightNorm));
+        var clusters = new List<MarketGridCluster>();
+
+        foreach (var strip in strips)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (!HasBrightLabelCandidates(frame, strip)) continue;
+
+            var (leftHalf, rightHalf) = BuildSplitHalfStrips(strip);
+            foreach (var half in new[] { leftHalf, rightHalf })
+            {
+                ct.ThrowIfCancellationRequested();
+                if (!HasBrightLabelCandidates(frame, half)) continue;
+                var (cropLeft, cropTop, _, _) = PixelMapper.ToPixelRect(half, frame.Width, frame.Height);
+                var enhanced = CropAndEnhanceContrast(frame, half, threshold: 155);
+                var detailed = await _ocr.ReadDetailedAsync(enhanced, roi: null, 2.5);
+                foreach (var words in detailed.LineWords)
+                {
+                    // 将裁剪局部坐标还原到整帧物理像素坐标后再按词距拆簇。
+                    var mappedWords = words
+                        .Select(w => new OcrWordBox(w.Text, w.Left + cropLeft, w.Top + cropTop, w.Right + cropLeft, w.Bottom + cropTop))
+                        .ToList();
+                    foreach (var cluster in SplitLineWordsIntoTileClusters(mappedWords, frame.Width))
+                    {
+                        double clickX = (cluster.Left + cluster.Right) / 2.0;
+                        double clickY = Math.Min(frame.Height - 4, cluster.Top + cellH * 0.45);
+                        int tileLeft = Math.Max(0, (int)Math.Round(cluster.Left - cellW * 0.08));
+                        int tileTop = Math.Max(0, (int)Math.Round(cluster.Top - cellH * 0.06));
+                        int tileW = Math.Max(cellW, (int)Math.Round((cluster.Right - cluster.Left) * 1.15));
+
+                        bool bound = ItemBindingBadgeDetector.HasBoundBadge(frame, tileLeft, tileTop, tileW, cellH);
+                        double bright = ItemBindingBadgeDetector.MeasureTileHighlightScore(frame, tileLeft, tileTop, tileW, cellH);
+                        clusters.Add(new MarketGridCluster(cluster.Text, clickX, clickY, bright, bound));
+                    }
+                }
+            }
+        }
+        return clusters;
     }
 
     /// <summary>从已提取的页内词簇中为单个目标物品筛选、排序并去重候选格（纯函数，便于单遍多目标匹配与单元测试）。</summary>

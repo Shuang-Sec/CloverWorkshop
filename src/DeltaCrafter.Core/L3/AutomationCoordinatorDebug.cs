@@ -81,13 +81,18 @@ public sealed partial class AutomationCoordinator
                 r.Add("只读验收完成，未点击任何上架按钮(游戏保持打开)");
             });
 
-    /// <summary>画面诊断:保存整帧截图+全文 OCR。不要求已校准——它正是校准的工具。</summary>
+    /// <summary>画面诊断:保存整帧截图+全文 OCR。不要求已校准——它正是校准的工具。
+    /// 若游戏处于任务栏最小化状态，先自动还原并前台化再截帧，避免「保持运行(最小化)」后点击画面诊断直接报错。</summary>
     public Task<RunReport> DebugDumpAsync() =>
         ExecuteGuardedAsync("单步:画面诊断", affectsSchedule: false, requiresCalibration: false,
             async (r, ct) =>
             {
                 var s = _settings();
-                var win = _windowBrick.FindGameClient(s.WindowMatch)
+                var win = await FindOrRestoreGameClientAsync(
+                    () => _windowBrick.FindGameClient(s.WindowMatch),
+                    () => _windowBrick.TryRestoreMinimizedCandidate(s.WindowMatch),
+                    (ms, token) => Task.Delay(ms, token),
+                    ct)
                     ?? throw new StepFailedException("画面诊断",
                         "未找到 16:9 的游戏客户端窗口。请先手动把游戏开进客户端,或在设置页检查窗口匹配规则。");
                 _windowBrick.TryEnsureForeground(win.Hwnd, TimeSpan.FromSeconds(2));
@@ -95,4 +100,23 @@ public sealed partial class AutomationCoordinator
                 var (png, _) = await _probe.DumpAsync(win.Hwnd, "debug");
                 r.Add($"已保存截图与 OCR 文本:{png}");
             });
+
+    internal static async Task<L1.GameWindowInfo?> FindOrRestoreGameClientAsync(
+        Func<L1.GameWindowInfo?> findClient,
+        Func<bool> tryRestoreMinimized,
+        Func<int, CancellationToken, Task> delayAsync,
+        CancellationToken ct)
+    {
+        var win = findClient();
+        if (win is not null) return win;
+        if (!tryRestoreMinimized()) return null;
+        for (int attempt = 0; attempt < 12; attempt++)
+        {
+            ct.ThrowIfCancellationRequested();
+            await delayAsync(200, ct);
+            win = findClient();
+            if (win is not null) return win;
+        }
+        return null;
+    }
 }

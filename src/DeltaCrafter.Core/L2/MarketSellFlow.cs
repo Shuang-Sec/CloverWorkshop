@@ -63,7 +63,7 @@ public sealed class MarketSellFlow
     internal const int ListingModalSettleMs = 850;
     /// <summary>弹窗底部空白背景中转点（位于弹窗下沿 0.745 下方、Esc 返回 0.873 上方），仅移入不点击，用于强制触发「上架」按钮的新悬停态。</summary>
     internal static readonly NPoint ListingHoverNeutralPoint = new() { X = 0.684, Y = 0.785 };
-    private const int MaxCandidatesPerPage = 6;
+    private const int MaxCandidatesPerPage = 8;
     private readonly ScreenProbe _probe;
     private readonly InputBrick _input;
     private readonly ILogger _log;
@@ -334,7 +334,9 @@ public sealed class MarketSellFlow
                 _log.Debug("容器#{Box} 第{Page}/{Max}页单遍扫描(待寻 {Pending} 件): 词簇={Clusters}, 样例=[{Samples}]",
                     tab.Index, page + 1, maxPages, pending.Count, clusters.Count, sampleLabels);
 
-                // 同页逐一匹配所有尚未完成的待上架物品
+                // 同页逐一匹配所有尚未完成的待上架物品；若首遍原图对某些目标 0 命中，按需复用同一帧执行一次
+                // 亮字二值化分半补扫（彻底解决金色/红色浅底白字在原图低对比度下的漏读问题），零额外截图。
+                IReadOnlyList<MarketGridCluster>? enhancedClusters = null;
                 for (int i = 0; i < pending.Count; )
                 {
                     if (!dryRun && (slotsExhausted || remainingSlots <= 0)) break;
@@ -342,6 +344,29 @@ public sealed class MarketSellFlow
                     var req = pending[i];
                     var candidates = ScreenProbe.MatchCandidatesFromClusters(
                         clusters, scanFrame.Width, scanFrame.Height, req.DisplayName, req.MatchName);
+                    if (candidates.Count == 0)
+                    {
+                        if (enhancedClusters is null)
+                        {
+                            enhancedClusters = await _probe.ExtractMarketGridEnhancedClustersFromFrameAsync(
+                                scanFrame, ct, scrolled: page > 0);
+                            if (enhancedClusters.Count > 0)
+                            {
+                                string enhSamples = string.Join("/", enhancedClusters
+                                    .Select(c => ScreenProbe.Normalize(c.Text))
+                                    .Where(t => t.Length >= 2)
+                                    .Distinct()
+                                    .Take(20));
+                                _log.Debug("容器#{Box} 第{Page}页按需亮字二值化补扫: 词簇={Count}, 样例=[{Samples}]",
+                                    tab.Index, page + 1, enhancedClusters.Count, enhSamples);
+                            }
+                        }
+                        if (enhancedClusters.Count > 0)
+                        {
+                            candidates = ScreenProbe.MatchCandidatesFromClusters(
+                                enhancedClusters, scanFrame.Width, scanFrame.Height, req.DisplayName, req.MatchName);
+                        }
+                    }
                     if (candidates.Count == 0)
                     {
                         i++;
@@ -398,6 +423,8 @@ public sealed class MarketSellFlow
                             var refreshed = _probe.Capture(hwnd);
                             (clusters, previousSig, _) = await _probe.ExtractMarketGridClustersFromFrameAsync(
                                 refreshed, ct, scrolled: page > 0);
+                            enhancedClusters = null;
+                            scanFrame = refreshed;
                             previousFrame = refreshed;
                         }
                     }
