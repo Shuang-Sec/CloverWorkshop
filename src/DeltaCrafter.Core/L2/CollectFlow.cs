@@ -152,19 +152,44 @@ public sealed class CollectFlow
         // 观察不完整时立刻留存现场：后续领取/开工会让画面继续前进，事后再截图就失去证据。
         string png = "", dumpText = "";
         if (unresolved.Count > 0) (png, dumpText) = await _probe.DumpAsync(hwnd, "fail-观察设施槽位");
-        return new ObservationBatch(finalAgreed, unresolved, png, dumpText);
+        return new ObservationBatch(finalAgreed, unresolved, png, dumpText, ObservedAtMs: now);
     }
 
     /// <summary>
-    /// 把一个槽位的全部票归约成结论。逐票语义必须与旧实现完全一致：
-    /// Unknown 不投票也不清除已有票；同相位 + 倒计时单调才合并；Crafting 票不被后续
-    /// ReadyToCollect 负向证据推翻（1x 常把冒号读丢，伪造可领取）；相位冲突时以最新票
-    /// 为基准继续观察。抽成纯函数是为了用真实五遍序列做回归而无需真实屏幕。
+    /// 倒计时自然归零转可领取的宽限秒数：游戏内倒计时按整秒显示，且进入特勤处首帧常见约 1–2s 时钟同步跳变
+    /// （2026-11-30 实机日志证实技术中心 2.27s 内跳降 4s），因此仅当「首票剩余秒数 ≤ 已流逝秒数 + 2s」时
+    /// 允许后续「可领取」票替换旧的「制造中」首票，且仍须至少两票「可领取」才达成一致。
+    /// </summary>
+    internal const double CraftCompletionGraceSeconds = 2.0;
+
+    /// <summary>
+    /// 判定「制造中」首票在后续「可领取」票截帧时是否已可能自然完工归零。
+    /// 对仍有较长剩余时间（如 00:58:09）的制造中工位始终返回 false，继续防 1x 丢冒号误判。
+    /// </summary>
+    internal static bool CanHaveCompletedCrafting(SlotVote craftingClaim, SlotVote readyVote)
+    {
+        if (craftingClaim.Observation.Phase != FacilityPhase.Crafting ||
+            craftingClaim.Observation.Remaining is not { } remaining)
+            return false;
+        long elapsedMs = readyVote.CapturedAtMs - craftingClaim.CapturedAtMs;
+        if (elapsedMs < 0)
+            return false;
+        return remaining.TotalSeconds <= elapsedMs / 1000.0 + CraftCompletionGraceSeconds;
+    }
+
+    /// <summary>
+    /// 把一个槽位的全部票归约成结论。逐票语义必须严谨：
+    /// Unknown 不投票也不清除已有票；同相位 + 倒计时单调才合并；仍在制造中且尚未到完工时间的
+    /// Crafting 票不被后续 ReadyToCollect 负向证据推翻（1x 常把冒号读丢，伪造可领取）；
+    /// 但若首票倒计时按实际流逝已可能归零完工（如 00:00:01 在 2s 后转为无倒计时），允许切至
+    /// ReadyToCollect 基准并等待第二票确认；相位冲突时以最新票为基准继续观察。
+    /// 抽成纯函数是为了用真实五遍序列做回归而无需真实屏幕。
     /// </summary>
     internal static SlotResolution ResolveSlot(IReadOnlyList<SlotVote> votes)
     {
         SlotVote? claimVote = null;
         int parsed = 0;
+        var acceptedPhases = new List<FacilityPhase>(votes.Count);
         string lastRaw = "";
         foreach (var vote in votes)
         {
@@ -175,6 +200,7 @@ public sealed class CollectFlow
             if (claimVote is null)
             {
                 claimVote = vote; // 首票
+                acceptedPhases.Add(observation.Phase);
                 continue;
             }
             var claim = claimVote.Observation;
@@ -182,9 +208,11 @@ public sealed class CollectFlow
                 CountdownConsistent(claim, claimVote.CapturedAtMs, observation, vote.CapturedAtMs))
                 return new SlotResolution(Merge(claimVote, vote), vote.CapturedAtMs,
                     SlotUnresolvedReason.None, parsed, lastRaw);
-            if (claim.Phase == FacilityPhase.Crafting && observation.Phase == FacilityPhase.ReadyToCollect)
-                continue; // 负向证据不得推翻正向证据——丢弃此票,保留制造中票
-            claimVote = vote; // 与前票冲突:以最新一票为基准继续观察
+            if (claim.Phase == FacilityPhase.Crafting && observation.Phase == FacilityPhase.ReadyToCollect &&
+                !CanHaveCompletedCrafting(claimVote, vote))
+                continue; // 尚未到完工时间时，负向证据不得推翻正向证据——丢弃此票,保留制造中票
+            claimVote = vote; // 与前票冲突(含倒计时自然归零转可领取):以最新一票为基准继续观察
+            acceptedPhases.Add(observation.Phase);
         }
 
         bool anyText = votes.Any(v => ScreenProbe.Normalize(v.Raw).Length > 0);
@@ -193,10 +221,10 @@ public sealed class CollectFlow
         else if (parsed > 0) reason = SlotUnresolvedReason.NoConsensus;
         else if (votes.Any(v => RawIsTimeLike(v.Raw))) reason = SlotUnresolvedReason.TimeLikeUnparsed;
         else reason = SlotUnresolvedReason.TextWithoutPhase;
-        // 票数按“与最后基准同相位”统计：被丢弃的 ReadyToCollect 负向票不应把
-        // “仅一票”说成“多票冲突”，失败信息才能对准真实证据。
+        // 票数按“与最后基准同相位且未被丢弃的有效票”统计：被丢弃的早到 ReadyToCollect 负向票
+        // 不应把“仅一票”说成“多票冲突”，失败信息才能对准真实证据。
         int samePhase = claimVote is null ? 0
-            : votes.Count(v => v.Observation.Phase == claimVote.Observation.Phase);
+            : acceptedPhases.Count(phase => phase == claimVote.Observation.Phase);
         return new SlotResolution(null, 0, reason, samePhase, lastRaw);
     }
 

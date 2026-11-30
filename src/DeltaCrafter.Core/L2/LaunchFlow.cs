@@ -27,11 +27,19 @@ public sealed class LaunchFlow
     /// 按一次没回到已知页面就不要再按，交给上层暂停两小时。
     /// </summary>
     internal const int MaxUnknownEscapes = 1;
+    /// <summary>大厅左侧 ESC 系统抽屉菜单的安全 ESC 上限（防止异常卡住时无限发键）。</summary>
+    internal const int MaxLobbySystemMenuEscapes = 2;
+    /// <summary>启动模式选择页「烽火地带」点击上限（防止误判或无响应页面陷入 240s 死循环连点）。</summary>
+    internal const int MaxModeSelectClicks = 5;
+    /// <summary>首次遇到未知画面时的短时稳定等待，用于过滤刚前台化 DWM 残留帧或切页过渡帧。</summary>
+    internal const int UnknownScreenSettleMs = 1500;
     private static readonly TimeSpan NetworkReconnectWait = TimeSpan.FromSeconds(8);
+    internal const string LobbySystemMenuScreen = "lobby-system-menu";
     internal const string CollectionMenuScreen = "collection-menu";
     internal static readonly string[] KnownScreens =
-        [AnchorKeys.NetworkReconnect, AnchorKeys.Lobby, AnchorKeys.SpecOpsHome, AnchorKeys.ModeSelect, AnchorKeys.Safehouse,
-         AnchorKeys.Production, AnchorKeys.PromoAnnounce, CollectionMenuScreen];
+        [AnchorKeys.NetworkReconnect, AnchorKeys.Lobby, AnchorKeys.SpecOpsHome, LobbySystemMenuScreen,
+         AnchorKeys.ModeSelect, AnchorKeys.Safehouse, AnchorKeys.Production, AnchorKeys.PromoAnnounce,
+         CollectionMenuScreen];
     private static readonly NRect FullFrame = new() { X = 0, Y = 0, W = 1, H = 1 };
 
     private readonly GameProcessBrick _process;
@@ -43,7 +51,7 @@ public sealed class LaunchFlow
     private long? _lastNetworkRestartAt;
 
     internal enum LobbyAction { Arrived, Wait, SelectMode, Tab, EscapePromo, EscapeProduction,
-        ConfirmNetworkReconnect, ReconnectLimit, PromoLimit, EscapeCollection, EscapeUnknown }
+        ConfirmNetworkReconnect, ReconnectLimit, PromoLimit, EscapeCollection, EscapeLobbySystemMenu, EscapeUnknown }
     internal sealed class LobbyNavigationState
     {
         internal int PromoEscs;
@@ -51,6 +59,10 @@ public sealed class LaunchFlow
         // 收藏入口可能先落在「增加容量」再落在「收藏室」；
         // 只对每个已确认的安全返回页最多发送两次 Esc，未知画面仍不输入。
         internal int CollectionEscs;
+        // 大厅按 ESC 弹出的左侧系统抽屉菜单，安全关闭上限为两次 ESC。
+        internal int LobbySystemMenuEscs;
+        // 模式选择页「烽火地带」点击计数，有界封顶防止无响应页面死循环连点。
+        internal int ModeSelectClicks;
         // 未知画面（邮件/交易行通知、加载中、对局内等）有限次 ESC 尝试的已用次数。
         internal int UnknownEscs;
         internal int ReconnectClicks;
@@ -110,6 +122,27 @@ public sealed class LaunchFlow
         ct.ThrowIfCancellationRequested();
     }
 
+    /// <summary>
+    /// 探测当前界面；仅当首次读到未知画面且尚未消耗未知界面 ESC 预算时，先等待短时稳定并复采一帧，
+    /// 避免刚切换前台后 DWM/DX 首帧未呈现完（残留桌面）或瞬时切页过渡帧触发盲按 ESC，
+    /// 把已在大厅的游戏按进左侧 ESC 系统菜单。
+    /// </summary>
+    internal static async Task<string?> ProbeScreenBeforeDispatchAsync(
+        LobbyNavigationState navigation,
+        Func<bool> ensureForeground,
+        Func<CancellationToken, Task<string?>> probeScreenAsync,
+        Func<int, CancellationToken, Task> delayAsync,
+        CancellationToken ct)
+    {
+        EnsureForegroundOrThrow(ensureForeground, ct);
+        string? screen = await probeScreenAsync(ct);
+        if (screen is not null || navigation.UnknownEscs > 0)
+            return screen;
+        await delayAsync(UnknownScreenSettleMs, ct);
+        EnsureForegroundOrThrow(ensureForeground, ct);
+        return await probeScreenAsync(ct);
+    }
+
     internal static LobbyAction DispatchLobbyScreen(string? screen, LobbyNavigationState state,
         Func<bool> ensureForeground, Action<LobbyAction> input, CancellationToken ct)
     {
@@ -120,7 +153,12 @@ public sealed class LaunchFlow
             case AnchorKeys.Lobby:
             case AnchorKeys.SpecOpsHome:
                 return LobbyAction.Arrived;
+            case LobbySystemMenuScreen:
+                if (++state.LobbySystemMenuEscs > MaxLobbySystemMenuEscapes) return LobbyAction.Wait;
+                action = LobbyAction.EscapeLobbySystemMenu;
+                break;
             case AnchorKeys.ModeSelect:
+                if (++state.ModeSelectClicks > MaxModeSelectClicks) return LobbyAction.Wait;
                 action = LobbyAction.SelectMode;
                 break;
             case AnchorKeys.Safehouse:
@@ -219,6 +257,8 @@ public sealed class LaunchFlow
                 navigation.ReconnectClicks = 0;
                 navigation.ProductionEscUsed = false;
                 navigation.CollectionEscs = 0;
+                navigation.LobbySystemMenuEscs = 0;
+                navigation.ModeSelectClicks = 0;
                 navigation.PromoEscs = 0;
                 launched = true;
             }
@@ -488,8 +528,13 @@ public sealed class LaunchFlow
             if (!_window.IsAlive(hwnd))
                 throw new StepFailedException("等待大厅", "游戏窗口中途消失(游戏崩溃或被手动关闭)。");
 
-            EnsureForegroundOrThrow(() => _window.TryEnsureForeground(hwnd, TimeSpan.FromSeconds(1)), ct);
-            string? screen = await _probe.WhichScreenAsync(hwnd, KnownScreens);
+            string? screen = await ProbeScreenBeforeDispatchAsync(
+                navigation,
+                () => _window.TryEnsureForeground(hwnd, TimeSpan.FromSeconds(1)),
+                _ => _probe.WhichScreenAsync(hwnd, KnownScreens),
+                (ms, token) => Task.Delay((int)Math.Max(0, Math.Min(ms, deadline - Environment.TickCount64)), token),
+                ct);
+            if (Environment.TickCount64 >= deadline && screen is null) break;
             var action = DispatchLobbyScreen(screen, navigation,
                 () => _window.TryEnsureForeground(hwnd, TimeSpan.FromSeconds(1)), navigationInput =>
                 {
@@ -507,6 +552,7 @@ public sealed class LaunchFlow
                             break;
                         case LobbyAction.EscapeProduction:
                         case LobbyAction.EscapeCollection:
+                        case LobbyAction.EscapeLobbySystemMenu:
                         case LobbyAction.EscapeUnknown:
                             _probe.InvalidateRestartSceneForInput();
                             _input.PressEscape();
@@ -523,7 +569,8 @@ public sealed class LaunchFlow
                     return;
                 case LobbyAction.SelectMode:
                     if (await _probe.ClickModeEntryAsync(hwnd, ct))
-                        _log.Information("模式选择界面,已按当前卡片文字位置点击「烽火地带」。");
+                        _log.Information("模式选择界面,已按当前卡片文字位置点击「烽火地带」({N}/{Max})。",
+                            navigation.ModeSelectClicks, MaxModeSelectClicks);
                     await Task.Delay(2500, ct);
                     break;
                 case LobbyAction.Tab:
@@ -550,6 +597,11 @@ public sealed class LaunchFlow
                         navigation.CollectionEscs);
                     await Task.Delay(1500, ct);
                     break;
+                case LobbyAction.EscapeLobbySystemMenu:
+                    _log.Information("已确认大厅左侧 ESC 系统菜单，按第{N}/{Max}次 ESC 关闭菜单返回大厅。",
+                        navigation.LobbySystemMenuEscs, MaxLobbySystemMenuEscapes);
+                    await Task.Delay(1500, ct);
+                    break;
                 case LobbyAction.EscapeUnknown:
                     _log.Information("未知画面，按 ESC 尝试返回大厅({N}/{Max})。",
                         navigation.UnknownEscs, MaxUnknownEscapes);
@@ -574,6 +626,9 @@ public sealed class LaunchFlow
                     throw new StepFailedException("跳过活动公告",
                         $"按 ESC 8 次后活动公告仍未关闭。诊断截图:{promoPng}", promoPng, promoDump);
                 default:
+                    if (screen == AnchorKeys.ModeSelect && navigation.ModeSelectClicks == MaxModeSelectClicks + 1)
+                        _log.Warning("模式选择界面连续点击「烽火地带」已达上限({Max}次)仍未跳转，已停止重复点击并继续观察。",
+                            MaxModeSelectClicks);
                     await _probe.StopOnUnknownConfirmationAsync(_probe.Capture(hwnd), hwnd, "等待大厅", ct);
                     await Task.Delay(3000, ct);
                     break;

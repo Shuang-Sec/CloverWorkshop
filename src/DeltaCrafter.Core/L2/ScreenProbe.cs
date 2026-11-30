@@ -37,6 +37,11 @@ public sealed partial class ScreenProbe
     // 点击点仍必须是 OCR 行中心且与该帧窗口尺寸一致。
     internal static readonly NRect PurchaseConfirmationButtonRoi = new() { X = 0.42, Y = 0.65, W = 0.16, H = 0.07 };
     internal static readonly NPoint PurchaseConfirmationPoint = new() { X = 0.500, Y = 0.699 };
+    // 大厅按 ESC 弹出的左侧系统抽屉菜单（依据 2560×1440 实机原图标定，16:9 归一化）：
+    // 上半区为纵向模式切换卡片（烽火地带/全面战场/黑潮爆破/黑鹰坠落），
+    // 下半区为纵向系统入口（进入特勤处/客服/设置/退出游戏），用于与启动模式选择页严格区分。
+    internal static readonly NRect LobbySystemMenuCardsRoi = new() { X = 0.02, Y = 0.16, W = 0.26, H = 0.58 };
+    internal static readonly NRect LobbySystemMenuFooterRoi = new() { X = 0.02, Y = 0.73, W = 0.26, H = 0.26 };
     private readonly GameWindowBrick _window;
     private readonly ScreenCaptureBrick _capture;
     private readonly OcrBrick _ocr;
@@ -55,6 +60,8 @@ public sealed partial class ScreenProbe
     private bool? _networkEpisodeSafeForRestart;
     private CapturedFrame? _networkReadFrame;
     private NetworkReconnectReadout? _networkReadout;
+    private CapturedFrame? _lobbySystemMenuReadFrame;
+    private bool _lobbySystemMenuDetected;
     private static readonly (int Threshold, double Scale)[] TimerFallbacks = [(80, 3.0), (130, 2.0)];
 
     public ScreenProbe(GameWindowBrick window, ScreenCaptureBrick capture, OcrBrick ocr,
@@ -317,15 +324,107 @@ public sealed partial class ScreenProbe
     internal async Task<bool> IsNetworkReconnectVisibleAsync(nint hwnd, CancellationToken ct) =>
         (await ReadNetworkReconnectFromFrameAsync(Capture(hwnd), ct)).Detected;
 
-    internal static bool IsModeSelectionMenuText(string text)
+    private static bool HasBothModeCards(string text)
     {
         string normalized = Normalize(text);
         return normalized.Contains("烽火地带", StringComparison.Ordinal)
             && normalized.Contains("全面战场", StringComparison.Ordinal);
     }
 
+    private static int CountLobbySystemMenuCards(string text)
+    {
+        string normalized = Normalize(text);
+        int count = 0;
+        if (normalized.Contains("烽火地带", StringComparison.Ordinal)) count++;
+        if (normalized.Contains("全面战场", StringComparison.Ordinal)) count++;
+        if (normalized.Contains("黑潮爆破", StringComparison.Ordinal)) count++;
+        if (normalized.Contains("黑鹰坠落", StringComparison.Ordinal)) count++;
+        return count;
+    }
+
+    private static bool HasLobbySystemMenuFooterHint(string text)
+    {
+        string footer = Normalize(text);
+        return footer.Contains("特勤处", StringComparison.Ordinal)
+            || footer.Contains("客服", StringComparison.Ordinal)
+            || footer.Contains("设置", StringComparison.Ordinal)
+            || footer.Contains("退出游戏", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// 判定左侧抽屉底部是否包含大厅 ESC 系统菜单特有项：
+    /// 烽火地带大厅抽屉固定展示「进入特勤处 + 客服/设置/退出游戏」；
+    /// 即使「进入特勤处」单行被瞬时漏读，底部同时命中全部三项「客服 + 设置 + 退出游戏」也明确属于系统抽屉而非启动模式选择页。
+    /// </summary>
+    internal static bool HasLobbySystemMenuFooter(string text)
+    {
+        string footer = Normalize(text);
+        bool hasSpecOpsDrawerEntry = footer.Contains("进入特勤处", StringComparison.Ordinal)
+            || footer.Contains("特勤处", StringComparison.Ordinal);
+        int systemItems = 0;
+        if (footer.Contains("客服", StringComparison.Ordinal)) systemItems++;
+        if (footer.Contains("设置", StringComparison.Ordinal)) systemItems++;
+        if (footer.Contains("退出游戏", StringComparison.Ordinal)) systemItems++;
+        return (hasSpecOpsDrawerEntry && systemItems >= 1) || systemItems >= 3;
+    }
+
+    /// <summary>
+    /// 判定是否为大厅内按 ESC 弹出的左侧系统抽屉菜单：
+    /// 上半卡片区须至少命中 2 张模式切换卡（烽火地带/全面战场/黑潮爆破/黑鹰坠落，
+    /// 兼容 Windows OCR 偶发漏读高亮亮底的「烽火地带」，同时彻底排除对局内暂停菜单），
+    /// 下半系统区须命中大厅系统抽屉条目（彻底排除启动模式选择页）。
+    /// </summary>
+    internal static bool IsLobbySystemMenuText(string cardsText, string footerText) =>
+        CountLobbySystemMenuCards(cardsText) >= 2 && HasLobbySystemMenuFooter(footerText);
+
+    internal static bool IsModeSelectionMenuText(string text) =>
+        HasBothModeCards(text)
+        && !HasLobbySystemMenuFooter(text)
+        && !Normalize(text).Contains("进入特勤处", StringComparison.Ordinal);
+
+    internal async Task<bool> ReadLobbySystemMenuFromFrameAsync(CapturedFrame frame, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        if (ReferenceEquals(frame, _lobbySystemMenuReadFrame)) return _lobbySystemMenuDetected;
+
+        double[] scales = _ocr.IsNeuralEngineActive ? [1.0, 1.5] : [1.5, 1.0];
+        string lastFooter = "";
+        for (int i = 0; i < scales.Length; i++)
+        {
+            ct.ThrowIfCancellationRequested();
+            double scale = scales[i];
+            string footer = (await _ocr.ReadAsync(frame, LobbySystemMenuFooterRoi, scale)).FullText;
+            lastFooter = footer;
+            if (!HasLobbySystemMenuFooter(footer))
+            {
+                // 神经网络引擎 1.0x 下若底部连任一抽屉关键词均未出现，直接短路避免冗余推理。
+                if (_ocr.IsNeuralEngineActive && i == 0 && !HasLobbySystemMenuFooterHint(footer))
+                    break;
+                continue;
+            }
+            string cards = (await _ocr.ReadAsync(frame, LobbySystemMenuCardsRoi, scale)).FullText;
+            ct.ThrowIfCancellationRequested();
+            if (IsLobbySystemMenuText(cards, footer))
+            {
+                _lobbySystemMenuReadFrame = frame;
+                _lobbySystemMenuDetected = true;
+                _log.Debug("界面判定 lobby-system-menu:true(卡片:{Cards},底部:{Footer})",
+                    Compact(cards), Compact(footer));
+                return true;
+            }
+        }
+        _lobbySystemMenuReadFrame = frame;
+        _lobbySystemMenuDetected = false;
+        _log.Debug("界面判定 lobby-system-menu:false(底部:{Footer})", Compact(lastFooter));
+        return false;
+    }
+
     internal async Task<ModeSelectionReadout> ReadModeSelectionFromFrameAsync(CapturedFrame frame, CancellationToken ct)
     {
+        // 先排除大厅 ESC 左侧系统抽屉菜单，避免在已处于烽火地带大厅时反复点击无响应的「烽火地带」卡片陷入死循环。
+        if (await ReadLobbySystemMenuFromFrameAsync(frame, ct))
+            return new ModeSelectionReadout(false, null);
+
         // 当前客户端将卡片排在底部。分卡读取避免两张卡片同行被OCR合成一行。
         var firstCard = new NRect { X = .04, Y = .70, W = .28, H = .25 };
         var secondCard = new NRect { X = .32, Y = .70, W = .28, H = .25 };
@@ -356,6 +455,7 @@ public sealed partial class ScreenProbe
     {
         var frame = Capture(hwnd);
         if ((await ReadNetworkReconnectFromFrameAsync(frame, ct)).Detected) return false;
+        if (await ReadLobbySystemMenuFromFrameAsync(frame, ct)) return false;
         var current = await ReadModeSelectionFromFrameAsync(frame, ct);
         ct.ThrowIfCancellationRequested();
         if (current.Detected && current.Entry is { } entry)
@@ -574,8 +674,15 @@ public sealed partial class ScreenProbe
             return (await ReadNetworkReconnectFromFrameAsync(frame, ct)).Detected;
         // 断线框优先于背景大厅/生产文字，不能把遮挡后的旧页面认作安全场景。
         if ((await ReadNetworkReconnectFromFrameAsync(frame, ct)).Detected) return false;
+        if (screenName == LaunchFlow.LobbySystemMenuScreen)
+            return await ReadLobbySystemMenuFromFrameAsync(frame, ct);
         if (screenName == LaunchFlow.CollectionMenuScreen)
             return await ReadCollectionMenuFromFrameAsync(frame, ct);
+        if (screenName == AnchorKeys.ModeSelect && await ReadLobbySystemMenuFromFrameAsync(frame, ct))
+        {
+            _log.Debug("界面判定 mode-select:false(已排除大厅ESC系统菜单)");
+            return false;
+        }
         var spec = Screen(screenName);
         string text = (await _ocr.ReadAsync(frame, spec.Probe.Roi, spec.Probe.Upscale)).FullText;
         bool on = screenName == AnchorKeys.WarehouseFull

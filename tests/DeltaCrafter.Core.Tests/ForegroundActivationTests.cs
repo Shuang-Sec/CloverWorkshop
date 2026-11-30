@@ -63,6 +63,48 @@ public sealed class ForegroundActivationTests
         Assert.Equal(1, runtime.Samples);
     }
 
+    [Fact]
+    public void Foreground_settle_skips_delay_when_already_foreground_or_activation_fails()
+    {
+        var delays = new List<int>();
+        int readyChecks = 0;
+
+        Assert.True(GameWindowBrick.EnsureForegroundWithSettle(
+            wasAlreadyForeground: true,
+            () => true,
+            () => { readyChecks++; return true; },
+            delays.Add));
+        Assert.Empty(delays);
+        Assert.Equal(0, readyChecks);
+
+        Assert.False(GameWindowBrick.EnsureForegroundWithSettle(
+            wasAlreadyForeground: false,
+            () => false,
+            () => { readyChecks++; return true; },
+            delays.Add));
+        Assert.Empty(delays);
+        Assert.Equal(0, readyChecks);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Background_to_foreground_transition_waits_for_dwm_settle_and_rechecks_ready(bool stillReady)
+    {
+        var delays = new List<int>();
+        int readyChecks = 0;
+
+        bool result = GameWindowBrick.EnsureForegroundWithSettle(
+            wasAlreadyForeground: false,
+            () => true,
+            () => { readyChecks++; return stillReady; },
+            delays.Add);
+
+        Assert.Equal(stillReady, result);
+        Assert.Equal([GameWindowBrick.ForegroundTransitionSettleMs], delays);
+        Assert.Equal(1, readyChecks);
+    }
+
     private sealed class ForegroundHarness
     {
         internal long Now;

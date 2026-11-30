@@ -2,6 +2,32 @@
 
 ## [Unreleased]
 
+### 2026-11-30 修复大厅 ESC 左侧系统抽屉被误判为模式选择页死循环点击与前台切回首帧误按 ESC
+
+- **根因（依据 2026-11-30 `00:58–09:56` 连续 14 轮失败日志与 13 帧实机诊断截图）**：
+  - `00:58:55` 定时触发时游戏窗口处于非最小化后台遮挡态，`GameWindowBrick.TryEnsureForeground` 经 ALT 解锁前台后在 `GetForegroundWindow()` 命中瞬间零等待即返回，随后的 GDI `BitBlt` 在 DWM/DX 首帧完成呈现前采到了残留桌面画面；
+  - `LaunchFlow.NavigateToLobbyAsync` 在首次遇到未知画面时未做短时稳定复采即立刻发出 `ESC`，此时游戏其实已渲染出大厅画面，导致原本已在大厅的游戏被误按进了**左侧 ESC 系统抽屉菜单**（上半为 `烽火地带`/`全面战场`/`黑潮爆破`/`黑鹰坠落` 纵向模式卡，下半为 `进入特勤处`/`客服`/`设置`/`退出游戏` 系统入口）；
+  - `ScreenProbe.ReadModeSelectionFromFrameAsync` 的左侧纵向卡片兜底分支（`X=0.02..0.28, Y=0.16..0.80`）未排除底部系统抽屉条目，将该大厅 ESC 菜单误判为启动「模式选择」页；同时 `LaunchFlow` 对 `SelectMode` 未设点击上限，导致每 6 秒对已选中的「烽火地带」卡片无效连点 35 次直至 240 秒超时，反复失败 14 轮长达 9 小时（期间 `03:03` 自动重连后仍陷在同款死循环中）；同期复核历史 `fail-等待大厅` 截图确认 `2026-11-29 20:17` 及更早对局/好友页均属独立场景，非同类误判。
+- **深度修复**：
+  - **后台切前台 DWM 稳定等待（`GameWindowBrick`）**：新增 `ForegroundTransitionSettleMs = 300ms` 与可测边界 `EnsureForegroundWithSettle`，仅当目标窗口由非前台切换到前台成功时留出 300ms 合成等待并复核前台与客户区（已在前台或激活失败零额外开销）；
+  - **首次未知画面短时稳定复采（`LaunchFlow`）**：新增 `ProbeScreenBeforeDispatchAsync`（`UnknownScreenSettleMs = 1500ms`），首次识别未知画面且尚未消耗未知 ESC 预算时先等待并复采一帧，过滤刚前台化 DWM 残留帧或切页过渡帧，避免把已在大厅的游戏误按进 ESC 菜单；
+  - **大厅 ESC 系统抽屉独立识别、互斥排除与有界恢复（`ScreenProbe` / `LaunchFlow`）**：
+    - 新增 `LaunchFlow.LobbySystemMenuScreen`（`"lobby-system-menu"`，在 `KnownScreens` 中优先于 `mode-select`）、`ScreenProbe.LobbySystemMenuCardsRoi` / `LobbySystemMenuFooterRoi`、`IsLobbySystemMenuText` 与单帧缓存探针 `ReadLobbySystemMenuFromFrameAsync`：要求上半模式卡区至少命中 2 张模式卡（兼容 PP-OCRv5 与 Windows OCR 回退，且彻底排除对局内暂停菜单）且下半系统区命中「进入特勤处 + 系统项」或全部三项「客服 + 设置 + 退出游戏」（彻底排除启动模式选择页与特勤处左下角 `Tab 进入特勤处` 提示）；
+    - `IsModeSelectionMenuText`、`ReadModeSelectionFromFrameAsync`、`MatchScreenFromFrameAsync(..., mode-select)` 与 `ClickModeEntryAsync` 全面互斥排除大厅 ESC 系统抽屉，杜绝再对其点击「烽火地带」；
+    - `LaunchFlow.DispatchLobbyScreen` 为 `lobby-system-menu` 分配独立有界动作 `EscapeLobbySystemMenu`（上限 `MaxLobbySystemMenuEscapes = 2`，不消耗 `UnknownEscs`）安全按 ESC 返回大厅，同时为 `SelectMode` 补充硬上限 `MaxModeSelectClicks = 5` 防止任何异常页面再陷入 240s 死循环连点。
+- **验证**：新增 29 项核心单元与合成帧实机 OCR 回归用例（覆盖 `ModeSelectionCompatibilityTests`、`LaunchNavigationGuardTests`、`ForegroundActivationTests`），Release/Debug x64 全量构建零警告零错误，单元测试 **1022 通过、0 失败、0 跳过**；离线回放全部 13 张 2026-11-30 凌晨失败原图（`13/13` 命中 `lobby-system-menu`、`mode-select = false`，代表帧在 PP-OCRv5 与 Windows OCR 双引擎下均全通过）、2 张负例原图（对局中与好友页均零误判）以及 `17:59` 特勤处原图（4 工位含防具台 `00:00:01 → ReadyToCollect` 全部稳定判定）；`Test-ReleasePrivacy.ps1` `Source` 与 `Package` 双模式通过。
+
+### 2026-11-30 修复临近完工倒计时（如 `00:00:01`）在观察窗口内自然归零导致假失败与 30 分钟退避
+
+- **根因（依据 2026-11-30 `17:58–18:00` 定时实机日志与同帧诊断截图）**：
+  - 本轮进入特勤处总览页时，工作台与制药台已可领取，而防具台（`GN重型头盔`）恰好只剩 **`00:00:01`**；第 1 遍（2x）读出 `Crafting 00:00:01`，2.1 秒后的第 2–5 遍（1x/2x 交替）防具台已自然完工并连续 4 遍稳定读出 `ReadyToCollect`；
+  - `CollectFlow.ResolveSlot` 原规则无条件丢弃 `Crafting` 首票之后的全部 `ReadyToCollect` 票（未判断首票倒计时按实际流逝是否已可能归零），导致防具台锁死在已过期的 `00:00:01` 首票上，连续 5 遍仍被误报为 `仅一票,未获第二票`；
+  - 随后的末尾统一观察已在 2 遍内稳定确认全部 4 个工位（含 `防具台=ReadyToCollect`）并落盘，但 `AutomationCoordinator.RunRoundAsync` 仍无视末尾已恢复事实：先执行 `ApplyAfterRunAsync` 误判“下一轮已在眼前、保持游戏打开直接衔接”，紧接着又抛出开头 `batch` 失败并触发 **30 分钟失败退避**，使已完工的防具台白白滞留半小时。
+- **深度修复**：
+  - **`CollectFlow.ResolveSlot` 支持到期自然转可领取并修正有效票计数**：新增 `CanHaveCompletedCrafting`（`CraftCompletionGraceSeconds = 2.0s`，覆盖整秒显示与实测入页首帧约 1.7s 计时同步跳变）；当 `Crafting` 首票按实际流逝已可能归零时，允许后续 `ReadyToCollect` 票接替为新基准，但仍强制要求**至少两票独立 `ReadyToCollect` 才达成一致**；对剩余时间较长（如 `00:58:09`）的在制工位继续严格丢弃负向票，且失败诊断票数仅统计未被丢弃的有效票（避免早到负向票把“仅一票”误报成“多票冲突”）；同时在 `ObservationBatch` 记录剩余时间补偿基准时间戳 `ObservedAtMs`（规避 `DumpAsync` 耗时造成的时钟基准漂移）；
+  - **`AutomationCoordinator.RunRoundAsync` 末尾有界补位、去重摘要与权威失败退避判定**：抽出可测编排边界 `RunSpecOpsRoundAsync`，仍在特勤处总览页时通过 `SelectCatchUpFacilities` 执行最多 1 次有界补位，处理「初读瞬态未定但末尾稳定确认为可领取/空闲」或「初读制造中、经实测流逝已自然完工并在末尾双票确认为可领取」的启用工位（拒绝重复处理、拒绝受阻/禁用/负流逝及长剩余时间误触发），补位后统一复核并随同轮一次前往交易行；延迟汇报未动作工位的静态状态以消除补位工位的“制造中+已领取”重复矛盾摘要；通过 `SelectIncompleteObservation(plan, final)` 始终以权威末尾复核为准且仅对已启用工位判定观察缺陷（杜绝“初读已恢复工位被误报而掩盖末尾真实未定工位”及“未启用工位拖累启用工位进入 30 分钟退避”），并经 `ShouldKeepGameOpenForImminentRun` 禁止在即将进入失败退避时误报“下一轮已在眼前”。
+- **验证**：新增 20 项核心单元与端到端编排回归测试（`SlotConsensusTests` 11 项 + `RoundCatchUpOrchestrationTests` 9 项），完整覆盖 2026-11-30 真实 5 遍时序、`00:00:00` 边界、宽限前后早到误票保护与有效票数统计、长倒计时连续 4 票抗误杀、有界补位完整闭环（含手动自留保护、`NeedsManual` 不覆盖、摘要去重、取消中断、禁用工位隔离与权威末尾报错）；Release x64 全量构建零警告零错误，单元测试 **993 通过、0 失败、0 跳过**；`Test-ReleasePrivacy.ps1 -Mode Source` 通过。
+
 ### 2026-11-29 根除多格亮起可售大件被 `HasBoundBadge` 假阳性误杀与主仓库滚动条外侧雾面误抖
 
 - **根因（依据 `18:10–18:12` 定时实机全链路验证日志与同帧截图离线复现）**：

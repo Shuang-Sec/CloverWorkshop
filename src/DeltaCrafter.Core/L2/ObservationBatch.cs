@@ -36,7 +36,8 @@ internal sealed record ObservationBatch(
     Dictionary<FacilityKey, FacilityObservation> Agreed,
     Dictionary<FacilityKey, SlotUnresolved> Unresolved,
     string DiagnosticPng,
-    string DiagnosticText)
+    string DiagnosticText,
+    long ObservedAtMs = 0)
 {
     public bool IsComplete => Unresolved.Count == 0;
 

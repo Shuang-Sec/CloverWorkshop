@@ -180,11 +180,20 @@ public sealed class GameWindowBrick
     }
 
     /// <summary>
+    /// 窗口由后台/被遮挡态刚切到前台后的短暂 DWM/DX 首帧合成等待（毫秒）。
+    /// 避免 GetForegroundWindow() 刚就绪就立刻 GDI BitBlt 截屏采到残留桌面画面，
+    /// 进而被误判为未知界面并盲按 ESC。
+    /// </summary>
+    internal const int ForegroundTransitionSettleMs = 300;
+
+    /// <summary>
     /// 前台化并确认。Windows 限制后台进程抢前台,失败时用一次 ALT 键触发解除限制后重试;
     /// 仍失败返回 false,由调用方按步骤失败处理(截屏点击的前提就是前台且不被遮挡)。
+    /// 若窗口原本不在前台，切到前台后额外留出短暂合成稳定期并复核前台与客户区。
     /// </summary>
     public bool TryEnsureForeground(nint hwnd, TimeSpan patience)
     {
+        bool wasAlreadyForeground = IsForeground(hwnd);
         bool wasHidden = !NativeWindowApi.IsWindowVisible(hwnd);
         if (wasHidden)
         {
@@ -197,16 +206,36 @@ public sealed class GameWindowBrick
             NativeWindowApi.ShowWindow(hwnd, NativeWindowApi.SW_RESTORE);
             Thread.Sleep(400);
         }
-        if (Attempt()) return true;
 
-        NativeWindowApi.keybd_event(NativeWindowApi.VK_MENU, 0, 0, 0);
-        NativeWindowApi.keybd_event(NativeWindowApi.VK_MENU, 0, NativeWindowApi.KEYEVENTF_KEYUP_LEGACY, 0);
-        return Attempt();
+        return EnsureForegroundWithSettle(
+            wasAlreadyForeground,
+            () =>
+            {
+                if (Attempt()) return true;
+                NativeWindowApi.keybd_event(NativeWindowApi.VK_MENU, 0, 0, 0);
+                NativeWindowApi.keybd_event(NativeWindowApi.VK_MENU, 0, NativeWindowApi.KEYEVENTF_KEYUP_LEGACY, 0);
+                return Attempt();
+            },
+            () => IsForeground(hwnd) && TryGetClient(hwnd, out _),
+            Thread.Sleep);
 
         bool Attempt() => WaitForForeground(
             () => { NativeWindowApi.SetForegroundWindow(hwnd); },
             () => (IsForeground(hwnd), TryGetClient(hwnd, out _)),
             patience, () => Environment.TickCount64, Thread.Sleep);
+    }
+
+    // 前台切换稳定边界可注入状态与等待，离线回归不操作桌面。
+    internal static bool EnsureForegroundWithSettle(
+        bool wasAlreadyForeground,
+        Func<bool> activate,
+        Func<bool> isStillReady,
+        Action<int> settleDelay)
+    {
+        if (!activate()) return false;
+        if (wasAlreadyForeground) return true;
+        settleDelay(ForegroundTransitionSettleMs);
+        return isStillReady();
     }
 
     // 实际激活等待边界可注入状态与时钟，离线回归不操作桌面。
