@@ -1080,6 +1080,14 @@ public sealed partial class ScreenProbe
         return null;
     }
 
+    /// <summary>读取顶部中央 Toast 区域文本（复用于仓库空间不足与服务器瞬时请求失败提示）。</summary>
+    internal async Task<string> ReadTopToastTextAsync(nint hwnd, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var spec = Screen(AnchorKeys.WarehouseFull);
+        return (await _ocr.ReadAsync(Capture(hwnd), spec.Probe.Roi, spec.Probe.Upscale)).FullText;
+    }
+
     /// <summary>是否处于指定界面:探针区域 OCR 文本包含约定关键字。</summary>
     public async Task<bool> IsOnAsync(nint hwnd, string screenName)
     {

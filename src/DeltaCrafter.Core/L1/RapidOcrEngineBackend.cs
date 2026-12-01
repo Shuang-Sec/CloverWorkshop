@@ -204,7 +204,8 @@ internal sealed class RapidOcrEngineBackend : IDisposable
 
         foreach (var block in blocks)
         {
-            string text = block.Text?.Trim() ?? "";
+            string text = CjkSimplifiedNormalizer.ToSimplified(
+                CjkSimplifiedNormalizer.StripFormatCharacters(block.Text)).Trim();
             if (text.Length == 0 || block.BoxPoints is not { Length: >= 4 } pts)
                 continue;
 
@@ -217,7 +218,8 @@ internal sealed class RapidOcrEngineBackend : IDisposable
             {
                 foreach (var w in wordResults)
                 {
-                    string wt = w.Text ?? "";
+                    string wt = CjkSimplifiedNormalizer.ToSimplified(
+                        CjkSimplifiedNormalizer.StripFormatCharacters(w.Text));
                     if (wt.Length == 0 || w.BoxPoints is not { Length: >= 4 } wPts)
                         continue;
                     var (wl, wtTop, wr, wb) = MapPolygonToFrameRect(wPts, cx, cy, cw, ch, sx, sy);

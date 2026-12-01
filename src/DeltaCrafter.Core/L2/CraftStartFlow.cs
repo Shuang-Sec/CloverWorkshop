@@ -294,6 +294,11 @@ public sealed class CraftStartFlow
             var fallbackLines = await _probe.ReadAreaLinesFromFrameAsync(frame, listArea, 1.5);
             hit = PickLine(fallbackLines, searchName, page);
         }
+        if (hit is null && frame.Width >= 1920)
+        {
+            var nativeLines = await _probe.ReadAreaLinesFromFrameAsync(frame, listArea, 1.0);
+            hit = PickLine(nativeLines, searchName, page);
+        }
         string view = ScreenProbe.Normalize(string.Concat(lines.Select(l => l.Text)));
         return (hit, view);
     }
@@ -302,8 +307,16 @@ public sealed class CraftStartFlow
     private OcrLine? PickLine(IReadOnlyList<OcrLine> lines, string searchName, int page)
     {
         var selected = lines.FirstOrDefault(l => TextMatch.MatchesRecipeName(l.Text, searchName));
-        _log.Debug("查找第{Page}页:{Count} 行,完整配方匹配:{Text}", page + 1, lines.Count,
-            selected is null ? "无" : ScreenProbe.Normalize(selected.Text));
+        if (selected is not null)
+        {
+            _log.Debug("查找第{Page}页:{Count} 行,完整配方匹配:{Text}", page + 1, lines.Count,
+                ScreenProbe.Normalize(selected.Text));
+        }
+        else
+        {
+            string sample = string.Join("/", lines.Select(l => ScreenProbe.Normalize(l.Text)).Where(t => t.Length > 0).Take(10));
+            _log.Debug("查找第{Page}页:{Count} 行,完整配方匹配:无(读到:[{Sample}])", page + 1, lines.Count, sample);
+        }
         return selected;
     }
 

@@ -284,4 +284,15 @@ public class ProfitAdvisorBrickTests
             () => brick.FetchRecommendationsAsync(CancellationToken.None));
         Assert.Contains("/status", ex.Message);
     }
+
+    [Fact]
+    public void ParseOverviewData_strips_zero_width_format_characters_from_item_names()
+    {
+        string raw = SampleJson().Replace("5.8x42mm DVC12 +P", ".45 ACP Super\\u200B");
+        using var doc = System.Text.Json.JsonDocument.Parse(raw);
+        var set = ProfitAdvisorBrick.ParseOverviewData(doc.RootElement);
+        string parsed = set.ForFacility(FacilityKey.Workbench, CraftMode.HourlyProfit).ItemName;
+        Assert.Equal(".45 ACP Super", parsed);
+        Assert.Equal(13, parsed.Length);
+    }
 }

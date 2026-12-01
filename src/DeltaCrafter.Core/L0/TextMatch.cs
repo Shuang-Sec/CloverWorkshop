@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace DeltaCrafter.Core.L0;
@@ -16,10 +17,11 @@ public static class TextMatch
 
     private static string Canonical(string text, bool preserveDecimalPoints)
     {
+        text = CjkSimplifiedNormalizer.ToSimplified(text);
         var sb = new StringBuilder(text.Length);
         foreach (char c in text)
         {
-            if (char.IsWhiteSpace(c)) continue;
+            if (char.IsWhiteSpace(c) || CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.Format) continue;
             if (c is '.' or '．' or '`' or '·' or '\'' or '’' or '‘' or '´' or ',' or '，' or '、')
             {
                 if (preserveDecimalPoints) sb.Append('.'); // 名称中的 3.5 与 35 是不同规格。

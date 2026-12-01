@@ -155,7 +155,7 @@ public sealed class ProfitAdvisorBrick
                 throw new InvalidOperationException(
                     $"{metricName}推荐缺少设施「{FacilityKeys.DisplayName(facility)}」({key}),拒绝按残缺数据改计划。");
             string itemName = entry.TryGetProperty("itemName", out var n) && n.ValueKind == JsonValueKind.String
-                ? n.GetString()?.Trim() ?? "" : "";
+                ? CjkSimplifiedNormalizer.StripFormatCharacters(n.GetString()).Trim() : "";
             if (itemName.Length == 0)
                 throw new InvalidOperationException(
                     $"{metricName}推荐中「{FacilityKeys.DisplayName(facility)}」缺少物品名,站点数据结构可能已变化。");

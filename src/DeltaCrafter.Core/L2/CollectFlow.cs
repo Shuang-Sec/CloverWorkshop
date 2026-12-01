@@ -382,11 +382,23 @@ public sealed class CollectFlow
                 return new StepFailedException($"领取{name}产物",
                     $"当前画面已不在特勤处总览页，未点击槽位。诊断截图:{png}", png, dumpText);
             }, ct);
-        _probe.ClickPoint(hwnd, AnchorKeys.SpecOpsHome, AnchorKeys.FacilitySlot(key));
-
         // 分支一:直达「获得奖励」;分支二:进入生产页,需再点「领取」按钮。
-        string? screen = await WaitForAsync(hwnd,
-            [AnchorKeys.CollectResult, AnchorKeys.Production], 12_000, $"领取{name}产物", ct);
+        // 若点击槽位后游戏顶部弹出瞬时服务端错误（实测 02:00:57「连接失败（错误码：29）请求失败！请重试~」）
+        // 且画面仍停留在特勤处总览页，等待提示消散后安全补点 1 次，避免误触发 30 分钟退避。
+        string warehouseKeyword = _probe.Screen(AnchorKeys.WarehouseFull).Probe.MustContain;
+        string? screen = await WaitForCollectEntryWithTransientRetryAsync(
+            () => _probe.ClickPoint(hwnd, AnchorKeys.SpecOpsHome, AnchorKeys.FacilitySlot(key)),
+            token => _probe.ReadTopToastTextAsync(hwnd, token),
+            toast => ScreenProbe.IsWarehouseFullText(toast, warehouseKeyword),
+            token => _probe.WhichScreenAsync(hwnd, [AnchorKeys.CollectResult, AnchorKeys.Production]),
+            token => _probe.IsOnAsync(hwnd, AnchorKeys.SpecOpsHome),
+            (ms, token) => Task.Delay(ms, token),
+            () => Environment.TickCount64,
+            12_000,
+            $"领取{name}产物",
+            toast => _log.Warning("领取{Facility}时检测到服务器瞬时提示({Toast})，停顿后确认仍在总览页并补点 1 次。",
+                name, ScreenProbe.Normalize(toast)),
+            ct);
         if (screen is null)
         {
             var (png, dumpText) = await _probe.DumpAsync(hwnd, "fail-领取入口");
@@ -461,6 +473,70 @@ public sealed class CollectFlow
         if (!collect || conflicting)
             throw await failure($"操作按钮「{label}」未明确处于领取态，未点击。");
         click();
+    }
+
+    /// <summary>识别顶部瞬时服务端错误提示（如 2026-12-01 02:00:57 实测「连接失败（错误码：29）请求失败！请重试~」）。</summary>
+    internal static bool IsTransientRequestRetryToast(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        string norm = ScreenProbe.Normalize(text);
+        if (norm.Contains("仓库", StringComparison.Ordinal))
+            return false;
+        bool hasFailure = norm.Contains("请求失败", StringComparison.Ordinal) ||
+                          norm.Contains("连接失败", StringComparison.Ordinal);
+        bool hasRetryHint = norm.Contains("请重试", StringComparison.Ordinal) ||
+                            norm.Contains("错误码", StringComparison.Ordinal);
+        return hasFailure && hasRetryHint;
+    }
+
+    /// <summary>
+    /// 点击总览槽位领取入口后的有界等待边界：
+    /// 仅当显式观测到服务端瞬时「请求失败/连接失败」提示、等待消散且确认画面仍留在特勤处总览页时，
+    /// 才补点 1 次槽位；绝不重复盲点，绝不触碰生产页同位按钮。
+    /// </summary>
+    internal static async Task<string?> WaitForCollectEntryWithTransientRetryAsync(
+        Action clickSlot,
+        Func<CancellationToken, Task<string>> readTopToastAsync,
+        Func<string, bool> isWarehouseFullText,
+        Func<CancellationToken, Task<string?>> whichTargetScreenAsync,
+        Func<CancellationToken, Task<bool>> isSpecOpsHomeAsync,
+        Func<int, CancellationToken, Task> delayAsync,
+        Func<long> tickMs,
+        int timeoutMs,
+        string operation,
+        Action<string>? onTransientRetry,
+        CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        clickSlot();
+        bool retried = false;
+        long deadline = tickMs() + timeoutMs;
+        while (tickMs() < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            string toast = await readTopToastAsync(ct);
+            if (isWarehouseFullText(toast))
+                throw new WarehouseFullException(operation);
+            if (!retried && IsTransientRequestRetryToast(toast))
+            {
+                retried = true;
+                onTransientRetry?.Invoke(toast);
+                await delayAsync(1_800, ct);
+                var recovered = await whichTargetScreenAsync(ct);
+                if (recovered is not null) return recovered;
+                if (await isSpecOpsHomeAsync(ct))
+                {
+                    clickSlot();
+                    deadline = tickMs() + timeoutMs;
+                    await delayAsync(400, ct);
+                    continue;
+                }
+            }
+            var hit = await whichTargetScreenAsync(ct);
+            if (hit is not null) return hit;
+            await delayAsync(400, ct);
+        }
+        return null;
     }
 
     private async Task<string?> WaitForAsync(nint hwnd, string[] screens, int timeoutMs,

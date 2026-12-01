@@ -77,4 +77,73 @@ public class DeepCollectGuardTests
         Assert.NotNull(method);
         await (Task)method.Invoke(null, [screen, label, new StateKeywords(), click, failure, ct])!;
     }
+
+    [Theory]
+    [InlineData("连接失败（错误码：29)请求失败！请重试~", true)]
+    [InlineData("请求失败，请重试", true)]
+    [InlineData("仓库空间不足", false)]
+    [InlineData("仓库请求失败请重试", false)]
+    [InlineData("", false)]
+    public void IsTransientRequestRetryToast_matches_only_transient_server_error_toasts(string toast, bool expected)
+    {
+        Assert.Equal(expected, CollectFlow.IsTransientRequestRetryToast(toast));
+    }
+
+    [Fact]
+    public async Task WaitForCollectEntryWithTransientRetryAsync_retries_once_on_error29_and_never_exceeds_one_retry()
+    {
+        int clicks = 0, retries = 0, polls = 0;
+        long now = 0;
+        string? result = await CollectFlow.WaitForCollectEntryWithTransientRetryAsync(
+            clickSlot: () => clicks++,
+            readTopToastAsync: _ => Task.FromResult(++polls == 1 ? "连接失败（错误码：29)请求失败！请重试~" : ""),
+            isWarehouseFullText: t => ScreenProbe.IsWarehouseFullText(t),
+            whichTargetScreenAsync: _ => Task.FromResult<string?>(clicks >= 2 ? AnchorKeys.CollectResult : null),
+            isSpecOpsHomeAsync: _ => Task.FromResult(true),
+            delayAsync: (ms, _) => { now += ms; return Task.CompletedTask; },
+            tickMs: () => now,
+            timeoutMs: 12_000,
+            operation: "领取工作台产物",
+            onTransientRetry: _ => retries++,
+            CancellationToken.None);
+
+        Assert.Equal(AnchorKeys.CollectResult, result);
+        Assert.Equal(2, clicks);
+        Assert.Equal(1, retries);
+
+        // 若已离开特勤处总览页（不再 onSpecOpsHome），即便读到错误提示也绝不补点。
+        int offPageClicks = 0;
+        long now2 = 0;
+        string? offResult = await CollectFlow.WaitForCollectEntryWithTransientRetryAsync(
+            clickSlot: () => offPageClicks++,
+            readTopToastAsync: _ => Task.FromResult("连接失败（错误码：29)请求失败！请重试~"),
+            isWarehouseFullText: t => ScreenProbe.IsWarehouseFullText(t),
+            whichTargetScreenAsync: _ => Task.FromResult<string?>(null),
+            isSpecOpsHomeAsync: _ => Task.FromResult(false),
+            delayAsync: (ms, _) => { now2 += ms; return Task.CompletedTask; },
+            tickMs: () => now2,
+            timeoutMs: 2_000,
+            operation: "领取工作台产物",
+            onTransientRetry: null,
+            CancellationToken.None);
+
+        Assert.Null(offResult);
+        Assert.Equal(1, offPageClicks);
+
+        // 仓库空间不足必须立刻抛出 WarehouseFullException，绝不补点。
+        int fullClicks = 0;
+        await Assert.ThrowsAsync<WarehouseFullException>(() => CollectFlow.WaitForCollectEntryWithTransientRetryAsync(
+            clickSlot: () => fullClicks++,
+            readTopToastAsync: _ => Task.FromResult("仓库空间不足"),
+            isWarehouseFullText: t => ScreenProbe.IsWarehouseFullText(t),
+            whichTargetScreenAsync: _ => Task.FromResult<string?>(null),
+            isSpecOpsHomeAsync: _ => Task.FromResult(true),
+            delayAsync: (_, _) => Task.CompletedTask,
+            tickMs: () => 0,
+            timeoutMs: 2_000,
+            operation: "领取工作台产物",
+            onTransientRetry: null,
+            CancellationToken.None));
+        Assert.Equal(1, fullClicks);
+    }
 }

@@ -113,4 +113,40 @@ public class TextMatchTests
 
         Assert.Equal(1, distance);
     }
+
+    [Theory]
+    [InlineData("感知強化剂", "感知强化剂")]
+    [InlineData("体能強化剂", "体能强化剂")]
+    [InlineData("強袭战术背心", "强袭战术背心")]
+    [InlineData("精密護甲維修包", "精密护甲维修包")]
+    [InlineData("戰地醫療箱", "战地医疗箱")]
+    [InlineData("視點3倍瞄準鏡", "视点3倍瞄准镜")]
+    [InlineData("LA-3C綠色激光鐳指", "LA-3C绿色激光镭指")]
+    [InlineData("軽語戦術消音器", "轻语战术消音器")]
+    [InlineData(".45 ACP Super\u200B", ".45 ACP Super")]
+    [InlineData("\uFEFF感知強化剂\u200B", "感知强化剂")]
+    public void Recipe_match_normalizes_cjk_variants_and_zero_width_characters(string observed, string expected)
+    {
+        Assert.True(TextMatch.MatchesRecipeName(observed, expected));
+        Assert.True(TextMatch.MatchesRecipeName(expected, observed));
+    }
+
+    [Fact]
+    public void CjkSimplifiedNormalizer_converts_variants_while_preserving_symbols_and_all_catalog_items()
+    {
+        Assert.Equal("生产", CjkSimplifiedNormalizer.ToSimplified("生産"));
+        Assert.Equal("领取", CjkSimplifiedNormalizer.ToSimplified("領取"));
+        Assert.Equal("黑鹰坠落", CjkSimplifiedNormalizer.ToSimplified("黒鷹墜落"));
+        Assert.Equal("感知强化剂", CjkSimplifiedNormalizer.ToSimplified("感知強化剂"));
+        Assert.Equal("剩余时间：08℃0：47", CjkSimplifiedNormalizer.ToSimplified("剩餘時間：08℃0：47"));
+        Assert.Equal(".45 ACP Super", CjkSimplifiedNormalizer.StripFormatCharacters(".45 ACP Super\u200B\uFEFF"));
+
+        var catalog = new DeltaCrafter.Core.L1.JsonStoreBrick().Load<ItemCatalog>(
+            Path.Combine(AppContext.BaseDirectory, "Data", "items.json"));
+        foreach (var key in FacilityKeys.All)
+        {
+            foreach (var item in catalog.For(key))
+                Assert.Equal(item.Name, CjkSimplifiedNormalizer.ToSimplified(item.Name));
+        }
+    }
 }
