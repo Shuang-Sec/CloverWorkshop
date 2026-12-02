@@ -6,6 +6,40 @@ namespace DeltaCrafter.Core.L2;
 
 internal enum ConfirmationKind { Unknown, NetworkReconnect, Purchase, Abort }
 
+/// <summary>单帧「价格变动提醒」弹窗离线/现场识别分类。</summary>
+internal enum PurchaseDialogKind
+{
+    None,
+    /// <summary>可点击确认的价格变动提醒弹窗（不含已售罄，且唯一命中确认/金额按钮）。</summary>
+    Confirmable,
+    /// <summary>价格变动提醒弹窗中包含「(已售罄)」条目，无法继续确认购买。</summary>
+    SoldOut,
+    /// <summary>画面仍停留在价格变动提醒弹窗，但未出现唯一可点确认按钮（或确认后无变化）。</summary>
+    StuckWithoutAction,
+}
+
+/// <summary>一次「价格变动提醒」弹窗探测结果，供生产流程与离线原图回放共用。</summary>
+internal sealed record PurchaseDialogReadout(
+    PurchaseDialogKind Kind,
+    string Text,
+    OcrLine? Button,
+    NRect ButtonRoi,
+    double Scale);
+
+/// <summary>一次补齐等待轮询中对「价格变动提醒」弹窗的处置状态。</summary>
+internal enum PurchaseDialogStatus
+{
+    None,
+    /// <summary>首次命中可确认的价格变动提醒弹窗，且已发送唯一一次确认点击。</summary>
+    ConfirmedClicked,
+    /// <summary>命中含「(已售罄)」的价格变动提醒弹窗，未点击确认，应直接 ESC 退回生产页。</summary>
+    SoldOut,
+    /// <summary>已发送一次确认点击后，价格变动提醒弹窗仍停留在画面上。</summary>
+    StillOpenAfterConfirm,
+    /// <summary>价格变动提醒弹窗可见，但当前帧未定位到唯一可点确认按钮。</summary>
+    StillOpenWithoutButton,
+}
+
 /// <summary>一次现场识别的证据；按钮坐标属于该原始帧，不能跨窗口复用。</summary>
 internal sealed record ConfirmationReadout(ConfirmationKind Kind, string Text, OcrLine? Button,
     CapturedFrame Frame, nint Hwnd, long CapturedAt, PixelRect Bounds, NRect Roi, double Scale);
@@ -55,6 +89,99 @@ public sealed partial class ScreenProbe
         if (value.Length == 0) return false;
         return Regex.IsMatch(value, @"^[0-9]{1,3}(?:,[0-9]{3})+$")
             || Regex.IsMatch(value, @"^[0-9]+$");
+    }
+
+    /// <summary>
+    /// 补齐等待专用「价格变动提醒」弹窗探测与单次确认：
+    /// 1) 优先拦截网络断线弹窗；
+    /// 2) 优先识别含「(已售罄)」的价格变动提醒弹窗并直接返回 SoldOut（绝不盲点确认）；
+    /// 3) 首次见到可确认价格变动提醒弹窗时点击一次确认/总金额按钮；
+    /// 4) 已点击过确认仍停留在价格变动提醒弹窗时返回 StillOpenAfterConfirm，交由上层按 ESC 优雅退回。
+    /// </summary>
+    internal async Task<PurchaseDialogStatus> InspectOrConfirmPurchaseDialogAsync(
+        nint hwnd, CancellationToken ct, bool allowClick = true)
+    {
+        ct.ThrowIfCancellationRequested();
+        var bounds = _window.ClientRectOnScreen(hwnd);
+        var frame = Capture(hwnd);
+        long capturedAt = _lastCapturedAt;
+        if ((await ReadNetworkReconnectFromFrameAsync(frame, ct)).Detected)
+        {
+            await TryHandleNetworkReconnectAsync(hwnd, ct);
+            throw new StepFailedException("业务中断", "检测到网络断线，已停止当前业务，等待重新观察；不重放购买或中止。");
+        }
+
+        var readout = await ReadPurchaseDialogStateFromFrameAsync(frame, ct);
+        switch (readout.Kind)
+        {
+            case PurchaseDialogKind.SoldOut:
+                return PurchaseDialogStatus.SoldOut;
+            case PurchaseDialogKind.Confirmable:
+                if (!allowClick)
+                    return PurchaseDialogStatus.StillOpenAfterConfirm;
+                var evidence = new ConfirmationReadout(ConfirmationKind.Purchase, readout.Text, readout.Button,
+                    frame, hwnd, capturedAt, bounds, readout.ButtonRoi, readout.Scale);
+                ClickConfirmation(evidence, ct);
+                _log.Information("已发送{Kind}确认，原图坐标({X},{Y})，等待业务结果。",
+                    ConfirmationKind.Purchase, readout.Button!.CenterX, readout.Button.CenterY);
+                return PurchaseDialogStatus.ConfirmedClicked;
+            case PurchaseDialogKind.StuckWithoutAction:
+                return allowClick
+                    ? PurchaseDialogStatus.StillOpenWithoutButton
+                    : PurchaseDialogStatus.StillOpenAfterConfirm;
+            default:
+                await StopOnUnknownConfirmationAsync(frame, hwnd, ConfirmationKind.Purchase.ToString(), ct);
+                return PurchaseDialogStatus.None;
+        }
+    }
+
+    /// <summary>判断当前画面是否仍停留在「价格变动提醒」弹窗（供异常隔离返页恢复探测使用）。</summary>
+    internal async Task<bool> IsPriceChangeDialogVisibleAsync(nint hwnd, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var frame = Capture(hwnd);
+        if ((await ReadNetworkReconnectFromFrameAsync(frame, ct)).Detected)
+            return false;
+        return (await ReadPurchaseDialogStateFromFrameAsync(frame, ct)).Kind != PurchaseDialogKind.None;
+    }
+
+    /// <summary>从同一原始帧识别「价格变动提醒」弹窗状态（正常可确认 / 含已售罄 / 滞留无按钮 / 非此弹窗）。</summary>
+    internal async Task<PurchaseDialogReadout> ReadPurchaseDialogStateFromFrameAsync(
+        CapturedFrame frame, CancellationToken ct)
+    {
+        double[] scales = _ocr.IsNeuralEngineActive ? [1.0, 1.5] : [1.5, 1.0, 2.0];
+        bool sawPriceChangeDialog = false;
+        string lastDialogText = "";
+        foreach (double scale in scales)
+        {
+            ct.ThrowIfCancellationRequested();
+            string text = (await _ocr.ReadAsync(frame, PurchaseConfirmationDialogRoi, scale)).FullText;
+            if (IsPriceChangeSoldOutText(text))
+            {
+                return new PurchaseDialogReadout(
+                    PurchaseDialogKind.SoldOut, text, null, PurchaseConfirmationButtonRoi, scale);
+            }
+            if (IsPurchaseConfirmationText(text))
+            {
+                sawPriceChangeDialog = true;
+                lastDialogText = text;
+                var read = await _ocr.ReadAsync(frame, PurchaseConfirmationButtonRoi, scale);
+                var button = SelectConfirmationButton(ConfirmationKind.Purchase, read.Lines);
+                if (button is not null)
+                {
+                    return new PurchaseDialogReadout(
+                        PurchaseDialogKind.Confirmable, text, button, PurchaseConfirmationButtonRoi, scale);
+                }
+            }
+            else if (IsPriceChangeDialogText(text))
+            {
+                sawPriceChangeDialog = true;
+                lastDialogText = text;
+            }
+        }
+        return sawPriceChangeDialog
+            ? new PurchaseDialogReadout(PurchaseDialogKind.StuckWithoutAction, lastDialogText, null, PurchaseConfirmationButtonRoi, 0)
+            : new PurchaseDialogReadout(PurchaseDialogKind.None, "", null, PurchaseConfirmationButtonRoi, 0);
     }
 
     /// <summary>仅由购买等待或明确中止流程调用；网络弹窗交回统一恢复路径。</summary>

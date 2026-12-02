@@ -123,17 +123,20 @@ public sealed class ScheduleEngine
     internal int? ResolveKnownRecipeBatchQuantity(string displayName, string? matchName = null)
     {
         lock (_gate)
+            return ResolveKnownRecipeBatchQuantityLocked(displayName, matchName);
+    }
+
+    private int? ResolveKnownRecipeBatchQuantityLocked(string displayName, string? matchName = null)
+    {
+        var learned = State.KnownRecipeBatchQuantities;
+        if (learned is not null && learned.Count > 0)
         {
-            var learned = State.KnownRecipeBatchQuantities;
-            if (learned is not null && learned.Count > 0)
+            foreach (string? candidate in new[] { displayName, matchName })
             {
-                foreach (string? candidate in new[] { displayName, matchName })
-                {
-                    if (string.IsNullOrWhiteSpace(candidate)) continue;
-                    string key = TextMatch.RecipeCanonical(candidate);
-                    if (key.Length > 0 && learned.TryGetValue(key, out int qty) && qty is >= 1 and <= 999)
-                        return qty;
-                }
+                if (string.IsNullOrWhiteSpace(candidate)) continue;
+                string key = TextMatch.RecipeCanonical(candidate);
+                if (key.Length > 0 && learned.TryGetValue(key, out int qty) && qty is >= 1 and <= 999)
+                    return qty;
             }
         }
         return TryGetVerifiedDefaultBatchQuantity(displayName, matchName);
@@ -150,6 +153,184 @@ public sealed class ScheduleEngine
         }
         return null;
     }
+
+    /// <summary>
+    /// 原子落盘领取检查点：在单次持锁与单次写盘内同步将设施置为空闲、清空上次助手开工标记，
+    /// 并将通过白名单核验的待上架项持久化写入 state.json（附带已知单次批量数量），
+    /// 杜绝领取后尚未写待售队列即崩溃或取消导致产物滞留仓库。
+    /// </summary>
+    internal PendingMarketSale? RecordCollectionCheckpoint(FacilityKey key, MarketSellRequest? pendingSale = null)
+    {
+        lock (_gate)
+        {
+            var rt = State.For(key);
+            rt.Phase = FacilityPhase.Idle;
+            rt.ItemName = "";
+            rt.ReadyAt = null;
+            rt.ManualReason = null;
+            rt.ObservedAt = _clock.Now;
+            rt.LastAssistantCraftedItem = null;
+            rt.LastAssistantCraftedQuantity = null;
+
+            PendingMarketSale? enqueued = null;
+            if (pendingSale is not null &&
+                (!string.IsNullOrWhiteSpace(pendingSale.DisplayName) || !string.IsNullOrWhiteSpace(pendingSale.MatchName)))
+            {
+                enqueued = AppendPendingSaleLocked(pendingSale);
+            }
+
+            Save();
+            return enqueued is null ? null : ClonePendingSale(enqueued);
+        }
+    }
+
+    /// <summary>将单件通过核验的待上架请求立即持久化到 state.json（断点续卖队列）。</summary>
+    internal PendingMarketSale EnqueuePendingSale(MarketSellRequest request)
+    {
+        lock (_gate)
+        {
+            var entry = AppendPendingSaleLocked(request);
+            Save();
+            return ClonePendingSale(entry);
+        }
+    }
+
+    private PendingMarketSale AppendPendingSaleLocked(MarketSellRequest request)
+    {
+        State.PendingSales ??= [];
+        int? qty = request.DesiredQuantity is >= 1 and <= 999
+            ? request.DesiredQuantity
+            : ResolveKnownRecipeBatchQuantityLocked(request.DisplayName, request.MatchName);
+        var entry = new PendingMarketSale
+        {
+            Id = string.IsNullOrWhiteSpace(request.PendingSaleId)
+                ? Guid.NewGuid().ToString("N")
+                : request.PendingSaleId.Trim(),
+            Facility = request.Facility,
+            DisplayName = request.DisplayName,
+            MatchName = request.MatchName,
+            ExpectedPresetName = request.ExpectedPresetName,
+            ExpectedPresetMatchName = request.ExpectedPresetMatchName,
+            DesiredQuantity = qty,
+            EnqueuedAt = _clock.Now,
+        };
+        State.PendingSales.Add(entry);
+        return entry;
+    }
+
+    /// <summary>线程安全地复制持久化待上架队列快照；若手工编辑的旧条目缺少 Id，自动补齐并落盘。</summary>
+    internal IReadOnlyList<PendingMarketSale> SnapshotPendingSales()
+    {
+        lock (_gate)
+        {
+            var list = State.PendingSales;
+            if (list is null || list.Count == 0)
+                return [];
+
+            bool patched = false;
+            foreach (var item in list)
+            {
+                if (string.IsNullOrWhiteSpace(item.Id))
+                {
+                    item.Id = Guid.NewGuid().ToString("N");
+                    patched = true;
+                }
+            }
+            if (patched) Save();
+            return list.Select(ClonePendingSale).ToList();
+        }
+    }
+
+    /// <summary>若同轮重造新学到了某配方的单次产量，同步回填到已持久化的待售条目。</summary>
+    internal bool UpdatePendingSaleQuantity(string id, int quantity)
+    {
+        if (string.IsNullOrWhiteSpace(id) || quantity is < 1 or > 999)
+            return false;
+        lock (_gate)
+        {
+            var list = State.PendingSales;
+            if (list is null) return false;
+            var found = list.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.Ordinal));
+            if (found is null || found.DesiredQuantity == quantity)
+                return false;
+            found.DesiredQuantity = quantity;
+            Save();
+            return true;
+        }
+    }
+
+    /// <summary>按唯一 Id 幂等核销已由交易行处理完毕的待售条目并落盘。</summary>
+    internal bool RemovePendingSale(string id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+            return false;
+        lock (_gate)
+        {
+            var list = State.PendingSales;
+            if (list is null || list.Count == 0)
+                return false;
+            int removed = list.RemoveAll(s => string.Equals(s.Id, id, StringComparison.Ordinal));
+            if (removed == 0) return false;
+            Save();
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// 在进入交易行前清理无效、对应设施已关闭自动上架、或超过留存上限的陈旧待售条目，
+    /// 保证用户关闭某工位自动上架或长期停机重启后不会意外卖出陈旧库存。
+    /// </summary>
+    internal IReadOnlyList<(PendingMarketSale Sale, string Reason)> PrunePendingSales(
+        CraftPlanConfig plan, TimeSpan maxAge)
+    {
+        lock (_gate)
+        {
+            var list = State.PendingSales;
+            if (list is null || list.Count == 0)
+                return [];
+
+            var pruned = new List<(PendingMarketSale Sale, string Reason)>();
+            var kept = new List<PendingMarketSale>(list.Count);
+            var now = _clock.Now;
+            foreach (var item in list)
+            {
+                if (string.IsNullOrWhiteSpace(item.DisplayName) && string.IsNullOrWhiteSpace(item.MatchName))
+                {
+                    pruned.Add((ClonePendingSale(item), "待售条目名称为空"));
+                    continue;
+                }
+                if (!plan.For(item.Facility).AutoSell)
+                {
+                    pruned.Add((ClonePendingSale(item), "该设施已关闭自动上架"));
+                    continue;
+                }
+                if (maxAge > TimeSpan.Zero && item.EnqueuedAt != default && now - item.EnqueuedAt > maxAge)
+                {
+                    pruned.Add((ClonePendingSale(item), $"已超过 {(int)maxAge.TotalHours} 小时留存上限"));
+                    continue;
+                }
+                kept.Add(item);
+            }
+            if (pruned.Count > 0)
+            {
+                State.PendingSales = kept;
+                Save();
+            }
+            return pruned;
+        }
+    }
+
+    private static PendingMarketSale ClonePendingSale(PendingMarketSale src) => new()
+    {
+        Id = src.Id,
+        Facility = src.Facility,
+        DisplayName = src.DisplayName,
+        MatchName = src.MatchName,
+        ExpectedPresetName = src.ExpectedPresetName,
+        ExpectedPresetMatchName = src.ExpectedPresetMatchName,
+        DesiredQuantity = src.DesiredQuantity,
+        EnqueuedAt = src.EnqueuedAt,
+    };
 
     internal string? GetLastAssistantCraftedItem(FacilityKey key)
     {

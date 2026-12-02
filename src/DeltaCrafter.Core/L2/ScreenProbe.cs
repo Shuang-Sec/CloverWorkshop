@@ -30,8 +30,8 @@ public sealed partial class ScreenProbe
     internal static readonly NRect NetworkReturnLoginButtonRoi = new() { X = 0.33, Y = 0.59, W = 0.18, H = 0.075 };
     internal static readonly NPoint NetworkReconnectConfirmPoint = new() { X = 0.583, Y = 0.625 };
     // “价格变动提醒”确认页与补齐弹窗共用底部金额按钮位置，必须二次确认一次。
-    // 标题在上半部，购买成功清单在下半部；高度覆盖两处，避免只读到标题而漏判确认页。
-    internal static readonly NRect PurchaseConfirmationDialogRoi = new() { X = 0.15, Y = 0.13, W = 0.55, H = 0.55 };
+    // 宽度覆盖右侧单价与「(已售罄)」标记(x≈0.72..0.78)，高度覆盖标题、条目、购买成功清单与底部红字提示。
+    internal static readonly NRect PurchaseConfirmationDialogRoi = new() { X = 0.15, Y = 0.13, W = 0.68, H = 0.55 };
     // 2026-11-09 实测：旧按钮 ROI（0.49/0.68/0.06/0.04）太窄，把首位数字截掉（「、25，23B」）。
     // 绿色金额按钮实际横跨 x 0.43~0.57、y 0.665~0.719；这里覆盖整个按钮，
     // 点击点仍必须是 OCR 行中心且与该帧窗口尺寸一致。
@@ -273,11 +273,39 @@ public sealed partial class ScreenProbe
         _networkReconnectMonitorClicks = 0;
     }
 
+    /// <summary>判定「价格变动提醒」弹窗中是否包含「(已售罄)」条目（兼容 Windows OCR 误读「已售馨」或漏字「已罄」）。</summary>
+    internal static bool IsPriceChangeSoldOutText(string text)
+    {
+        string normalized = Normalize(text);
+        return normalized.Contains("价格变动提醒", StringComparison.Ordinal)
+            && (normalized.Contains("已售罄", StringComparison.Ordinal)
+                || normalized.Contains("售罄", StringComparison.Ordinal)
+                || normalized.Contains("已售馨", StringComparison.Ordinal)
+                || normalized.Contains("已罄", StringComparison.Ordinal));
+    }
+
+    /// <summary>判定画面是否停留在「价格变动提醒」弹窗（无论是否仍含「购买成功」或「(已售罄)」）。</summary>
+    internal static bool IsPriceChangeDialogText(string text)
+    {
+        string normalized = Normalize(text);
+        return normalized.Contains("价格变动提醒", StringComparison.Ordinal)
+            && (normalized.Contains("购买成功", StringComparison.Ordinal)
+                || normalized.Contains("请确认是否购买", StringComparison.Ordinal)
+                || normalized.Contains("价格有变动", StringComparison.Ordinal)
+                || normalized.Contains("已售罄", StringComparison.Ordinal)
+                || normalized.Contains("售罄", StringComparison.Ordinal)
+                || normalized.Contains("已售馨", StringComparison.Ordinal)
+                || normalized.Contains("已罄", StringComparison.Ordinal));
+    }
+
     internal static bool IsPurchaseConfirmationText(string text)
     {
         string normalized = Normalize(text);
         return normalized.Contains("价格变动提醒", StringComparison.Ordinal)
-            && normalized.Contains("购买成功", StringComparison.Ordinal);
+            && !IsPriceChangeSoldOutText(normalized)
+            && (normalized.Contains("购买成功", StringComparison.Ordinal)
+                || normalized.Contains("请确认是否购买", StringComparison.Ordinal)
+                || normalized.Contains("价格有变动", StringComparison.Ordinal));
     }
 
     internal async Task<bool> IsPurchaseConfirmationAsync(nint hwnd, CancellationToken ct)

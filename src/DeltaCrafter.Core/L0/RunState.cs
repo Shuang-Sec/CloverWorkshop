@@ -29,6 +29,23 @@ public sealed class FacilityRuntime
 }
 
 /// <summary>
+/// 已领取并通过自动上架白名单核验、尚未完成交易行处理的持久化待售条目（断点续卖）。
+/// 每次领取检查点与设施空闲状态原子落盘，仅在交易行实际处理完毕（上架成功或明确不可售/跳过）后移除，
+/// 防止后续工位异常、断网、崩溃或应用重启导致已领取产物滞留仓库。
+/// </summary>
+public sealed class PendingMarketSale
+{
+    public string Id { get; set; } = "";
+    public FacilityKey Facility { get; set; }
+    public string DisplayName { get; set; } = "";
+    public string MatchName { get; set; } = "";
+    public string? ExpectedPresetName { get; set; }
+    public string? ExpectedPresetMatchName { get; set; }
+    public int? DesiredQuantity { get; set; }
+    public DateTimeOffset EnqueuedAt { get; set; }
+}
+
+/// <summary>
 /// 调度持久状态(state.json)。应用重启后据此恢复计划;若已过期则尽快补跑。
 /// FailureBackoffUntil:上轮失败后的重试闸门,成功一轮即清零。
 /// </summary>
@@ -44,6 +61,10 @@ public sealed class ScheduleState
     /// 每次在生产界面选中或开工配方时自动从实机画面学习落盘，供跨升级、手动开工或行情轮换后精准调节交易行出售数量。
     /// </summary>
     public Dictionary<string, int> KnownRecipeBatchQuantities { get; set; } = new(StringComparer.Ordinal);
+    /// <summary>
+    /// 已领取但尚未完成交易行上架的持久化待售队列（断点续卖）。兼容旧版 state.json（缺省为空列表）。
+    /// </summary>
+    public List<PendingMarketSale> PendingSales { get; set; } = [];
 
     public FacilityRuntime For(FacilityKey key)
     {

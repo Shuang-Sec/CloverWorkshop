@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### 2026-12-02 持久化待上架队列（断点续卖）、价格变动提醒「(已售罄)」优雅退出与单设施开工失败隔离
+
+- **根因（依据 2026-12-02 `03:33–03:35` 实机日志与同帧诊断截图）**：
+  - `03:33–03:34` 工作台（`4.6×30mm AP SX`）、制药台（`战地医疗箱`）与防具台（`重型突击背心`）均已正常领取并续造成功，待售列表暂存在内存变量 `collectedForSale` 中；
+  - `03:34:46` 轮到技术中心补齐「XCOG突击3.5倍瞄准镜」缺料时弹出「价格变动提醒」弹窗，点击确认后剩余缺料「强力胶」变为 `(已售罄)` 且弹窗不再包含「购买成功」文案；旧 `PurchaseConfirmationDialogRoi`（`W=0.55`）未覆盖右侧 `(已售罄)` 列（`x≈0.72..0.78`），且 `WaitForReplenishOutcomeAsync` 未识别价格变动弹窗内的已售罄或确认后滞留态，干等 15 秒抛出 `StepFailedException("确认购买缺料")` 中断整轮；
+  - 中断直接跳过了本轮交易行上架阶段并丢弃内存中的 `collectedForSale`，且 `04:05` 下一轮补跑时三设施已进入制造中状态，导致已领取的产物滞留仓库未再上架。
+- **深度修复**：
+  - **持久化待上架队列（断点续卖）**：`RunState` 新增向后兼容字段 `ScheduleState.PendingSales`（`PendingMarketSale`，含唯一 `Id`、设施、展示/匹配名、预设白名单约束、`DesiredQuantity` 与入队时间）；`ScheduleEngine.RecordCollectionCheckpoint` 在单次持锁与单次写盘内原子保存设施空闲态、清空旧开工标记并持久化待售项；`MarketSellFlow.SellBatchAsync` 支持逐项 `onItemResolved` 即时核销（批次中途异常或取消绝不重复卖出前序已上架物品），仅在交易行实际处理完毕（上架成功或明确绑定/未找到/预设不符/栏位满/弹窗闸门跳过）时移除，`EnsureOnMarketSellAsync` 导航失败（`RetainForRetry=true`）、异常中断、断网、崩溃或应用重启后均自动保留并在下一轮补卖；同时提供 72 小时过期与关闭设施自动上架时的前置清理保护；
+  - **修复「价格变动提醒」含 `(已售罄)` 与确认后滞留场景**：将 `ScreenProbe.PurchaseConfirmationDialogRoi` 宽度由 `0.55` 扩至 `0.68`（完整覆盖右侧单价与 `(已售罄)` 列），新增 `IsPriceChangeSoldOutText`（兼容 Windows OCR 误读 `已售馨`/`已罄`）、`IsPriceChangeDialogText` 与 `ReadPurchaseDialogStateFromFrameAsync` / `InspectOrConfirmPurchaseDialogAsync`；`CraftStartFlow.WaitForReplenishOutcomeCoreAsync` 在命中 `SoldOut` 时零点击直接按有界 ESC 退回生产页，在确认点击后仍滞留超过 `2.5s`（或无按钮滞留 `4s`）时不再重复点击确认，同样按有界 ESC 退回并按单设施缺料/售罄受阻优雅返回，不再干等 15 秒抛异常；
+  - **单设施开工失败隔离与有界返页恢复**：新增 `CraftStartFlow.IsIsolatableCraftFailure`（仅对普通步骤失败放行隔离，严格排除用户取消、仓库已满、未知画面卡死、窗口失焦/关闭、网络断线与未知确认弹窗，含 `InnerException` 链）与按严格递减层级 DAG（`price-change-dialog → replenish-popup → production → specops-home`）退回总览的 `RecoverToSpecOpsHomeAsync`（绝不对未知画面盲按 ESC）；`AutomationCoordinator.RunSpecOpsRoundAsync` 在单设施开工抛出可恢复失败并安全退回总览后继续完成其余工位观察与本轮已领取产物上架，并在收尾后仍抛出原失败异常以保留完整的错误日志、通知与退避语义。
+- **验证**：新增 31 项核心回归用例（`PriceChangeSoldOutReplenishTests` + `PendingSalesAndFailureIsolationTests`），包含脱敏实机失败夹具 `Fixtures/price-change-sold-out.png`（PP-OCRv5 与 Windows OCR 双引擎均准确判 `SoldOut`、零误点）与 `purchase-confirm.jpg` 正常确认正例回放、断点续卖跨重启与逐项核销、以及 2026-12-02 凌晨现场完整编排回放；Release x64（含 WinUI）零警告零错误，单元测试 **1071 通过、0 失败、0 跳过**；`Test-ReleasePrivacy.ps1` `Source` 与 `Package` 双模式通过。
+
 ### 2026-12-01 全链路 CJK 繁异体/日文新字体转简体规范化、上游零宽字符清洗与领取瞬时错误安全补点
 
 - **根因（依据 2026-12-01 `02:01`、`04:00` 与 `10:38` 实机日志及诊断原图）**：

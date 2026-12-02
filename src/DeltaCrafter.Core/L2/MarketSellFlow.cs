@@ -4,7 +4,7 @@ using Serilog;
 
 namespace DeltaCrafter.Core.L2;
 
-/// <summary>单件待上架请求（来自本轮刚领取的设施产物）。
+/// <summary>单件待上架请求（来自本轮刚领取的设施产物或 state.json 断点续卖队列）。
 /// 当 ExpectedPresetName 非空时，L2 流程会在搜索前与上架弹窗确认前双重强制核验其与当前制造计划预设完全一致，
 /// 防止用户手动制造的贵重物品被自动上架。</summary>
 public sealed record MarketSellRequest(
@@ -13,7 +13,8 @@ public sealed record MarketSellRequest(
     string MatchName,
     string? ExpectedPresetName = null,
     string? ExpectedPresetMatchName = null,
-    int? DesiredQuantity = null);
+    int? DesiredQuantity = null,
+    string? PendingSaleId = null);
 
 public enum MarketSellStatus
 {
@@ -37,7 +38,8 @@ public sealed record MarketSellItemOutcome(
     MarketSellRequest Request,
     MarketSellStatus Status,
     string Detail,
-    int SlotsConsumed = 0);
+    int SlotsConsumed = 0,
+    bool RetainForRetry = false);
 
 public sealed record MarketSellBatchResult(
     IReadOnlyList<MarketSellItemOutcome> Outcomes,
@@ -81,14 +83,35 @@ public sealed class MarketSellFlow
     }
 
     /// <summary>
+    /// 判定单件交易行处理结果是否应将其从持久化待售队列中移除：
+    /// 仅当交易行已实际处理完毕（上架成功，或明确判定为绑定/未找到/预设不符/栏位已满/弹窗安全闸门跳过）时移除；
+    /// 只读核验（DryRunVerified）或未能进入交易行出售页（RetainForRetry=true）时保留待下一轮补卖。
+    /// </summary>
+    internal static bool ShouldRemovePendingSale(MarketSellItemOutcome outcome) =>
+        !outcome.RetainForRetry && outcome.Status != MarketSellStatus.DryRunVerified;
+
+    /// <summary>
     /// 批量处理本轮刚领取的待上架物品。
     /// priceAdjustSteps 会被夹取到 [0, 3]；dryRun=true 时仅验证定位与弹窗核验，绝不点击降价或上架。
     /// </summary>
-    public async Task<MarketSellBatchResult> SellBatchAsync(
+    public Task<MarketSellBatchResult> SellBatchAsync(
         nint hwnd,
         IReadOnlyList<MarketSellRequest> items,
         int priceAdjustSteps,
         bool dryRun,
+        CancellationToken ct) =>
+        SellBatchAsync(hwnd, items, priceAdjustSteps, dryRun, onItemResolved: null, ct);
+
+    /// <summary>
+    /// 批量处理待上架物品，并在每件物品得出明确结论后立即回调 <paramref name="onItemResolved"/>，
+    /// 使持久化待售队列逐项即时核销（避免批次中途取消/断网/崩溃后重复上架已卖出的前序物品）。
+    /// </summary>
+    internal async Task<MarketSellBatchResult> SellBatchAsync(
+        nint hwnd,
+        IReadOnlyList<MarketSellRequest> items,
+        int priceAdjustSteps,
+        bool dryRun,
+        Action<MarketSellItemOutcome>? onItemResolved,
         CancellationToken ct)
     {
         if (items.Count == 0)
@@ -105,7 +128,9 @@ public sealed class MarketSellFlow
             {
                 _log.Warning("{Facility}「{Item}」未通过预设一致校验:{Reason}，已保护留仓、绝不上架。",
                     FacilityKeys.DisplayName(req.Facility), req.DisplayName, mismatchReason);
-                preOutcomes.Add(new MarketSellItemOutcome(req, MarketSellStatus.SkippedPresetMismatch, mismatchReason));
+                RecordOutcome(preOutcomes,
+                    new MarketSellItemOutcome(req, MarketSellStatus.SkippedPresetMismatch, mismatchReason),
+                    onItemResolved);
             }
         }
         if (allowedItems.Count == 0)
@@ -114,8 +139,13 @@ public sealed class MarketSellFlow
         int adjustSteps = Math.Clamp(priceAdjustSteps, 0, 3);
         if (!await EnsureOnMarketSellAsync(hwnd, ct))
         {
-            preOutcomes.AddRange(allowedItems.Select(req => new MarketSellItemOutcome(
-                req, MarketSellStatus.SkippedSafetyGuard, "未能确认进入交易行「出售」页面，已跳过自动上架")));
+            foreach (var req in allowedItems)
+            {
+                RecordOutcome(preOutcomes, new MarketSellItemOutcome(
+                    req, MarketSellStatus.SkippedSafetyGuard,
+                    "未能确认进入交易行「出售」页面，已跳过自动上架（已保留待下轮补卖）",
+                    RetainForRetry: true), onItemResolved);
+            }
             return new MarketSellBatchResult(preOutcomes);
         }
 
@@ -135,8 +165,12 @@ public sealed class MarketSellFlow
             {
                 string reason = $"交易行上架栏位已满({slots.Used}/{slots.Max})";
                 _log.Information("{Reason}，本轮跳过自动上架。", reason);
-                preOutcomes.AddRange(allowedItems.Select(req =>
-                    new MarketSellItemOutcome(req, MarketSellStatus.SkippedSlotsFull, reason)));
+                foreach (var req in allowedItems)
+                {
+                    RecordOutcome(preOutcomes,
+                        new MarketSellItemOutcome(req, MarketSellStatus.SkippedSlotsFull, reason),
+                        onItemResolved);
+                }
                 return new MarketSellBatchResult(preOutcomes, initialSlots);
             }
         }
@@ -147,9 +181,18 @@ public sealed class MarketSellFlow
         // 单遍多目标跨箱扫描：主仓库 + 扩容箱每个页面只做一次窄行 OCR，同时匹配全部待上架物品，
         // 避免为多件物品把 7 个容器重复扫 3–4 遍，大幅提速并第一时间命中当前页已有物品。
         await ScanAndProcessBatchSinglePassAsync(
-            hwnd, initialFrame, allowedItems, adjustSteps, dryRun, remainingSlots, outcomes, ct);
+            hwnd, initialFrame, allowedItems, adjustSteps, dryRun, remainingSlots, outcomes, onItemResolved, ct);
 
         return new MarketSellBatchResult(outcomes, initialSlots);
+    }
+
+    private static void RecordOutcome(
+        List<MarketSellItemOutcome> outcomes,
+        MarketSellItemOutcome outcome,
+        Action<MarketSellItemOutcome>? onItemResolved)
+    {
+        outcomes.Add(outcome);
+        onItemResolved?.Invoke(outcome);
     }
 
     /// <summary>
@@ -263,6 +306,7 @@ public sealed class MarketSellFlow
         bool dryRun,
         int remainingSlots,
         List<MarketSellItemOutcome> outcomes,
+        Action<MarketSellItemOutcome>? onItemResolved,
         CancellationToken ct)
     {
         var tabs = ItemBindingBadgeDetector.DetectEquippedBoxTabs(initialFrame);
@@ -487,7 +531,7 @@ public sealed class MarketSellFlow
 
                     if (resolved is not null)
                     {
-                        outcomes.Add(resolved);
+                        RecordOutcome(outcomes, resolved, onItemResolved);
                         pending.RemoveAt(i);
                         if (resolved.Status == MarketSellStatus.Listed && remainingSlots < int.MaxValue)
                             remainingSlots = Math.Max(0, remainingSlots - Math.Max(1, resolved.SlotsConsumed));
@@ -528,18 +572,24 @@ public sealed class MarketSellFlow
             string facilityName = FacilityKeys.DisplayName(req.Facility);
             if (!dryRun && (slotsExhausted || remainingSlots <= 0))
             {
-                outcomes.Add(new MarketSellItemOutcome(req, MarketSellStatus.SkippedSlotsFull, "交易行剩余上架栏位已满"));
+                RecordOutcome(outcomes,
+                    new MarketSellItemOutcome(req, MarketSellStatus.SkippedSlotsFull, "交易行剩余上架栏位已满"),
+                    onItemResolved);
             }
             else if (sawBound.Contains(req))
             {
                 _log.Information("{Facility}「{Item}」仅检测到绑定不可售物品，已跳过上架。", facilityName, req.DisplayName);
-                outcomes.Add(new MarketSellItemOutcome(req, MarketSellStatus.SkippedBound, "仅检测到绑定不可售物品，已跳过"));
+                RecordOutcome(outcomes,
+                    new MarketSellItemOutcome(req, MarketSellStatus.SkippedBound, "仅检测到绑定不可售物品，已跳过"),
+                    onItemResolved);
             }
             else
             {
                 _log.Information("{Facility}「{Item}」在主仓库及 {Count} 个扩容箱中未找到可上架的非绑定物品，已跳过。",
                     facilityName, req.DisplayName, Math.Max(0, orderedTabs.Count - 1));
-                outcomes.Add(new MarketSellItemOutcome(req, MarketSellStatus.SkippedNotFound, "未找到可上架的非绑定物品，已跳过"));
+                RecordOutcome(outcomes,
+                    new MarketSellItemOutcome(req, MarketSellStatus.SkippedNotFound, "未找到可上架的非绑定物品，已跳过"),
+                    onItemResolved);
             }
         }
     }

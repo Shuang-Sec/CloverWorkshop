@@ -423,15 +423,24 @@ public sealed partial class AutomationCoordinator : IDisposable
         return final with { Unresolved = enabledUnresolved };
     }
 
-    private async Task<bool> ProcessActionableFacilityAsync(
+    /// <summary>持久化待上架条目的最大留存时长；超过后在进入交易行前清理，避免长期停机重启误卖陈旧库存。</summary>
+    internal static readonly TimeSpan PendingSaleMaxAge = TimeSpan.FromHours(72);
+
+    /// <summary>单设施开工失败隔离判定，委托至 L2 CraftStartFlow 统一规则。</summary>
+    internal static bool IsIsolatableCraftStartFailure(Exception ex) =>
+        CraftStartFlow.IsIsolatableCraftFailure(ex);
+
+    private async Task<(bool Acted, bool ScreenHealthy)> ProcessActionableFacilityAsync(
         FacilityPlan fp,
         FacilityObservation obs,
         AppSettings currentSettings,
         RunReport report,
         HashSet<FacilityKey> blocked,
-        List<MarketSellRequest> collectedForSale,
+        HashSet<FacilityKey> failedFacilities,
+        List<(FacilityKey Key, StepFailedException Error)> isolatedCraftFailures,
         Func<FacilityKey, CancellationToken, Task> collectAsync,
         Func<FacilityPlan, bool, Action<TimeSpan?, int?>, Action<int>, CancellationToken, Task<CraftStartResult>> startCraftAsync,
+        Func<CancellationToken, Task<bool>> recoverToSpecOpsHomeAsync,
         CancellationToken ct)
     {
         string name = FacilityKeys.DisplayName(fp.Key);
@@ -442,34 +451,101 @@ public sealed partial class AutomationCoordinator : IDisposable
                 Publish(new CoordinatorStatus(EngineMode.Running, $"处理{name}…", null));
                 string? assistantCraftedItem = _engine.GetLastAssistantCraftedItem(fp.Key);
                 int? assistantCraftedQty = _engine.GetLastAssistantCraftedQuantity(fp.Key);
+                string collectedDisplay = DisplayItem(fp.Key, obs.ItemName);
+                MarketSellRequest? pendingSale = null;
+                string protectReason = "";
+                if (currentSettings.AutoSellCraftedItems && fp.AutoSell)
+                {
+                    pendingSale = TryCreateAutoSellRequest(fp, collectedDisplay, obs.ItemName,
+                        assistantCraftedItem, assistantCraftedQty, out protectReason);
+                }
+
+                bool screenHealthyAfterCollect = true;
                 await CompleteCollectionAsync(fp.Key,
-                    () => collectAsync(fp.Key, ct), async () =>
+                    () => collectAsync(fp.Key, ct),
+                    pendingSale,
+                    async () =>
                     {
-                        _engine.ClearLastAssistantCraftedItem(fp.Key);
-                        string collectedDisplay = DisplayItem(fp.Key, obs.ItemName);
                         report.Add($"{name}已领取「{collectedDisplay}」");
-                        if (currentSettings.AutoSellCraftedItems && fp.AutoSell)
+                        if (pendingSale is null && protectReason.Length > 0)
                         {
-                            var sellReq = TryCreateAutoSellRequest(fp, collectedDisplay, obs.ItemName,
-                                assistantCraftedItem, assistantCraftedQty, out string protectReason);
-                            if (sellReq is not null)
-                                collectedForSale.Add(sellReq);
-                            else if (protectReason.Length > 0)
-                            {
-                                _log.Warning("{Facility}自动上架已拦截保护:{Reason}", name, protectReason);
-                                report.Add($"{name}{protectReason}");
-                            }
+                            _log.Warning("{Facility}自动上架已拦截保护:{Reason}", name, protectReason);
+                            report.Add($"{name}{protectReason}");
                         }
-                        await StartCraftForAsync(fp, autoReplenishMaterials, report, blocked, startCraftAsync, ct);
+                        screenHealthyAfterCollect = await TryStartCraftIsolatedAsync(
+                            fp, autoReplenishMaterials, report, blocked, failedFacilities,
+                            isolatedCraftFailures, startCraftAsync, recoverToSpecOpsHomeAsync, ct);
                     }, ct);
-                return true;
+                return (true, screenHealthyAfterCollect);
             case FacilityPhase.Idle:
                 Publish(new CoordinatorStatus(EngineMode.Running, $"处理{name}…", null));
-                await StartCraftForAsync(fp, autoReplenishMaterials, report, blocked, startCraftAsync, ct);
-                return true;
+                bool screenHealthy = await TryStartCraftIsolatedAsync(
+                    fp, autoReplenishMaterials, report, blocked, failedFacilities,
+                    isolatedCraftFailures, startCraftAsync, recoverToSpecOpsHomeAsync, ct);
+                return (true, screenHealthy);
             default:
-                return false;
+                return (false, true);
         }
+    }
+
+    private async Task<bool> TryStartCraftIsolatedAsync(
+        FacilityPlan fp,
+        bool autoReplenishMaterials,
+        RunReport report,
+        HashSet<FacilityKey> blocked,
+        HashSet<FacilityKey> failedFacilities,
+        List<(FacilityKey Key, StepFailedException Error)> isolatedCraftFailures,
+        Func<FacilityPlan, bool, Action<TimeSpan?, int?>, Action<int>, CancellationToken, Task<CraftStartResult>> startCraftAsync,
+        Func<CancellationToken, Task<bool>> recoverToSpecOpsHomeAsync,
+        CancellationToken ct)
+    {
+        try
+        {
+            await StartCraftForAsync(fp, autoReplenishMaterials, report, blocked, startCraftAsync, ct);
+            return true;
+        }
+        catch (StepFailedException ex) when (IsIsolatableCraftStartFailure(ex))
+        {
+            string name = FacilityKeys.DisplayName(fp.Key);
+            failedFacilities.Add(fp.Key);
+            isolatedCraftFailures.Add((fp.Key, ex));
+            report.Add($"{name}开工失败({ex.StepName})");
+            _log.Warning(ex, "{Facility}开工发生可隔离步骤失败，尝试退回特勤处总览以便继续其余流程及上架已领取产物。", name);
+            bool recovered = await recoverToSpecOpsHomeAsync(ct);
+            if (!recovered)
+                _log.Warning("{Facility}开工失败后未能安全退回特勤处总览，停止本轮后续操作（已领取产物已持久化，下轮将自动补卖）。", name);
+            return recovered;
+        }
+    }
+
+    private static StepFailedException BuildRoundCraftFailureException(
+        IReadOnlyList<(FacilityKey Key, StepFailedException Error)> failures)
+    {
+        if (failures.Count == 1)
+            return failures[0].Error;
+        var first = failures[0].Error;
+        string details = string.Join("；", failures.Select(f => $"{FacilityKeys.DisplayName(f.Key)}:{f.Error.Message}"));
+        return new StepFailedException(first.StepName, $"多个设施开工失败：{details}",
+            first.ScreenshotPath, first.OcrDump, first);
+    }
+
+    private static List<MarketSellRequest> BuildPendingSaleRequests(IReadOnlyList<PendingMarketSale> sales) =>
+        sales.Select(s => new MarketSellRequest(
+            s.Facility,
+            s.DisplayName,
+            s.MatchName,
+            ExpectedPresetName: s.ExpectedPresetName,
+            ExpectedPresetMatchName: s.ExpectedPresetMatchName,
+            DesiredQuantity: s.DesiredQuantity,
+            PendingSaleId: s.Id)).ToList();
+
+    private void ReconcilePendingSaleOutcome(MarketSellItemOutcome outcome)
+    {
+        if (outcome.Request.PendingSaleId is not { Length: > 0 } id)
+            return;
+        if (!MarketSellFlow.ShouldRemovePendingSale(outcome))
+            return;
+        _engine.RemovePendingSale(id);
     }
 
     private void AppendPassiveObservationReport(RunReport report, FacilityKey key, FacilityObservation obs)
@@ -506,14 +582,19 @@ public sealed partial class AutomationCoordinator : IDisposable
                 autoReplenish, token, checkpoint, onBatchQuantityObserved: onBatchQty),
             _marketSell is null
                 ? null
-                : (items, steps, token) => _marketSell.SellBatchAsync(launch.Hwnd, items, steps, dryRun: false, token),
+                : (items, steps, token) => _marketSell.SellBatchAsync(
+                    launch.Hwnd, items, steps, dryRun: false,
+                    onItemResolved: ReconcilePendingSaleOutcome,
+                    ct: token),
             (willEnterFailureBackoff, token) => ApplyAfterRunAsync(launch.Hwnd, token, willEnterFailureBackoff),
-            ct);
+            ct,
+            token => _craft.RecoverToSpecOpsHomeAsync(launch.Hwnd, token));
     }
 
     /// <summary>
-    /// 特勤处单轮执行编排边界（初读 → 主循环领取/续造 → 末尾观察 → 最多 1 次有界补位与复核 →
-    /// 摘要汇总 → 交易行统一上架 → 失败退避与收尾处置），通过依赖注入委托供单元测试端到端回归真实控制流。
+    /// 特勤处单轮执行编排边界（初读 → 主循环领取/续造(含单设施开工失败隔离与待售持久化) →
+    /// 末尾观察 → 最多 1 次有界补位与复核 → 摘要汇总 → 交易行统一断点续卖 → 失败退避与收尾处置），
+    /// 通过依赖注入委托供单元测试端到端回归真实控制流。
     /// </summary>
     internal async Task RunSpecOpsRoundAsync(
         RunReport report,
@@ -522,13 +603,16 @@ public sealed partial class AutomationCoordinator : IDisposable
         Func<FacilityPlan, bool, Action<TimeSpan?, int?>, Action<int>, CancellationToken, Task<CraftStartResult>> startCraftAsync,
         Func<IReadOnlyList<MarketSellRequest>, int, CancellationToken, Task<MarketSellBatchResult>>? sellBatchAsync,
         Func<bool, CancellationToken, Task> applyAfterRunAsync,
-        CancellationToken ct)
+        CancellationToken ct,
+        Func<CancellationToken, Task<bool>>? recoverToSpecOpsHomeAsync = null)
     {
         var plan = _plan().CreateExecutionSnapshot();
         var currentSettings = _settings();
         var blocked = new HashSet<FacilityKey>();
+        var failedFacilities = new HashSet<FacilityKey>();
+        var isolatedCraftFailures = new List<(FacilityKey Key, StepFailedException Error)>();
         var acted = new HashSet<FacilityKey>();
-        var collectedForSale = new List<MarketSellRequest>();
+        var recoverAsync = recoverToSpecOpsHomeAsync ?? (_ => Task.FromResult(true));
 
         Publish(new CoordinatorStatus(EngineMode.Running, "观察设施状态…", null));
         var batch = await observeAsync(ct);
@@ -543,50 +627,70 @@ public sealed partial class AutomationCoordinator : IDisposable
         if (!batch.IsComplete)
             _log.Warning("观察不完整:{Message}", batch.Message);
 
+        bool screenHealthy = true;
         foreach (var fp in plan.Facilities.Where(f => f.Enabled))
         {
             ct.ThrowIfCancellationRequested();
             if (!batch.Agreed.TryGetValue(fp.Key, out var obs))
                 continue; // 未判定：本轮不领取、不开工，绝不按猜测点击
-            if (await ProcessActionableFacilityAsync(fp, obs, currentSettings, report, blocked, collectedForSale,
-                    collectAsync, startCraftAsync, ct))
-            {
+            var (didAct, stillHealthy) = await ProcessActionableFacilityAsync(
+                fp, obs, currentSettings, report, blocked, failedFacilities, isolatedCraftFailures,
+                collectAsync, startCraftAsync, recoverAsync, ct);
+            if (didAct)
                 acted.Add(fp.Key);
-            }
-        }
-
-        // 末尾统一观察:以画面为准写调度状态;受阻设施跳过,保留 NeedsManual 不被覆盖。
-        // 末尾观察不完整的工位同样保留本轮开头的已确认读数之后的运行态，绝不写猜测值。
-        var final = await observeAsync(ct);
-        long fallbackFinalMs = Environment.TickCount64;
-        var elapsedSinceInitial = ComputeElapsedBetweenObservations(batch, fallbackInitialMs, final, fallbackFinalMs);
-        foreach (var fp in plan.Facilities.Where(f =>
-                     f.Enabled && !blocked.Contains(f.Key) && final.Agreed.ContainsKey(f.Key)))
-        {
-            RecordFinalObservation(fp, final.Agreed[fp.Key]);
-        }
-
-        // 仍在特勤处总览页时，对「开头瞬态未定但末尾已确认可领取/空闲」或「本轮处理期间自然完工」的工位
-        // 执行最多 1 次有界补位处理，随后复核状态，避免遗留待领取工位或误触发 30 分钟失败退避。
-        var catchUp = SelectCatchUpFacilities(plan, batch, final, blocked, elapsedSinceInitial);
-        if (catchUp.Count > 0)
-        {
-            _log.Information("特勤处末尾复核发现 {Count} 个待处理工位({Facilities})，直接补位执行。",
-                catchUp.Count, string.Join("、", catchUp.Select(c => FacilityKeys.DisplayName(c.Plan.Key))));
-            foreach (var (fp, obs) in catchUp)
+            if (!stillHealthy)
             {
-                ct.ThrowIfCancellationRequested();
-                if (await ProcessActionableFacilityAsync(fp, obs, currentSettings, report, blocked, collectedForSale,
-                        collectAsync, startCraftAsync, ct))
-                {
-                    acted.Add(fp.Key);
-                }
+                screenHealthy = false;
+                break;
             }
+        }
+
+        ObservationBatch? final = null;
+        if (screenHealthy)
+        {
+            // 末尾统一观察:以画面为准写调度状态;受阻设施跳过,保留 NeedsManual 不被覆盖。
+            // 末尾观察不完整的工位同样保留本轮开头的已确认读数之后的运行态，绝不写猜测值。
             final = await observeAsync(ct);
+            long fallbackFinalMs = Environment.TickCount64;
+            var elapsedSinceInitial = ComputeElapsedBetweenObservations(batch, fallbackInitialMs, final, fallbackFinalMs);
             foreach (var fp in plan.Facilities.Where(f =>
                          f.Enabled && !blocked.Contains(f.Key) && final.Agreed.ContainsKey(f.Key)))
             {
                 RecordFinalObservation(fp, final.Agreed[fp.Key]);
+            }
+
+            // 仍在特勤处总览页时，对「开头瞬态未定但末尾已确认可领取/空闲」或「本轮处理期间自然完工」的工位
+            // 执行最多 1 次有界补位处理，随后复核状态，避免遗留待领取工位或误触发 30 分钟失败退避。
+            var skipCatchUp = new HashSet<FacilityKey>(blocked);
+            skipCatchUp.UnionWith(failedFacilities);
+            var catchUp = SelectCatchUpFacilities(plan, batch, final, skipCatchUp, elapsedSinceInitial);
+            if (catchUp.Count > 0)
+            {
+                _log.Information("特勤处末尾复核发现 {Count} 个待处理工位({Facilities})，直接补位执行。",
+                    catchUp.Count, string.Join("、", catchUp.Select(c => FacilityKeys.DisplayName(c.Plan.Key))));
+                foreach (var (fp, obs) in catchUp)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var (didAct, stillHealthy) = await ProcessActionableFacilityAsync(
+                        fp, obs, currentSettings, report, blocked, failedFacilities, isolatedCraftFailures,
+                        collectAsync, startCraftAsync, recoverAsync, ct);
+                    if (didAct)
+                        acted.Add(fp.Key);
+                    if (!stillHealthy)
+                    {
+                        screenHealthy = false;
+                        break;
+                    }
+                }
+                if (screenHealthy)
+                {
+                    final = await observeAsync(ct);
+                    foreach (var fp in plan.Facilities.Where(f =>
+                                 f.Enabled && !blocked.Contains(f.Key) && final.Agreed.ContainsKey(f.Key)))
+                    {
+                        RecordFinalObservation(fp, final.Agreed[fp.Key]);
+                    }
+                }
             }
         }
 
@@ -595,7 +699,7 @@ public sealed partial class AutomationCoordinator : IDisposable
         foreach (var fp in plan.Facilities.Where(f => f.Enabled && !acted.Contains(f.Key)))
         {
             string name = FacilityKeys.DisplayName(fp.Key);
-            if (final.Agreed.TryGetValue(fp.Key, out var finalObs))
+            if (final is not null && final.Agreed.TryGetValue(fp.Key, out var finalObs))
             {
                 AppendPassiveObservationReport(report, fp.Key, finalObs);
             }
@@ -609,24 +713,43 @@ public sealed partial class AutomationCoordinator : IDisposable
             }
         }
 
-        // 全部工位领取、续造并落盘完成后，再统一前往交易行「出售」页批量上架本轮刚领取的非绑定产物；
-        // 上架前先用同轮续造刚实机学到的产量 + 持久化缓存 + 实机标定默认表回填尚未携带 DesiredQuantity 的请求
-        // （彻底解决跨升级首轮、手工开工或行情轮换导致单次产量为空、只卖出 1 件/1 组的问题）。
-        // 上架受阻/跳过不会影响已落盘的制造倒计时与调度。
-        if (sellBatchAsync is not null && collectedForSale.Count > 0)
+        // 全部工位领取、续造并落盘完成后，从持久化待售队列（state.json）统一拉取本轮刚领取及历史未完成上架的产物；
+        // 即便某个设施本轮开工发生可隔离异常（且已安全退回总览），也不影响立刻把已领取产物送去交易行上架。
+        // 若画面未能安全恢复则保留失败现场供人工核对，持久化队列会在下一轮自动补卖。
+        if (screenHealthy && sellBatchAsync is not null && currentSettings.AutoSellCraftedItems)
         {
-            BackfillSaleRequestQuantities(collectedForSale, (display, match) =>
+            var pruned = _engine.PrunePendingSales(plan, PendingSaleMaxAge);
+            foreach (var (sale, reason) in pruned)
             {
-                int? resolved = _engine.ResolveKnownRecipeBatchQuantity(display, match);
-                if (resolved is > 0)
-                    _log.Information("已为待上架「{Item}」补齐单次制造目标数量:*{Qty}。", display, resolved.Value);
-                return resolved;
-            });
-            await RunAutoSellStageAsync(sellBatchAsync, collectedForSale, report, ct);
+                _log.Information("已从持久化待售队列清理 {Facility}「{Item}」:{Reason}。",
+                    FacilityKeys.DisplayName(sale.Facility), sale.DisplayName, reason);
+            }
+
+            var pendingRequests = BuildPendingSaleRequests(_engine.SnapshotPendingSales());
+            if (pendingRequests.Count > 0)
+            {
+                BackfillSaleRequestQuantities(pendingRequests, (display, match) =>
+                {
+                    int? resolved = _engine.ResolveKnownRecipeBatchQuantity(display, match);
+                    if (resolved is > 0)
+                        _log.Information("已为待上架「{Item}」补齐单次制造目标数量:*{Qty}。", display, resolved.Value);
+                    return resolved;
+                });
+                foreach (var req in pendingRequests)
+                {
+                    if (req.PendingSaleId is { Length: > 0 } id && req.DesiredQuantity is >= 1 and <= 999)
+                        _engine.UpdatePendingSaleQuantity(id, req.DesiredQuantity.Value);
+                }
+                await RunAutoSellStageAsync(sellBatchAsync, pendingRequests, report, ct);
+            }
         }
 
-        var incomplete = SelectIncompleteObservation(plan, final);
-        await applyAfterRunAsync(incomplete is not null, ct);
+        var incomplete = screenHealthy && final is not null ? SelectIncompleteObservation(plan, final) : null;
+        bool hasRoundFailure = isolatedCraftFailures.Count > 0 || incomplete is not null;
+        if (screenHealthy)
+            await applyAfterRunAsync(hasRoundFailure, ct);
+        if (isolatedCraftFailures.Count > 0)
+            throw BuildRoundCraftFailureException(isolatedCraftFailures);
         // 若末尾复核仍存在未判定的启用工位，保留退避与通知语义，避免"有空闲工位但状态读不准"时陷入密集重试。
         if (incomplete is not null)
             throw new StepFailedException("观察设施状态", incomplete.Message,
@@ -644,14 +767,28 @@ public sealed partial class AutomationCoordinator : IDisposable
     }
 
     /// <summary>领取与后续开工之间的实际事务边界，供落盘失败和取消回归验证。</summary>
+    internal Task CompleteCollectionAsync(FacilityKey key, Func<Task> collect,
+        Func<Task> continueCraft, CancellationToken ct) =>
+        CompleteCollectionAsync(key, collect, pendingSale: null, continueCraft, ct);
+
     internal async Task CompleteCollectionAsync(FacilityKey key, Func<Task> collect,
-        Func<Task> continueCraft, CancellationToken ct)
+        MarketSellRequest? pendingSale, Func<Task> continueCraft, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         await collect();
-        // 领取成功不可回滚：先记录空闲，再做可能因仓库、材料或取消而失败的后续动作。
-        _engine.RecordObservation(key, FacilityPhase.Idle, "", null, null);
-        _log.Information("{Facility}领取检查点已保存:当前空闲，等待下一次开工。", FacilityKeys.DisplayName(key));
+        // 领取成功不可回滚：原子保存空闲状态、清空旧开工记录并持久化通过白名单核验的待上架项，
+        // 再做可能因仓库、材料、异常或取消而失败的后续开工动作。
+        var savedSale = _engine.RecordCollectionCheckpoint(key, pendingSale);
+        if (savedSale is not null)
+        {
+            _log.Information("{Facility}领取检查点已保存:当前空闲，待上架「{Item}」{QtyHint}已写入持久化队列。",
+                FacilityKeys.DisplayName(key), savedSale.DisplayName,
+                savedSale.DesiredQuantity is > 0 ? $"(*{savedSale.DesiredQuantity})" : "");
+        }
+        else
+        {
+            _log.Information("{Facility}领取检查点已保存:当前空闲，等待下一次开工。", FacilityKeys.DisplayName(key));
+        }
         ct.ThrowIfCancellationRequested();
         await continueCraft();
     }
@@ -776,6 +913,8 @@ public sealed partial class AutomationCoordinator : IDisposable
         try
         {
             var result = await sellBatch(items, adjustSteps, ct);
+            foreach (var outcome in result.Outcomes)
+                ReconcilePendingSaleOutcome(outcome);
             AppendMarketSellOutcomes(result, report);
         }
         catch (OperationCanceledException)

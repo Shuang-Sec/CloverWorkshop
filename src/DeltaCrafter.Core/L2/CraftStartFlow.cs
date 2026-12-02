@@ -4,8 +4,11 @@ using Serilog;
 
 namespace DeltaCrafter.Core.L2;
 
-/// <summary>开工结果。Blocked(材料不足/需兑换)是显式业务结果,与步骤失败(异常)分开。</summary>
+/// <summary>开工结果。Blocked(材料不足/需兑换/售罄)是显式业务结果,与步骤失败(异常)分开。</summary>
 public sealed record CraftStartResult(bool Started, TimeSpan? Remaining, string? BlockReason);
+
+/// <summary>一键补齐等待结果：ActionLabel 为生产页右下角按钮文字；BlockReason 非空表示需显式退回并标单设施受阻。</summary>
+internal sealed record ReplenishOutcome(string ActionLabel, string? BlockReason = null);
 
 /// <summary>
 /// 「选择配方并开始生产」流程。生产界面右下角为同位置三态按钮,其文字即状态:
@@ -98,12 +101,17 @@ public sealed class CraftStartFlow
                     _log.Information("{Facility}「{Item}」缺料,自动购买(金额随交易行波动,见游戏账单)。", facility, displayName);
                     _probe.ClickPoint(hwnd, AnchorKeys.ReplenishPopup, AnchorKeys.PointBuy);
                 }, ct);
-            label = await WaitForReplenishOutcomeAsync(hwnd, facility, displayName, prodSpec, ct);
-            if (!LabelHits(label, kw.ButtonProduce))
+            var replenish = await WaitForReplenishOutcomeAsync(hwnd, facility, displayName, prodSpec, ct);
+            label = replenish.ActionLabel;
+            if (replenish.BlockReason is { Length: > 0 } || !LabelHits(label, kw.ButtonProduce))
             {
-                // 兑换类材料交易行买不到:显式受阻,绝不循环烧钱重试。
-                await EscBackToHomeAsync(hwnd, ct);
-                return new CraftStartResult(false, null, "一键补齐后材料仍不足(可能含需兑换材料)");
+                // 售罄、价格变动确认未完成或兑换类材料交易行买不到:显式受阻,绝不循环烧钱重试。
+                if (!await _probe.IsOnAsync(hwnd, AnchorKeys.SpecOpsHome))
+                    await EscBackToHomeAsync(hwnd, ct);
+                return new CraftStartResult(false, null,
+                    string.IsNullOrWhiteSpace(replenish.BlockReason)
+                        ? "一键补齐后材料仍不足(可能含需兑换材料)"
+                        : replenish.BlockReason);
             }
         }
 
@@ -331,74 +339,195 @@ public sealed class CraftStartFlow
         return "";
     }
 
+    internal const int ReplenishOutcomeTimeoutMs = 15_000;
+    /// <summary>点击「价格变动提醒」确认按钮后等待弹窗关闭的宽限时长；超时仍滞留则按 ESC 优雅退回。</summary>
+    internal const int PriceChangePostConfirmGraceMs = 2_500;
+    /// <summary>「价格变动提醒」弹窗出现却无唯一可点按钮的等待宽限；超时后按 ESC 优雅退回。</summary>
+    internal const int PriceChangeWithoutButtonGraceMs = 4_000;
+
     /// <summary>
-    /// 补齐后的两个明确结果:按钮变为「生产」即成功；仍为「一键补齐」即材料未补齐。
-    /// 顶部 Toast 存在时间很短，因此每轮先读仓库容量状态，再读常驻按钮状态。
+    /// 补齐后的明确结果:按钮变为「生产」即成功；仍为「一键补齐」/含需兑换材料/价格变动弹窗(已售罄)或确认后未关闭
+    /// 均退回生产页并按单设施受阻返回，不再干等 15 秒卡死抛异常。
     /// </summary>
-    private async Task<string> WaitForReplenishOutcomeAsync(nint hwnd, string facility,
-        string displayName, ScreenSpec prodSpec, CancellationToken ct)
-    {
-        long started = Environment.TickCount64;
-        long deadline = started + 15_000;
-        bool purchaseConfirmationClicked = false;
-        while (Environment.TickCount64 < deadline)
-        {
-            ct.ThrowIfCancellationRequested();
-            if (await _probe.TryConfirmBusinessDialogAsync(hwnd, ConfirmationKind.Purchase, ct, !purchaseConfirmationClicked))
+    private Task<ReplenishOutcome> WaitForReplenishOutcomeAsync(nint hwnd, string facility,
+        string displayName, ScreenSpec prodSpec, CancellationToken ct) =>
+        WaitForReplenishOutcomeCoreAsync(
+            facility,
+            displayName,
+            _probe.Anchors.Keywords,
+            (allowClick, token) => _probe.InspectOrConfirmPurchaseDialogAsync(hwnd, token, allowClick),
+            token => DismissPriceChangeDialogToProductionAsync(hwnd, token),
+            _ => _probe.IsOnAsync(hwnd, AnchorKeys.WarehouseFull),
+            token => _probe.IsSoldOutToastVisibleAsync(hwnd, token),
+            async token =>
             {
-                ct.ThrowIfCancellationRequested();
-                purchaseConfirmationClicked = true;
-                _log.Information("检测到价格变动购买确认页，已点击一次确认金额按钮。");
-                await Task.Delay(900, ct);
-                continue;
-            }
-            if (await _probe.IsOnAsync(hwnd, AnchorKeys.WarehouseFull))
-                throw new WarehouseFullException($"{facility}补齐「{displayName}」材料");
-            if (await _probe.IsSoldOutToastVisibleAsync(hwnd, ct))
-            {
-                _log.Warning("{Facility}「{Item}」补齐购买时交易行商品已售罄，尝试退出补齐弹窗。", facility, displayName);
                 if (await _probe.IsOnAsync(hwnd, AnchorKeys.ReplenishPopup))
                 {
                     await _runner.RunAsync(hwnd, new Step(
                         "关闭售罄补齐清单",
                         () => _input.PressEscape(),
                         () => _probe.IsOnAsync(hwnd, AnchorKeys.Production),
-                        TimeSpan.FromSeconds(6), RetryOnce: false), ct);
+                        TimeSpan.FromSeconds(6), RetryOnce: false), token);
                 }
+            },
+            _ => _probe.IsOnAsync(hwnd, AnchorKeys.Production),
+            _ => ReadLabelOnceAsync(hwnd, prodSpec),
+            token => _probe.IsExchangeRequiredReplenishVisibleAsync(hwnd, token),
+            token => _runner.RunAsync(hwnd, new Step(
+                "关闭需兑换补齐清单",
+                () => _input.PressEscape(),
+                () => _probe.IsOnAsync(hwnd, AnchorKeys.Production),
+                TimeSpan.FromSeconds(8), RetryOnce: false), token),
+            async token =>
+            {
+                var (png, dumpText) = await _probe.DumpAsync(hwnd, "fail-确认购买缺料");
+                return new StepFailedException("确认购买缺料",
+                    $"15s 内未识别到购买结果。诊断截图:{png}", png, dumpText);
+            },
+            () => Environment.TickCount64,
+            (ms, token) => Task.Delay(ms, token),
+            _log,
+            ct);
+
+    /// <summary>
+    /// 补齐结果等待纯状态机（可离线确定性单测）：覆盖价格变动提醒正常单次确认、弹窗含「(已售罄)」、
+    /// 确认点击后弹窗仍滞留、弹窗无按钮滞留、仓库满、售罄 Toast、需兑换与 15s 超时全路径。
+    /// </summary>
+    internal static async Task<ReplenishOutcome> WaitForReplenishOutcomeCoreAsync(
+        string facility,
+        string displayName,
+        StateKeywords keywords,
+        Func<bool, CancellationToken, Task<PurchaseDialogStatus>> inspectOrConfirmPurchaseDialogAsync,
+        Func<CancellationToken, Task> dismissPriceChangeDialogAsync,
+        Func<CancellationToken, Task<bool>> isWarehouseFullAsync,
+        Func<CancellationToken, Task<bool>> isSoldOutToastVisibleAsync,
+        Func<CancellationToken, Task> dismissSoldOutReplenishPopupAsync,
+        Func<CancellationToken, Task<bool>> isProductionAsync,
+        Func<CancellationToken, Task<string>> readActionLabelOnceAsync,
+        Func<CancellationToken, Task<bool>> isExchangeRequiredReplenishVisibleAsync,
+        Func<CancellationToken, Task> dismissExchangeReplenishPopupAsync,
+        Func<CancellationToken, Task<StepFailedException>> createTimeoutFailureAsync,
+        Func<long> tickMs,
+        Func<int, CancellationToken, Task> delayAsync,
+        ILogger log,
+        CancellationToken ct)
+    {
+        long started = tickMs();
+        long deadline = started + ReplenishOutcomeTimeoutMs;
+        bool purchaseConfirmationClicked = false;
+        long? confirmedClickedAt = null;
+        long? dialogWithoutButtonSince = null;
+
+        while (tickMs() < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            var dialogStatus = await inspectOrConfirmPurchaseDialogAsync(!purchaseConfirmationClicked, ct);
+            ct.ThrowIfCancellationRequested();
+
+            switch (dialogStatus)
+            {
+                case PurchaseDialogStatus.SoldOut:
+                    log.Warning("{Facility}「{Item}」价格变动提醒弹窗显示缺料已售罄，按 ESC 退回生产界面并标记受阻。",
+                        facility, displayName);
+                    await dismissPriceChangeDialogAsync(ct);
+                    return new ReplenishOutcome("", "一键补齐时交易行部分材料已售罄");
+
+                case PurchaseDialogStatus.ConfirmedClicked:
+                    purchaseConfirmationClicked = true;
+                    confirmedClickedAt = tickMs();
+                    dialogWithoutButtonSince = null;
+                    log.Information("检测到价格变动购买确认页，已点击一次确认金额按钮。");
+                    await delayAsync(900, ct);
+                    continue;
+
+                case PurchaseDialogStatus.StillOpenAfterConfirm:
+                    if (confirmedClickedAt is { } clickedAt &&
+                        tickMs() - clickedAt >= PriceChangePostConfirmGraceMs)
+                    {
+                        log.Warning("{Facility}「{Item}」价格变动提醒点击确认后仍未关闭，按 ESC 退回生产界面并标记受阻。",
+                            facility, displayName);
+                        await dismissPriceChangeDialogAsync(ct);
+                        return new ReplenishOutcome("", "价格变动提醒确认后未完成购买(可能已售罄或再次涨价)");
+                    }
+                    await delayAsync(500, ct);
+                    continue;
+
+                case PurchaseDialogStatus.StillOpenWithoutButton:
+                    dialogWithoutButtonSince ??= tickMs();
+                    if (tickMs() - dialogWithoutButtonSince.Value >= PriceChangeWithoutButtonGraceMs)
+                    {
+                        log.Warning("{Facility}「{Item}」价格变动提醒弹窗未出现可点击确认按钮，按 ESC 退回生产界面并标记受阻。",
+                            facility, displayName);
+                        await dismissPriceChangeDialogAsync(ct);
+                        return new ReplenishOutcome("", "价格变动提醒弹窗无法确认购买(可能已售罄或无勾选项)");
+                    }
+                    await delayAsync(500, ct);
+                    continue;
+
+                case PurchaseDialogStatus.None:
+                default:
+                    dialogWithoutButtonSince = null;
+                    break;
+            }
+
+            if (await isWarehouseFullAsync(ct))
+                throw new WarehouseFullException($"{facility}补齐「{displayName}」材料");
+
+            if (await isSoldOutToastVisibleAsync(ct))
+            {
+                log.Warning("{Facility}「{Item}」补齐购买时交易行商品已售罄，尝试退出补齐弹窗。", facility, displayName);
+                await dismissSoldOutReplenishPopupAsync(ct);
                 throw new StepFailedException("确认购买缺料",
                     $"{facility}补齐「{displayName}」时部分商品已售罄、购买失败，已退出补齐弹窗等待重试。");
             }
 
-            if (await _probe.IsOnAsync(hwnd, AnchorKeys.Production))
+            if (await isProductionAsync(ct))
             {
-                string label = await ReadLabelOnceAsync(hwnd, prodSpec);
-                if (LabelHits(label, _probe.Anchors.Keywords.ButtonProduce)) return label;
-                if (LabelHits(label, _probe.Anchors.Keywords.ButtonAbort))
+                string label = await readActionLabelOnceAsync(ct);
+                if (LabelHits(label, keywords.ButtonProduce))
+                    return new ReplenishOutcome(label);
+                if (LabelHits(label, keywords.ButtonAbort))
                     throw new StepFailedException("确认购买缺料",
                         $"{facility}购买后按钮处于「中止」态（该槽位可能已在制造中），已中止本轮待确认。");
                 // 等足 Toast 的主要显示窗口后，仍为补齐态才判定普通缺料。
-                if (Environment.TickCount64 - started >= 3_000 &&
-                    IsReplenishLabel(label, _probe.Anchors.Keywords.ButtonReplenish))
-                    return label;
+                if (tickMs() - started >= 3_000 && IsReplenishLabel(label, keywords.ButtonReplenish))
+                    return new ReplenishOutcome(label, "一键补齐后材料仍不足(可能含需兑换材料)");
             }
-            else if (Environment.TickCount64 - started >= 4_000 &&
-                     await _probe.IsExchangeRequiredReplenishVisibleAsync(hwnd, ct))
+            else if (tickMs() - started >= 4_000 &&
+                     await isExchangeRequiredReplenishVisibleAsync(ct))
             {
                 // 实测补齐清单含「前去兑换」材料时弹窗不会自动关闭；按一次 ESC 退回生产页并显式标记受阻。
-                _log.Information("{Facility}「{Item}」补齐清单包含需兑换材料，退出弹窗并标记需人工。", facility, displayName);
-                await _runner.RunAsync(hwnd, new Step(
-                    "关闭需兑换补齐清单",
-                    () => _input.PressEscape(),
-                    () => _probe.IsOnAsync(hwnd, AnchorKeys.Production),
-                    TimeSpan.FromSeconds(8), RetryOnce: false), ct);
-                return "";
+                log.Information("{Facility}「{Item}」补齐清单包含需兑换材料，退出弹窗并标记需人工。", facility, displayName);
+                await dismissExchangeReplenishPopupAsync(ct);
+                return new ReplenishOutcome("", "一键补齐后材料仍不足(含需兑换材料)");
             }
-            await Task.Delay(400, ct);
+
+            await delayAsync(400, ct);
         }
 
-        var (png, dumpText) = await _probe.DumpAsync(hwnd, "fail-确认购买缺料");
-        throw new StepFailedException("确认购买缺料",
-            $"15s 内未识别到购买结果。诊断截图:{png}", png, dumpText);
+        throw await createTimeoutFailureAsync(ct);
+    }
+
+    private async Task DismissPriceChangeDialogToProductionAsync(nint hwnd, CancellationToken ct)
+    {
+        // 实机 2026-12-02 04:05 日志证实：在「价格变动提醒」页按 1 次 ESC 直接退回生产页；
+        // 若某版本先退回「一键补齐清单」，再补按 1 次 ESC 退回生产页，严禁无界盲按。
+        await _runner.RunAsync(hwnd, new Step(
+            "关闭价格变动提醒弹窗",
+            () => _input.PressEscape(),
+            async () => await _probe.WhichScreenAsync(hwnd,
+                [AnchorKeys.Production, AnchorKeys.ReplenishPopup, AnchorKeys.SpecOpsHome]) is not null,
+            TimeSpan.FromSeconds(6), RetryOnce: false), ct);
+
+        if (await _probe.IsOnAsync(hwnd, AnchorKeys.ReplenishPopup))
+        {
+            await _runner.RunAsync(hwnd, new Step(
+                "关闭一键补齐清单",
+                () => _input.PressEscape(),
+                async () => await _probe.WhichScreenAsync(hwnd,
+                    [AnchorKeys.Production, AnchorKeys.SpecOpsHome]) is not null,
+                TimeSpan.FromSeconds(6), RetryOnce: false), ct);
+        }
     }
 
     private Task<string> ReadLabelOnceAsync(nint hwnd, ScreenSpec prodSpec)
@@ -470,4 +599,112 @@ public sealed class CraftStartFlow
             () => _input.PressEscape(),
             () => _probe.IsOnAsync(hwnd, AnchorKeys.SpecOpsHome),
             TimeSpan.FromSeconds(8), RetryOnce: retryOnce), ct);
+
+    /// <summary>
+    /// 判定单设施开工抛出的异常是否属于「可局部隔离的业务步骤失败」：
+    /// 仅对普通 StepFailedException 放行隔离（如找不到配方、操作按钮识别失败、确认购买超时、读时超时等）；
+    /// 凡属用户取消、仓库空间不足、未知画面卡死、窗口失焦/关闭、网络断线或未知确认弹窗（含 InnerException 链），
+    /// 均视为全局中断，立即中止整轮绝不继续操作后续工位或交易行。
+    /// </summary>
+    internal static bool IsIsolatableCraftFailure(Exception ex)
+    {
+        if (ex is not StepFailedException || ex is WarehouseFullException || ex is UnknownScreenStuckException)
+            return false;
+
+        for (Exception? cur = ex; cur is not null; cur = cur.InnerException)
+        {
+            if (cur is OperationCanceledException or WarehouseFullException or UnknownScreenStuckException)
+                return false;
+            if (cur is StepFailedException sfe && IsGlobalAbortStep(sfe.StepName))
+                return false;
+        }
+        return true;
+    }
+
+    private static bool IsGlobalAbortStep(string stepName) =>
+        stepName is "窗口状态" or "读取游戏画面" or "窗口前台化"
+            or "业务中断" or "流程中网络断开" or "确认网络重连" or "断线重启"
+            or "未知确认弹窗";
+
+    internal const string PriceChangeDialogScreen = "price-change-dialog";
+
+    /// <summary>
+    /// 单设施开工抛出可隔离步骤失败后的安全返页恢复：
+    /// 按严格递减层级 DAG（price-change-dialog → replenish-popup → production → specops-home）发送有界 ESC，
+    /// 每步必须正确认出当前已知界面且退入更浅层级，绝不对未知画面盲按 ESC。
+    /// </summary>
+    internal Task<bool> RecoverToSpecOpsHomeAsync(nint hwnd, CancellationToken ct) =>
+        RecoverToSpecOpsHomeCoreAsync(
+            _ => _probe.IsOnAsync(hwnd, AnchorKeys.SpecOpsHome),
+            async token =>
+            {
+                if (await _probe.IsOnAsync(hwnd, AnchorKeys.Production))
+                    return AnchorKeys.Production;
+                if (await _probe.IsOnAsync(hwnd, AnchorKeys.ReplenishPopup))
+                    return AnchorKeys.ReplenishPopup;
+                if (await _probe.IsPriceChangeDialogVisibleAsync(hwnd, token))
+                    return PriceChangeDialogScreen;
+                return null;
+            },
+            (stepName, targets, token) => _runner.RunAsync(hwnd, new Step(
+                stepName,
+                () => _input.PressEscape(),
+                async () => await _probe.WhichScreenAsync(hwnd, targets) is not null,
+                TimeSpan.FromSeconds(6), RetryOnce: false), token),
+            _log,
+            ct);
+
+    internal static async Task<bool> RecoverToSpecOpsHomeCoreAsync(
+        Func<CancellationToken, Task<bool>> isSpecOpsHomeAsync,
+        Func<CancellationToken, Task<string?>> detectRecoverableCraftScreenAsync,
+        Func<string, string[], CancellationToken, Task> pressEscStepAsync,
+        ILogger log,
+        CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        if (await isSpecOpsHomeAsync(ct))
+            return true;
+
+        int lastDepth = int.MaxValue;
+        for (int attempt = 1; attempt <= 3; attempt++)
+        {
+            ct.ThrowIfCancellationRequested();
+            string? screen = await detectRecoverableCraftScreenAsync(ct);
+            if (screen is null)
+                return false;
+
+            int depth = screen switch
+            {
+                AnchorKeys.Production => 1,
+                AnchorKeys.ReplenishPopup => 2,
+                PriceChangeDialogScreen => 3,
+                _ => 0,
+            };
+            if (depth == 0 || depth >= lastDepth)
+                return false;
+            lastDepth = depth;
+
+            string[] targets = screen switch
+            {
+                AnchorKeys.Production => [AnchorKeys.SpecOpsHome],
+                AnchorKeys.ReplenishPopup => [AnchorKeys.SpecOpsHome, AnchorKeys.Production],
+                PriceChangeDialogScreen => [AnchorKeys.SpecOpsHome, AnchorKeys.Production, AnchorKeys.ReplenishPopup],
+                _ => [],
+            };
+            string stepName = screen == AnchorKeys.Production ? "异常后返回特勤处总览" : "异常后关闭补齐弹窗";
+            log.Information("单设施开工异常后检测到安全可退界面({Screen})，按 ESC 退回特勤处总览。", screen);
+            try
+            {
+                await pressEscStepAsync(stepName, targets, ct);
+            }
+            catch (StepFailedException ex) when (IsIsolatableCraftFailure(ex))
+            {
+                log.Warning("异常后退回特勤处总览未完成:{Reason}", ex.Message);
+                return false;
+            }
+            if (await isSpecOpsHomeAsync(ct))
+                return true;
+        }
+        return false;
+    }
 }
