@@ -594,8 +594,9 @@ public sealed class PendingSalesAndFailureIsolationTests : IDisposable
     [Fact]
     public async Task Mid_batch_per_item_reconciliation_removes_listed_item_before_later_item_throws_preventing_double_sell()
     {
-        // 验证批次内逐项核销语义：第 1 件刚上架成功即落盘核销，第 2 件处理中途断网/抛异常；
-        // 重启后仅剩余第 2 件待补卖，绝不重复上架已卖出的第 1 件。
+        // 验证批次内真实协调器回调（onItemResolved）的逐项核销与部分摘要保留语义：
+        // 第 1 件刚上架成功即落盘核销并写入报告，第 2 件处理中途断网/抛异常；
+        // 重启后仅剩余第 2 件待补卖，绝不重复上架已卖出的第 1 件，且报告仍包含第 1 件已上架记录。
         var (engine, coordinator) = CreateStack();
         using var _ = coordinator;
 
@@ -614,17 +615,16 @@ public sealed class PendingSalesAndFailureIsolationTests : IDisposable
             },
             new Dictionary<FacilityKey, SlotUnresolved>(), "", "", ObservedAtMs: 10_000);
 
-        await coordinator.RunSpecOpsRoundAsync(
-            new RunReport("批次中途异常"),
+        var report = new RunReport("批次中途异常");
+        await coordinator.RunSpecOpsRoundCoreAsync(
+            report,
             _ => Task.FromResult(allCrafting),
             (_, _) => Task.CompletedTask,
             (_, _, _, _, _) => Task.FromResult(new CraftStartResult(true, TimeSpan.FromHours(8), null)),
-            (items, _, _) =>
+            (items, _, onItemResolved, _) =>
             {
-                // 模拟 MarketSellFlow 的 onItemResolved 在第 1 件上架成功后立刻触发即时核销，随后第 2 件抛异常
-                var firstOutcome = new MarketSellItemOutcome(items[0], MarketSellStatus.Listed, "已上架", 3);
-                if (MarketSellFlow.ShouldRemovePendingSale(firstOutcome) && firstOutcome.Request.PendingSaleId is { } id)
-                    engine.RemovePendingSale(id);
+                // 通过协调器注入的真实 onItemResolved 回调触发即时核销与报告记录，随后第 2 件抛异常
+                onItemResolved(new MarketSellItemOutcome(items[0], MarketSellStatus.Listed, "已上架", 3));
                 throw new StepFailedException("交易行", "处理第 2 件时窗口失焦");
             },
             (_, _) => Task.CompletedTask,
@@ -634,6 +634,155 @@ public sealed class PendingSalesAndFailureIsolationTests : IDisposable
         Assert.Single(remaining);
         Assert.Equal(second.Id, remaining[0].Id);
         Assert.DoesNotContain(remaining, s => s.Id == first.Id);
+        Assert.Contains("交易行已上架「4.6x30mm AP SX」", report.Summary());
+        Assert.Contains("交易行自动上架未完成", report.Summary());
+
+        // 正常整批完成且既有 onItemResolved 回调又返回 result.Outcomes 时，摘要不得重复记两遍
+        var cleanReport = new RunReport("正常整批防重");
+        await coordinator.RunSpecOpsRoundCoreAsync(
+            cleanReport,
+            _ => Task.FromResult(allCrafting),
+            (_, _) => Task.CompletedTask,
+            (_, _, _, _, _) => Task.FromResult(new CraftStartResult(true, TimeSpan.FromHours(8), null)),
+            (items, _, onItemResolved, _) =>
+            {
+                var outcome = new MarketSellItemOutcome(items[0], MarketSellStatus.Listed, "已上架", 1);
+                onItemResolved(outcome);
+                return Task.FromResult(new MarketSellBatchResult([outcome]));
+            },
+            (_, _) => Task.CompletedTask,
+            CancellationToken.None);
+
+        Assert.Empty(ReloadState().PendingSales);
+        int occurrences = cleanReport.Summary().Split("交易行已上架「战地医疗箱」").Length - 1;
+        Assert.Equal(1, occurrences);
+    }
+
+    [Fact]
+    public async Task EnsureOnMarketSellCore_returns_false_when_market_entry_click_fails_so_pending_sales_are_never_wiped()
+    {
+        // 回归核心缺陷：3 次点击顶栏「交易行」均未命中且不在出售页时，绝不能把 !clickedMarket 误当「已在出售页」返回 true，
+        // 否则 SellBatchAsync 会在特勤处页盲扫并把全部持久化待售项误标 SkippedNotFound 永久删除。
+        long now = 0;
+        int clickEntryCalls = 0;
+        bool entered = await MarketSellFlow.EnsureOnMarketSellCoreAsync(
+            _ => Task.FromResult(false),
+            _ => { clickEntryCalls++; return Task.FromResult(false); },
+            _ => Task.FromResult(false),
+            (ms, _) => { now += ms; return Task.CompletedTask; },
+            () => now,
+            CancellationToken.None);
+
+        Assert.False(entered);
+        Assert.Equal(3, clickEntryCalls);
+
+        // 若中途已经位于出售页，仍应返回 true 且不重复点顶栏
+        int checks = 0;
+        bool enteredMidway = await MarketSellFlow.EnsureOnMarketSellCoreAsync(
+            _ => Task.FromResult(++checks >= 2),
+            _ => Task.FromResult(false),
+            _ => Task.FromResult(false),
+            (_, _) => Task.CompletedTask,
+            () => 0,
+            CancellationToken.None);
+        Assert.True(enteredMidway);
+
+        // 点击交易行成功但切出售子页超时 12s，必须返回 false 以保留待售队列
+        now = 0;
+        int subTabClicks = 0;
+        bool timedOut = await MarketSellFlow.EnsureOnMarketSellCoreAsync(
+            _ => Task.FromResult(false),
+            _ => Task.FromResult(true),
+            _ => { subTabClicks++; return Task.FromResult(true); },
+            (ms, _) => { now += ms; return Task.CompletedTask; },
+            () => now,
+            CancellationToken.None);
+        Assert.False(timedOut);
+        Assert.Equal(1, subTabClicks);
+        Assert.True(now >= 12_000);
+    }
+
+    [Fact]
+    public async Task Corrupted_pending_sales_with_null_entry_or_unknown_facility_enum_are_pruned_without_crashing()
+    {
+        await File.WriteAllTextAsync(_statePath, """
+        {
+          "facilities": [],
+          "pendingSales": [
+            null,
+            { "id": "", "facility": 99, "displayName": "损坏设施条目", "matchName": "损坏设施条目", "enqueuedAt": "2026-12-02T03:30:00+08:00" },
+            { "id": "", "facility": "ArmorStation", "displayName": "重型突击背心", "matchName": "重型突击背心", "enqueuedAt": "2026-12-02T03:30:00+08:00" }
+          ]
+        }
+        """);
+
+        var (engine, coordinator) = CreateStack();
+        using var _ = coordinator;
+
+        var pruned = engine.PrunePendingSales(_plan, AutomationCoordinator.PendingSaleMaxAge);
+        Assert.Single(pruned);
+        Assert.Contains("所属设施无效", pruned[0].Reason);
+
+        var snapshot = engine.SnapshotPendingSales();
+        var valid = Assert.Single(snapshot);
+        Assert.Equal("重型突击背心", valid.DisplayName);
+        Assert.False(string.IsNullOrWhiteSpace(valid.Id));
+    }
+
+    [Fact]
+    public async Task Combined_isolated_craft_failure_and_incomplete_final_observation_preserves_both_in_report()
+    {
+        var (engine, coordinator) = CreateStack();
+        using var _ = coordinator;
+        engine.RecordAssistantCraftStarted(FacilityKey.Workbench, "4.6x30mm AP SX", 150);
+
+        var observations = new Queue<ObservationBatch>([
+            new ObservationBatch(
+                new Dictionary<FacilityKey, FacilityObservation>
+                {
+                    [FacilityKey.Workbench] = Ready("4.6x30mm AP SX"),
+                    [FacilityKey.PharmacyLab] = Crafting("高级头盔维修组合", TimeSpan.FromHours(5)),
+                    [FacilityKey.ArmorStation] = Crafting("重型突击背心", TimeSpan.FromHours(5)),
+                    [FacilityKey.TechCenter] = Idle(),
+                },
+                new Dictionary<FacilityKey, SlotUnresolved>(), "", "", ObservedAtMs: 10_000),
+            new ObservationBatch(
+                new Dictionary<FacilityKey, FacilityObservation>
+                {
+                    [FacilityKey.Workbench] = Crafting("5.7x28mm SS190", TimeSpan.FromHours(8)),
+                    [FacilityKey.ArmorStation] = Crafting("重型突击背心", TimeSpan.FromHours(5)),
+                    [FacilityKey.TechCenter] = Idle(),
+                },
+                new Dictionary<FacilityKey, SlotUnresolved>
+                {
+                    [FacilityKey.PharmacyLab] = new(SlotUnresolvedReason.NoReads, 0, ""),
+                },
+                "obs.png", "", ObservedAtMs: 40_000),
+        ]);
+
+        var report = new RunReport("双重异常保留");
+        var ex = await Assert.ThrowsAsync<StepFailedException>(() => coordinator.RunSpecOpsRoundAsync(
+            report,
+            _ => Task.FromResult(observations.Dequeue()),
+            (_, _) => Task.CompletedTask,
+            (fp, _, checkpoint, _, _) =>
+            {
+                if (fp.Key == FacilityKey.TechCenter)
+                    throw new StepFailedException("确认购买缺料", "测试隔离失败");
+                checkpoint(TimeSpan.FromHours(8), 120);
+                return Task.FromResult(new CraftStartResult(true, TimeSpan.FromHours(8), null));
+            },
+            (items, _, _) => Task.FromResult(new MarketSellBatchResult(
+                items.Select(i => new MarketSellItemOutcome(i, MarketSellStatus.Listed, "已上架", 3)).ToList())),
+            (_, _) => Task.CompletedTask,
+            CancellationToken.None,
+            _ => Task.FromResult(true)));
+
+        Assert.Equal("确认购买缺料", ex.StepName);
+        Assert.Contains("交易行已上架「4.6x30mm AP SX」", report.Summary());
+        Assert.Contains("技术中心开工失败(确认购买缺料)", report.Summary());
+        Assert.Contains("末尾观察不完整", report.Summary());
+        Assert.Empty(ReloadState().PendingSales);
     }
 
     [Fact]

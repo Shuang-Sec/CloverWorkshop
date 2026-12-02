@@ -246,38 +246,64 @@ public sealed class MarketSellFlow
 
     private async Task<bool> EnsureOnMarketSellAsync(nint hwnd, CancellationToken ct)
     {
-        if (await _probe.IsOnMarketSellAsync(hwnd, ct))
+        bool entered = await EnsureOnMarketSellCoreAsync(
+            token => _probe.IsOnMarketSellAsync(hwnd, token),
+            token => _probe.ClickMarketEntryAsync(hwnd, token),
+            token => _probe.ClickMarketSellSubTabAsync(hwnd, token),
+            (ms, token) => Task.Delay(ms, token),
+            () => Environment.TickCount64,
+            ct);
+        if (entered)
+            return true;
+
+        var (png, _) = await _probe.DumpAsync(hwnd, "fail-进入交易行出售页");
+        _log.Warning("未能确认进入交易行「出售」页，已安全跳过自动上架（待售队列已保留）。诊断截图:{Png}", png);
+        return false;
+    }
+
+    /// <summary>
+    /// 导航至交易行「出售」页的纯控制流边界（可确定性单测）：
+    /// 若 TryEnterMarketWithRetryAsync 返回 false（可能是中途已在出售页，也可能是连续 3 次未找到顶栏「交易行」），
+    /// 必须再次显式核验当前确已处于出售页，绝不把「入口点击全失败」误判为已在出售页而误扫特勤处并误删持久化待售队列。
+    /// </summary>
+    internal static async Task<bool> EnsureOnMarketSellCoreAsync(
+        Func<CancellationToken, Task<bool>> isOnMarketSellAsync,
+        Func<CancellationToken, Task<bool>> tryClickMarketEntryAsync,
+        Func<CancellationToken, Task<bool>> tryClickMarketSellSubTabAsync,
+        Func<int, CancellationToken, Task> delayAsync,
+        Func<long> tickMs,
+        CancellationToken ct)
+    {
+        if (await isOnMarketSellAsync(ct))
             return true;
 
         bool clickedMarket = await TryEnterMarketWithRetryAsync(
-            () => _probe.IsOnMarketSellAsync(hwnd, ct),
-            () => _probe.ClickMarketEntryAsync(hwnd, ct),
-            (ms, token) => Task.Delay(ms, token),
+            () => isOnMarketSellAsync(ct),
+            () => tryClickMarketEntryAsync(ct),
+            delayAsync,
             ct);
 
         if (!clickedMarket)
-            return true; // 已在交易行出售页
+            return await isOnMarketSellAsync(ct);
 
         // 等待进入交易行页面（可能停留在默认「购买」页，也可能是「出售」页）。
-        long deadline = Environment.TickCount64 + 12_000;
+        long deadline = tickMs() + 12_000;
         bool sellTabClicked = false;
-        while (Environment.TickCount64 < deadline)
+        while (tickMs() < deadline)
         {
             ct.ThrowIfCancellationRequested();
-            if (await _probe.IsOnMarketSellAsync(hwnd, ct))
+            if (await isOnMarketSellAsync(ct))
                 return true;
 
-            if (!sellTabClicked && await _probe.ClickMarketSellSubTabAsync(hwnd, ct))
+            if (!sellTabClicked && await tryClickMarketSellSubTabAsync(ct))
             {
                 sellTabClicked = true;
-                await Task.Delay(700, ct);
+                await delayAsync(700, ct);
                 continue;
             }
-            await Task.Delay(450, ct);
+            await delayAsync(450, ct);
         }
 
-        var (png, _) = await _probe.DumpAsync(hwnd, "fail-进入交易行出售页");
-        _log.Warning("进入交易行「出售」页超时，已安全跳过自动上架。诊断截图:{Png}", png);
         return false;
     }
 

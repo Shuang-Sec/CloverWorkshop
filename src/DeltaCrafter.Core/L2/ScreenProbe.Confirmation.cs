@@ -145,12 +145,57 @@ public sealed partial class ScreenProbe
         return (await ReadPurchaseDialogStateFromFrameAsync(frame, ct)).Kind != PurchaseDialogKind.None;
     }
 
+    /// <summary>
+    /// 单帧按模态层级从最深到最浅分类当前所处的制造/补齐界面：
+    /// price-change-dialog → replenish-popup → production → specops-home。
+    /// 彻底避免半透明遮罩下露出的顶栏「全部类型」把上层弹窗误判为 production，也消除多帧竞态。
+    /// </summary>
+    internal async Task<string?> DetectCraftOverlayScreenFromFrameAsync(CapturedFrame frame, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        if ((await ReadNetworkReconnectFromFrameAsync(frame, ct)).Detected)
+            return null;
+        if ((await ReadPurchaseDialogStateFromFrameAsync(frame, ct)).Kind != PurchaseDialogKind.None)
+            return CraftStartFlow.PriceChangeDialogScreen;
+        if (await MatchScreenFromFrameAsync(frame, AnchorKeys.ReplenishPopup, ct))
+            return AnchorKeys.ReplenishPopup;
+        if (await MatchScreenFromFrameAsync(frame, AnchorKeys.Production, ct))
+            return AnchorKeys.Production;
+        if (await MatchScreenFromFrameAsync(frame, AnchorKeys.SpecOpsHome, ct))
+            return AnchorKeys.SpecOpsHome;
+        return null;
+    }
+
+    internal Task<string?> DetectCraftOverlayScreenAsync(nint hwnd, CancellationToken ct) =>
+        DetectCraftOverlayScreenFromFrameAsync(Capture(hwnd), ct);
+
+    private async Task<(bool SoldOut, string Text)> ReadSoldOutFromStatusColumnAsync(
+        CapturedFrame frame, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        string raw = (await _ocr.ReadAsync(frame, PurchaseConfirmationStatusColumnRoi, 2.0)).FullText;
+        if (HasSoldOutMarker(raw))
+            return (true, raw);
+        var redEnhanced = CropAndEnhanceRedText(frame, PurchaseConfirmationStatusColumnRoi);
+        string red2x = (await _ocr.ReadAsync(redEnhanced, roi: null, 2.0)).FullText;
+        if (HasSoldOutMarker(red2x))
+            return (true, red2x);
+        if (!_ocr.IsNeuralEngineActive)
+        {
+            string red3x = (await _ocr.ReadAsync(redEnhanced, roi: null, 3.0)).FullText;
+            if (HasSoldOutMarker(red3x))
+                return (true, red3x);
+        }
+        return (false, red2x.Length > 0 ? red2x : raw);
+    }
+
     /// <summary>从同一原始帧识别「价格变动提醒」弹窗状态（正常可确认 / 含已售罄 / 滞留无按钮 / 非此弹窗）。</summary>
     internal async Task<PurchaseDialogReadout> ReadPurchaseDialogStateFromFrameAsync(
         CapturedFrame frame, CancellationToken ct)
     {
         double[] scales = _ocr.IsNeuralEngineActive ? [1.0, 1.5] : [1.5, 1.0, 2.0];
         bool sawPriceChangeDialog = false;
+        bool checkedRightColumn = false;
         string lastDialogText = "";
         foreach (double scale in scales)
         {
@@ -165,6 +210,16 @@ public sealed partial class ScreenProbe
             {
                 sawPriceChangeDialog = true;
                 lastDialogText = text;
+                if (!checkedRightColumn)
+                {
+                    checkedRightColumn = true;
+                    var (colSoldOut, colText) = await ReadSoldOutFromStatusColumnAsync(frame, ct);
+                    if (colSoldOut)
+                    {
+                        return new PurchaseDialogReadout(
+                            PurchaseDialogKind.SoldOut, text + "\n" + colText, null, PurchaseConfirmationButtonRoi, 2.0);
+                    }
+                }
                 var read = await _ocr.ReadAsync(frame, PurchaseConfirmationButtonRoi, scale);
                 var button = SelectConfirmationButton(ConfirmationKind.Purchase, read.Lines);
                 if (button is not null)
@@ -177,6 +232,15 @@ public sealed partial class ScreenProbe
             {
                 sawPriceChangeDialog = true;
                 lastDialogText = text;
+            }
+        }
+        if (sawPriceChangeDialog && !checkedRightColumn)
+        {
+            var (colSoldOut, colText) = await ReadSoldOutFromStatusColumnAsync(frame, ct);
+            if (colSoldOut)
+            {
+                return new PurchaseDialogReadout(
+                    PurchaseDialogKind.SoldOut, lastDialogText + "\n" + colText, null, PurchaseConfirmationButtonRoi, 2.0);
             }
         }
         return sawPriceChangeDialog
@@ -240,11 +304,14 @@ public sealed partial class ScreenProbe
             ? PurchaseConfirmationButtonRoi
             : new NRect { X = .30, Y = .50, W = .40, H = .22 };
         // 1.0x 放在 2.0x 之前：实测 2x 会把千分位金额粘成「1253」，而 1x 能读到完整「125,230」。
+        bool checkedPurchaseRightColumn = false;
         foreach (double scale in new[] { 1.5, 1.0, 2.0 })
         {
             ct.ThrowIfCancellationRequested();
             string text = (await _ocr.ReadAsync(frame, roi, scale)).FullText;
             string normalized = Normalize(text);
+            if (expected == ConfirmationKind.Purchase && IsPriceChangeSoldOutText(text))
+                return ("", null, buttonRoi, 0);
             bool recognized = expected switch
             {
                 ConfirmationKind.Purchase => IsPurchaseConfirmationText(text),
@@ -253,6 +320,13 @@ public sealed partial class ScreenProbe
                 _ => false
             };
             if (!recognized) continue;
+            if (expected == ConfirmationKind.Purchase && !checkedPurchaseRightColumn)
+            {
+                checkedPurchaseRightColumn = true;
+                var (colSoldOut, _) = await ReadSoldOutFromStatusColumnAsync(frame, ct);
+                if (colSoldOut)
+                    return ("", null, buttonRoi, 0);
+            }
             var read = await _ocr.ReadAsync(frame, buttonRoi, scale);
             var button = SelectConfirmationButton(expected, read.Lines);
             if (button is null) continue;

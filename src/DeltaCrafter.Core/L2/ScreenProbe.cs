@@ -32,6 +32,10 @@ public sealed partial class ScreenProbe
     // “价格变动提醒”确认页与补齐弹窗共用底部金额按钮位置，必须二次确认一次。
     // 宽度覆盖右侧单价与「(已售罄)」标记(x≈0.72..0.78)，高度覆盖标题、条目、购买成功清单与底部红字提示。
     internal static readonly NRect PurchaseConfirmationDialogRoi = new() { X = 0.15, Y = 0.13, W = 0.68, H = 0.55 };
+    // 「价格变动提醒」弹窗右侧价格/状态列（x≈0.64..0.83, y≈0.22..0.64）：
+    // 在低分辨率（如 1600×900 / 1280×720）下大框 1.0x/1.5x 可能漏读暗红小字「(已售罄)」或误读为「〔己售〕」，
+    // 仅在已确认为价格变动提醒弹窗时按需以 2.0x 复核此列，零常规轮询开销。
+    internal static readonly NRect PurchaseConfirmationStatusColumnRoi = new() { X = 0.64, Y = 0.22, W = 0.19, H = 0.42 };
     // 2026-11-09 实测：旧按钮 ROI（0.49/0.68/0.06/0.04）太窄，把首位数字截掉（「、25，23B」）。
     // 绿色金额按钮实际横跨 x 0.43~0.57、y 0.665~0.719；这里覆盖整个按钮，
     // 点击点仍必须是 OCR 行中心且与该帧窗口尺寸一致。
@@ -273,15 +277,38 @@ public sealed partial class ScreenProbe
         _networkReconnectMonitorClicks = 0;
     }
 
-    /// <summary>判定「价格变动提醒」弹窗中是否包含「(已售罄)」条目（兼容 Windows OCR 误读「已售馨」或漏字「已罄」）。</summary>
+    /// <summary>
+    /// 判定文本中是否包含「(已售罄)」或其已实测 OCR 退化形态：
+    /// 2560×1440 Windows OCR 实测读作「〔已罄〕」，1600×900 Windows OCR 实测读作「〔己售〕」（已→己 且复杂字「罄」脱落）。
+    /// 仅在「价格变动提醒」弹窗或其右侧状态列上下文中调用，正常涨价弹窗右侧仅含「+11%」等数字，不会误命中。
+    /// </summary>
+    internal static bool HasSoldOutMarker(string text)
+    {
+        string normalized = Normalize(text);
+        if (normalized.Length == 0) return false;
+        return normalized.Contains("已售罄", StringComparison.Ordinal)
+            || normalized.Contains("售罄", StringComparison.Ordinal)
+            || normalized.Contains("已售馨", StringComparison.Ordinal)
+            || normalized.Contains("已罄", StringComparison.Ordinal)
+            || normalized.Contains("己售罄", StringComparison.Ordinal)
+            || normalized.Contains("己售馨", StringComparison.Ordinal)
+            || normalized.Contains("己罄", StringComparison.Ordinal)
+            || normalized.Contains("(已售)", StringComparison.Ordinal)
+            || normalized.Contains("（已售）", StringComparison.Ordinal)
+            || normalized.Contains("〔已售〕", StringComparison.Ordinal)
+            || normalized.Contains("[已售]", StringComparison.Ordinal)
+            || normalized.Contains("(己售)", StringComparison.Ordinal)
+            || normalized.Contains("（己售）", StringComparison.Ordinal)
+            || normalized.Contains("〔己售〕", StringComparison.Ordinal)
+            || normalized.Contains("[己售]", StringComparison.Ordinal);
+    }
+
+    /// <summary>判定「价格变动提醒」弹窗中是否包含「(已售罄)」条目（兼容多分辨率下 Windows OCR 误读「已售馨」「已罄」「〔己售〕」）。</summary>
     internal static bool IsPriceChangeSoldOutText(string text)
     {
         string normalized = Normalize(text);
         return normalized.Contains("价格变动提醒", StringComparison.Ordinal)
-            && (normalized.Contains("已售罄", StringComparison.Ordinal)
-                || normalized.Contains("售罄", StringComparison.Ordinal)
-                || normalized.Contains("已售馨", StringComparison.Ordinal)
-                || normalized.Contains("已罄", StringComparison.Ordinal));
+            && HasSoldOutMarker(normalized);
     }
 
     /// <summary>判定画面是否停留在「价格变动提醒」弹窗（无论是否仍含「购买成功」或「(已售罄)」）。</summary>
@@ -292,10 +319,7 @@ public sealed partial class ScreenProbe
             && (normalized.Contains("购买成功", StringComparison.Ordinal)
                 || normalized.Contains("请确认是否购买", StringComparison.Ordinal)
                 || normalized.Contains("价格有变动", StringComparison.Ordinal)
-                || normalized.Contains("已售罄", StringComparison.Ordinal)
-                || normalized.Contains("售罄", StringComparison.Ordinal)
-                || normalized.Contains("已售馨", StringComparison.Ordinal)
-                || normalized.Contains("已罄", StringComparison.Ordinal));
+                || HasSoldOutMarker(normalized));
     }
 
     internal static bool IsPurchaseConfirmationText(string text)
@@ -1069,6 +1093,36 @@ public sealed partial class ScreenProbe
                 pixels[di + 1] = value;
                 pixels[di + 2] = value;
                 pixels[di + 3] = src[si + 3];
+            }
+        }
+        return new CapturedFrame(width, height, pixels);
+    }
+
+    /// <summary>
+    /// 提取目标区域红色通道并线性拉伸对比度，专门用于将暗灰背景上的暗红文字（实测「(已售罄)」背景 R≈38 vs 文字 R≈221）
+    /// 还原为高对比度灰度图，解决 Windows OCR 在 1600×900 / 1280×720 下因常规灰度亮度低而漏读或误读暗红小字的问题。
+    /// </summary>
+    internal static CapturedFrame CropAndEnhanceRedText(CapturedFrame frame, NRect roi)
+    {
+        var (left, top, width, height) = PixelMapper.ToPixelRect(roi, frame.Width, frame.Height);
+        var pixels = new byte[width * height * 4];
+        var src = frame.Bgra;
+        int srcStride = frame.Width * 4;
+        int dstStride = width * 4;
+        for (int row = 0; row < height; row++)
+        {
+            int srcRow = (top + row) * srcStride + left * 4;
+            int dstRow = row * dstStride;
+            for (int col = 0; col < width; col++)
+            {
+                int si = srcRow + col * 4;
+                int di = dstRow + col * 4;
+                int r = src[si + 2];
+                byte value = (byte)Math.Clamp((r - 50) * 255 / 150, 0, 255);
+                pixels[di] = value;
+                pixels[di + 1] = value;
+                pixels[di + 2] = value;
+                pixels[di + 3] = 255;
             }
         }
         return new CapturedFrame(width, height, pixels);

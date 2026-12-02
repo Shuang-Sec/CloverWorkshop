@@ -573,7 +573,7 @@ public sealed partial class AutomationCoordinator : IDisposable
         Publish(new CoordinatorStatus(EngineMode.Running, "进入特勤处…", null));
         await _nav.EnterSpecOpsAsync(launch.Hwnd, ct);
 
-        await RunSpecOpsRoundAsync(
+        await RunSpecOpsRoundCoreAsync(
             report,
             token => _collect.ObserveAllDetailedAsync(launch.Hwnd, token),
             (key, token) => _collect.CollectAsync(launch.Hwnd, key, token),
@@ -582,9 +582,9 @@ public sealed partial class AutomationCoordinator : IDisposable
                 autoReplenish, token, checkpoint, onBatchQuantityObserved: onBatchQty),
             _marketSell is null
                 ? null
-                : (items, steps, token) => _marketSell.SellBatchAsync(
+                : (items, steps, onItemResolved, token) => _marketSell.SellBatchAsync(
                     launch.Hwnd, items, steps, dryRun: false,
-                    onItemResolved: ReconcilePendingSaleOutcome,
+                    onItemResolved: onItemResolved,
                     ct: token),
             (willEnterFailureBackoff, token) => ApplyAfterRunAsync(launch.Hwnd, token, willEnterFailureBackoff),
             ct,
@@ -596,12 +596,33 @@ public sealed partial class AutomationCoordinator : IDisposable
     /// 末尾观察 → 最多 1 次有界补位与复核 → 摘要汇总 → 交易行统一断点续卖 → 失败退避与收尾处置），
     /// 通过依赖注入委托供单元测试端到端回归真实控制流。
     /// </summary>
-    internal async Task RunSpecOpsRoundAsync(
+    internal Task RunSpecOpsRoundAsync(
         RunReport report,
         Func<CancellationToken, Task<ObservationBatch>> observeAsync,
         Func<FacilityKey, CancellationToken, Task> collectAsync,
         Func<FacilityPlan, bool, Action<TimeSpan?, int?>, Action<int>, CancellationToken, Task<CraftStartResult>> startCraftAsync,
         Func<IReadOnlyList<MarketSellRequest>, int, CancellationToken, Task<MarketSellBatchResult>>? sellBatchAsync,
+        Func<bool, CancellationToken, Task> applyAfterRunAsync,
+        CancellationToken ct,
+        Func<CancellationToken, Task<bool>>? recoverToSpecOpsHomeAsync = null) =>
+        RunSpecOpsRoundCoreAsync(
+            report,
+            observeAsync,
+            collectAsync,
+            startCraftAsync,
+            sellBatchAsync is null
+                ? null
+                : (items, steps, _, token) => sellBatchAsync(items, steps, token),
+            applyAfterRunAsync,
+            ct,
+            recoverToSpecOpsHomeAsync);
+
+    internal async Task RunSpecOpsRoundCoreAsync(
+        RunReport report,
+        Func<CancellationToken, Task<ObservationBatch>> observeAsync,
+        Func<FacilityKey, CancellationToken, Task> collectAsync,
+        Func<FacilityPlan, bool, Action<TimeSpan?, int?>, Action<int>, CancellationToken, Task<CraftStartResult>> startCraftAsync,
+        Func<IReadOnlyList<MarketSellRequest>, int, Action<MarketSellItemOutcome>, CancellationToken, Task<MarketSellBatchResult>>? sellBatchAsync,
         Func<bool, CancellationToken, Task> applyAfterRunAsync,
         CancellationToken ct,
         Func<CancellationToken, Task<bool>>? recoverToSpecOpsHomeAsync = null)
@@ -749,7 +770,14 @@ public sealed partial class AutomationCoordinator : IDisposable
         if (screenHealthy)
             await applyAfterRunAsync(hasRoundFailure, ct);
         if (isolatedCraftFailures.Count > 0)
+        {
+            if (incomplete is not null)
+            {
+                _log.Warning("本轮同时存在末尾观察未判定工位:{Message}", incomplete.Message);
+                report.Add($"末尾观察不完整({incomplete.Message})");
+            }
             throw BuildRoundCraftFailureException(isolatedCraftFailures);
+        }
         // 若末尾复核仍存在未判定的启用工位，保留退避与通知语义，避免"有空闲工位但状态读不准"时陷入密集重试。
         if (incomplete is not null)
             throw new StepFailedException("观察设施状态", incomplete.Message,
@@ -895,10 +923,20 @@ public sealed partial class AutomationCoordinator : IDisposable
 
     /// <summary>
     /// 交易行自动上架阶段隔离边界：
-    /// 总开关关闭时零调用；任何非取消异常仅记录日志并写入摘要，绝不拖垮已落盘的制造续造调度。
+    /// 总开关关闭时零调用；每件产物在回调时即刻核销持久化队列并记入摘要（批次中途中断也不丢前序已上架记录且不双卖）；
+    /// 任何非取消异常仅记录日志并写入摘要，绝不拖垮已落盘的制造续造调度。
     /// </summary>
-    internal async Task RunAutoSellStageAsync(
+    internal Task RunAutoSellStageAsync(
         Func<IReadOnlyList<MarketSellRequest>, int, CancellationToken, Task<MarketSellBatchResult>> sellBatch,
+        IReadOnlyList<MarketSellRequest> items,
+        RunReport report,
+        CancellationToken ct) =>
+        RunAutoSellStageAsync(
+            (batchItems, steps, _, token) => sellBatch(batchItems, steps, token),
+            items, report, ct);
+
+    internal async Task RunAutoSellStageAsync(
+        Func<IReadOnlyList<MarketSellRequest>, int, Action<MarketSellItemOutcome>, CancellationToken, Task<MarketSellBatchResult>> sellBatch,
         IReadOnlyList<MarketSellRequest> items,
         RunReport report,
         CancellationToken ct)
@@ -910,12 +948,18 @@ public sealed partial class AutomationCoordinator : IDisposable
         ct.ThrowIfCancellationRequested();
         int adjustSteps = Math.Clamp(s.AutoSellPriceAdjustSteps, 0, 3);
         Publish(new CoordinatorStatus(EngineMode.Running, $"自动上架交易行({items.Count} 件)…", null));
+        var recordedOutcomes = new HashSet<MarketSellItemOutcome>(ReferenceEqualityComparer.Instance);
+        void HandleItemResolved(MarketSellItemOutcome outcome)
+        {
+            ReconcilePendingSaleOutcome(outcome);
+            if (recordedOutcomes.Add(outcome))
+                AppendMarketSellOutcome(outcome, report);
+        }
         try
         {
-            var result = await sellBatch(items, adjustSteps, ct);
+            var result = await sellBatch(items, adjustSteps, HandleItemResolved, ct);
             foreach (var outcome in result.Outcomes)
-                ReconcilePendingSaleOutcome(outcome);
-            AppendMarketSellOutcomes(result, report);
+                HandleItemResolved(outcome);
         }
         catch (OperationCanceledException)
         {
@@ -931,15 +975,18 @@ public sealed partial class AutomationCoordinator : IDisposable
     internal static void AppendMarketSellOutcomes(MarketSellBatchResult result, RunReport report)
     {
         foreach (var o in result.Outcomes)
+            AppendMarketSellOutcome(o, report);
+    }
+
+    private static void AppendMarketSellOutcome(MarketSellItemOutcome o, RunReport report)
+    {
+        string line = o.Status switch
         {
-            string line = o.Status switch
-            {
-                MarketSellStatus.Listed => $"交易行已上架「{o.Request.DisplayName}」({o.Detail})",
-                MarketSellStatus.DryRunVerified => $"交易行只读核验「{o.Request.DisplayName}」({o.Detail})",
-                _ => $"交易行跳过「{o.Request.DisplayName}」({o.Detail})",
-            };
-            report.Add(line);
-        }
+            MarketSellStatus.Listed => $"交易行已上架「{o.Request.DisplayName}」({o.Detail})",
+            MarketSellStatus.DryRunVerified => $"交易行只读核验「{o.Request.DisplayName}」({o.Detail})",
+            _ => $"交易行跳过「{o.Request.DisplayName}」({o.Detail})",
+        };
+        report.Add(line);
     }
 
     /// <summary>

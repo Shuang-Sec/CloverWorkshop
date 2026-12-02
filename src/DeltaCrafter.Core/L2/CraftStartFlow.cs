@@ -366,7 +366,8 @@ public sealed class CraftStartFlow
                     await _runner.RunAsync(hwnd, new Step(
                         "关闭售罄补齐清单",
                         () => _input.PressEscape(),
-                        () => _probe.IsOnAsync(hwnd, AnchorKeys.Production),
+                        async () => await _probe.DetectCraftOverlayScreenAsync(hwnd, token)
+                            is AnchorKeys.Production or AnchorKeys.SpecOpsHome,
                         TimeSpan.FromSeconds(6), RetryOnce: false), token);
                 }
             },
@@ -376,7 +377,8 @@ public sealed class CraftStartFlow
             token => _runner.RunAsync(hwnd, new Step(
                 "关闭需兑换补齐清单",
                 () => _input.PressEscape(),
-                () => _probe.IsOnAsync(hwnd, AnchorKeys.Production),
+                async () => await _probe.DetectCraftOverlayScreenAsync(hwnd, token)
+                    is AnchorKeys.Production or AnchorKeys.SpecOpsHome,
                 TimeSpan.FromSeconds(8), RetryOnce: false), token),
             async token =>
             {
@@ -417,12 +419,14 @@ public sealed class CraftStartFlow
         bool purchaseConfirmationClicked = false;
         long? confirmedClickedAt = null;
         long? dialogWithoutButtonSince = null;
+        PurchaseDialogStatus lastDialogStatus = PurchaseDialogStatus.None;
 
         while (tickMs() < deadline)
         {
             ct.ThrowIfCancellationRequested();
             var dialogStatus = await inspectOrConfirmPurchaseDialogAsync(!purchaseConfirmationClicked, ct);
             ct.ThrowIfCancellationRequested();
+            lastDialogStatus = dialogStatus;
 
             switch (dialogStatus)
             {
@@ -435,12 +439,18 @@ public sealed class CraftStartFlow
                 case PurchaseDialogStatus.ConfirmedClicked:
                     purchaseConfirmationClicked = true;
                     confirmedClickedAt = tickMs();
+                    // 若弹窗在接近 15s 截止时刻才出现并刚完成首次确认，最多延展一次宽限窗让其自然收盘或优雅 ESC，
+                    // 避免既不等满宽限又直接抛 15s 超时把弹窗留在画面上。
+                    deadline = Math.Max(deadline, confirmedClickedAt.Value + PriceChangePostConfirmGraceMs + 1_000);
                     dialogWithoutButtonSince = null;
                     log.Information("检测到价格变动购买确认页，已点击一次确认金额按钮。");
                     await delayAsync(900, ct);
                     continue;
 
                 case PurchaseDialogStatus.StillOpenAfterConfirm:
+                    // 确认购买后仓库满 Toast 可能在弹窗仍开启期间短暂弹出，必须优先检测，绝不吞掉 WarehouseFullException。
+                    if (await isWarehouseFullAsync(ct))
+                        throw new WarehouseFullException($"{facility}补齐「{displayName}」材料");
                     if (confirmedClickedAt is { } clickedAt &&
                         tickMs() - clickedAt >= PriceChangePostConfirmGraceMs)
                     {
@@ -453,6 +463,8 @@ public sealed class CraftStartFlow
                     continue;
 
                 case PurchaseDialogStatus.StillOpenWithoutButton:
+                    if (await isWarehouseFullAsync(ct))
+                        throw new WarehouseFullException($"{facility}补齐「{displayName}」材料");
                     dialogWithoutButtonSince ??= tickMs();
                     if (tickMs() - dialogWithoutButtonSince.Value >= PriceChangeWithoutButtonGraceMs)
                     {
@@ -505,28 +517,57 @@ public sealed class CraftStartFlow
             await delayAsync(400, ct);
         }
 
+        // 若等待截止时刚观察到弹窗无按钮滞留，再复核一次确认其仍在画面上后优雅按 ESC 退回，绝不抛 15s 超时遗留弹窗。
+        if (lastDialogStatus == PurchaseDialogStatus.StillOpenWithoutButton)
+        {
+            var finalCheck = await inspectOrConfirmPurchaseDialogAsync(false, ct);
+            if (finalCheck is PurchaseDialogStatus.SoldOut
+                or PurchaseDialogStatus.StillOpenAfterConfirm
+                or PurchaseDialogStatus.StillOpenWithoutButton)
+            {
+                log.Warning("{Facility}「{Item}」价格变动提醒弹窗在等待截止时仍未关闭，按 ESC 退回生产界面并标记受阻。",
+                    facility, displayName);
+                await dismissPriceChangeDialogAsync(ct);
+                return new ReplenishOutcome("", finalCheck == PurchaseDialogStatus.SoldOut
+                    ? "一键补齐时交易行部分材料已售罄"
+                    : "价格变动提醒弹窗无法确认购买(可能已售罄或无勾选项)");
+            }
+        }
+
         throw await createTimeoutFailureAsync(ct);
     }
 
-    private async Task DismissPriceChangeDialogToProductionAsync(nint hwnd, CancellationToken ct)
+    private Task DismissPriceChangeDialogToProductionAsync(nint hwnd, CancellationToken ct) =>
+        DismissPriceChangeDialogToProductionCoreAsync(
+            token => _probe.DetectCraftOverlayScreenAsync(hwnd, token),
+            (stepName, expectedScreens, token) => _runner.RunAsync(hwnd, new Step(
+                stepName,
+                () => _input.PressEscape(),
+                async () => await _probe.DetectCraftOverlayScreenAsync(hwnd, token) is { } landed
+                    && expectedScreens.Contains(landed),
+                TimeSpan.FromSeconds(6), RetryOnce: false), token),
+            ct);
+
+    internal static async Task DismissPriceChangeDialogToProductionCoreAsync(
+        Func<CancellationToken, Task<string?>> detectOverlayScreenAsync,
+        Func<string, string[], CancellationToken, Task> pressEscStepAsync,
+        CancellationToken ct)
     {
         // 实机 2026-12-02 04:05 日志证实：在「价格变动提醒」页按 1 次 ESC 直接退回生产页；
-        // 若某版本先退回「一键补齐清单」，再补按 1 次 ESC 退回生产页，严禁无界盲按。
-        await _runner.RunAsync(hwnd, new Step(
+        // 若某版本先退回「一键补齐清单」，再补按 1 次 ESC 退回生产页；
+        // 使用单帧从深到浅的模态层级分类（price-change-dialog → replenish-popup → production → specops-home），
+        // 防止半透明遮罩下露出的顶栏「全部类型」让弹窗尚未关闭就提前通过校验。
+        await pressEscStepAsync(
             "关闭价格变动提醒弹窗",
-            () => _input.PressEscape(),
-            async () => await _probe.WhichScreenAsync(hwnd,
-                [AnchorKeys.Production, AnchorKeys.ReplenishPopup, AnchorKeys.SpecOpsHome]) is not null,
-            TimeSpan.FromSeconds(6), RetryOnce: false), ct);
+            [AnchorKeys.ReplenishPopup, AnchorKeys.Production, AnchorKeys.SpecOpsHome],
+            ct);
 
-        if (await _probe.IsOnAsync(hwnd, AnchorKeys.ReplenishPopup))
+        if (await detectOverlayScreenAsync(ct) == AnchorKeys.ReplenishPopup)
         {
-            await _runner.RunAsync(hwnd, new Step(
+            await pressEscStepAsync(
                 "关闭一键补齐清单",
-                () => _input.PressEscape(),
-                async () => await _probe.WhichScreenAsync(hwnd,
-                    [AnchorKeys.Production, AnchorKeys.SpecOpsHome]) is not null,
-                TimeSpan.FromSeconds(6), RetryOnce: false), ct);
+                [AnchorKeys.Production, AnchorKeys.SpecOpsHome],
+                ct);
         }
     }
 
@@ -638,18 +679,16 @@ public sealed class CraftStartFlow
             _ => _probe.IsOnAsync(hwnd, AnchorKeys.SpecOpsHome),
             async token =>
             {
-                if (await _probe.IsOnAsync(hwnd, AnchorKeys.Production))
-                    return AnchorKeys.Production;
-                if (await _probe.IsOnAsync(hwnd, AnchorKeys.ReplenishPopup))
-                    return AnchorKeys.ReplenishPopup;
-                if (await _probe.IsPriceChangeDialogVisibleAsync(hwnd, token))
-                    return PriceChangeDialogScreen;
-                return null;
+                string? overlay = await _probe.DetectCraftOverlayScreenAsync(hwnd, token);
+                return overlay is PriceChangeDialogScreen or AnchorKeys.ReplenishPopup or AnchorKeys.Production
+                    ? overlay
+                    : null;
             },
             (stepName, targets, token) => _runner.RunAsync(hwnd, new Step(
                 stepName,
                 () => _input.PressEscape(),
-                async () => await _probe.WhichScreenAsync(hwnd, targets) is not null,
+                async () => await _probe.DetectCraftOverlayScreenAsync(hwnd, token) is { } landed
+                    && targets.Contains(landed),
                 TimeSpan.FromSeconds(6), RetryOnce: false), token),
             _log,
             ct);

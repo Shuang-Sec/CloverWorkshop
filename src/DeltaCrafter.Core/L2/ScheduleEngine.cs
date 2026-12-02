@@ -218,7 +218,7 @@ public sealed class ScheduleEngine
         return entry;
     }
 
-    /// <summary>线程安全地复制持久化待上架队列快照；若手工编辑的旧条目缺少 Id，自动补齐并落盘。</summary>
+    /// <summary>线程安全地复制持久化待上架队列快照；自动剔除损坏空条目，并为手工编辑缺少 Id 的条目补齐 Id 并落盘。</summary>
     internal IReadOnlyList<PendingMarketSale> SnapshotPendingSales()
     {
         lock (_gate)
@@ -227,7 +227,7 @@ public sealed class ScheduleEngine
             if (list is null || list.Count == 0)
                 return [];
 
-            bool patched = false;
+            bool patched = list.RemoveAll(item => item is null) > 0;
             foreach (var item in list)
             {
                 if (string.IsNullOrWhiteSpace(item.Id))
@@ -250,7 +250,7 @@ public sealed class ScheduleEngine
         {
             var list = State.PendingSales;
             if (list is null) return false;
-            var found = list.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.Ordinal));
+            var found = list.FirstOrDefault(s => s is not null && string.Equals(s.Id, id, StringComparison.Ordinal));
             if (found is null || found.DesiredQuantity == quantity)
                 return false;
             found.DesiredQuantity = quantity;
@@ -269,7 +269,7 @@ public sealed class ScheduleEngine
             var list = State.PendingSales;
             if (list is null || list.Count == 0)
                 return false;
-            int removed = list.RemoveAll(s => string.Equals(s.Id, id, StringComparison.Ordinal));
+            int removed = list.RemoveAll(s => s is null || string.Equals(s.Id, id, StringComparison.Ordinal));
             if (removed == 0) return false;
             Save();
             return true;
@@ -277,8 +277,8 @@ public sealed class ScheduleEngine
     }
 
     /// <summary>
-    /// 在进入交易行前清理无效、对应设施已关闭自动上架、或超过留存上限的陈旧待售条目，
-    /// 保证用户关闭某工位自动上架或长期停机重启后不会意外卖出陈旧库存。
+    /// 在进入交易行前清理无效、对应设施不存在或已关闭自动上架、或超过留存上限的陈旧待售条目，
+    /// 保证用户关闭某工位自动上架、状态文件损坏或长期停机重启后不会崩溃或意外卖出陈旧库存。
     /// </summary>
     internal IReadOnlyList<(PendingMarketSale Sale, string Reason)> PrunePendingSales(
         CraftPlanConfig plan, TimeSpan maxAge)
@@ -291,15 +291,27 @@ public sealed class ScheduleEngine
 
             var pruned = new List<(PendingMarketSale Sale, string Reason)>();
             var kept = new List<PendingMarketSale>(list.Count);
+            bool droppedNull = false;
             var now = _clock.Now;
             foreach (var item in list)
             {
+                if (item is null)
+                {
+                    droppedNull = true;
+                    continue;
+                }
                 if (string.IsNullOrWhiteSpace(item.DisplayName) && string.IsNullOrWhiteSpace(item.MatchName))
                 {
                     pruned.Add((ClonePendingSale(item), "待售条目名称为空"));
                     continue;
                 }
-                if (!plan.For(item.Facility).AutoSell)
+                var facilityPlan = plan.Facilities.FirstOrDefault(f => f.Key == item.Facility);
+                if (facilityPlan is null)
+                {
+                    pruned.Add((ClonePendingSale(item), "待售条目所属设施无效"));
+                    continue;
+                }
+                if (!facilityPlan.AutoSell)
                 {
                     pruned.Add((ClonePendingSale(item), "该设施已关闭自动上架"));
                     continue;
@@ -311,7 +323,7 @@ public sealed class ScheduleEngine
                 }
                 kept.Add(item);
             }
-            if (pruned.Count > 0)
+            if (pruned.Count > 0 || droppedNull)
             {
                 State.PendingSales = kept;
                 Save();
