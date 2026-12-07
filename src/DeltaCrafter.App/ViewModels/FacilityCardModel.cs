@@ -57,10 +57,18 @@ public sealed partial class FacilityCardModel : ObservableObject
     public void UpdatePlan(FacilityPlan? plan, bool globalAutoSellEnabled, ProfitMarketSnapshot? marketSnapshot = null)
     {
         PlanTag = DashboardPresentation.DescribeFacilityPlanTag(plan, globalAutoSellEnabled);
-        var hint = DashboardPresentation.ResolveFacilityProfitHint(Key, plan, marketSnapshot,
-            ItemName is "—" or "待分配产物" ? null : ItemName);
-        ProfitHintText = hint.HasHint ? hint.ProfitText : "";
-        ProfitHintVisibility = hint.HasHint ? Visibility.Visible : Visibility.Collapsed;
+        if (_phase is FacilityPhase.Crafting or FacilityPhase.ReadyToCollect
+            && ItemName is not ("—" or "待分配产物"))
+        {
+            var hint = DashboardPresentation.ResolveFacilityProfitHint(Key, plan, marketSnapshot, ItemName);
+            ProfitHintText = hint.HasHint ? hint.ProfitText : "";
+            ProfitHintVisibility = hint.HasHint ? Visibility.Visible : Visibility.Collapsed;
+        }
+        else
+        {
+            ProfitHintText = "";
+            ProfitHintVisibility = Visibility.Collapsed;
+        }
     }
 
     public void Update(FacilityRuntime rt)
@@ -71,17 +79,9 @@ public sealed partial class FacilityCardModel : ObservableObject
         _observedAt = rt.ObservedAt;
         ItemName = string.IsNullOrEmpty(rt.ItemName) ? "待分配产物" : rt.ItemName;
 
-        if (rt.LastAssistantCraftedQuantity is >= 2 and <= 999
-            && rt.Phase is FacilityPhase.Crafting or FacilityPhase.ReadyToCollect)
-        {
-            BatchQtyText = $"×{rt.LastAssistantCraftedQuantity.Value}";
-            BatchQtyVisibility = Visibility.Visible;
-        }
-        else
-        {
-            BatchQtyText = "";
-            BatchQtyVisibility = Visibility.Collapsed;
-        }
+        string badge = DashboardPresentation.FormatBatchQuantityBadge(rt);
+        BatchQtyText = badge;
+        BatchQtyVisibility = badge.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         CanCancel = rt.Phase == FacilityPhase.Crafting;
 

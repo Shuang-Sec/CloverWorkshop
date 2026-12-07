@@ -89,11 +89,56 @@
             <Color x:Key="RatCtaForegroundColor">#140F05</Color>
             <Color x:Key="RatCtaBorderColor">#88FDE68A</Color>
             <SolidColorBrush x:Key="RatCtaBackgroundBrush" Color="#F2B94B" />
+            <SolidColorBrush x:Key="RatCtaBackgroundPointerOverBrush" Color="#F7C96B" />
+            <SolidColorBrush x:Key="RatCtaBackgroundPressedBrush" Color="#D99E2B" />
             <SolidColorBrush x:Key="RatCtaForegroundBrush" Color="#140F05" />
             <SolidColorBrush x:Key="RatCtaBorderBrush" Color="#88FDE68A" />
 
+            <!-- 状态胶囊战术青（替代 OS 紫色强调色）与遥测 KPI 语义色 -->
+            <SolidColorBrush x:Key="StatusInfoBackgroundBrush" Color="#2438BDF8" />
+            <SolidColorBrush x:Key="StatusInfoDotBrush" Color="#38BDF8" />
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityIconBackground" Color="#38BDF8" />
+            <SolidColorBrush x:Key="TelemetryIdleValueBrush" Color="#94A3B8" />
+            <SolidColorBrush x:Key="TelemetryReadyBorderBrush" Color="#66F2B94B" />
+            <SolidColorBrush x:Key="TelemetryPendingBorderBrush" Color="#66EF4455" />
+            <SolidColorBrush x:Key="TelemetryHourlyBorderBrush" Color="#5510D98D" />
+
+            <!-- 日志等级实时主题感知徽章（修复深浅实时切换读色错位） -->
+            <SolidColorBrush x:Key="LogInfoBrush" Color="#10D98D" />
+            <SolidColorBrush x:Key="LogInfoBackgroundBrush" Color="#1E10D98D" />
+            <SolidColorBrush x:Key="LogWarningBrush" Color="#F2B94B" />
+            <SolidColorBrush x:Key="LogWarningBackgroundBrush" Color="#22F2B94B" />
+            <SolidColorBrush x:Key="LogErrorBrush" Color="#FB7185" />
+            <SolidColorBrush x:Key="LogErrorBackgroundBrush" Color="#24EF4455" />
+            <SolidColorBrush x:Key="LogDebugBrush" Color="#94A3B8" />
+            <SolidColorBrush x:Key="LogDebugBackgroundBrush" Color="#18FFFFFF" />
+
             <!-- 日志行分割与快捷胶囊 -->
             <SolidColorBrush x:Key="LogRowSeparatorBrush" Color="#12FFFFFF" />
+
+            <!-- WinUI 3 系统控件 G.T.I. 战术翡翠覆写（消除系统紫色强调色割裂） -->
+            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#10D98D" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#2EE5A0" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#0CB876" />
+            <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#071610" />
+            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#071610" />
+            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#071610" />
+            <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="#0010D98D" />
+            <SolidColorBrush x:Key="ToggleSwitchStrokeOnPointerOver" Color="#002EE5A0" />
+            <SolidColorBrush x:Key="ToggleSwitchStrokeOnPressed" Color="#000CB876" />
+            <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="#10D98D" />
+            <SolidColorBrush x:Key="HyperlinkButtonForeground" Color="#10D98D" />
+            <SolidColorBrush x:Key="HyperlinkButtonForegroundPointerOver" Color="#34E8A5" />
+            <SolidColorBrush x:Key="HyperlinkButtonForegroundPressed" Color="#0CB876" />
+            <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#2610D98D" />
+            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#3810D98D" />
+            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#1E10D98D" />
+            <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#6EE7B7" />
+            <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#A7F3D0" />
+            <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#34D399" />
+            <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#7710D98D" />
+            <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#9910D98D" />
+            <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="#6610D98D" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Light">
@@ -173,10 +218,52 @@
             <Color x:Key="RatCtaForegroundColor">#FFFFFF</Color>
             <Color x:Key="RatCtaBorderColor">#4478350F</Color>
             <SolidColorBrush x:Key="RatCtaBackgroundBrush" Color="#B45309" />
+            <SolidColorBrush x:Key="RatCtaBackgroundPointerOverBrush" Color="#92400E" />
+            <SolidColorBrush x:Key="RatCtaBackgroundPressedBrush" Color="#78350F" />
             <SolidColorBrush x:Key="RatCtaForegroundBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="RatCtaBorderBrush" Color="#4478350F" />
 
+            <SolidColorBrush x:Key="StatusInfoBackgroundBrush" Color="#1A0284C7" />
+            <SolidColorBrush x:Key="StatusInfoDotBrush" Color="#0284C7" />
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityIconBackground" Color="#0284C7" />
+            <SolidColorBrush x:Key="TelemetryIdleValueBrush" Color="#64748B" />
+            <SolidColorBrush x:Key="TelemetryReadyBorderBrush" Color="#66D97706" />
+            <SolidColorBrush x:Key="TelemetryPendingBorderBrush" Color="#66E11D48" />
+            <SolidColorBrush x:Key="TelemetryHourlyBorderBrush" Color="#55059669" />
+
+            <SolidColorBrush x:Key="LogInfoBrush" Color="#047857" />
+            <SolidColorBrush x:Key="LogInfoBackgroundBrush" Color="#18059669" />
+            <SolidColorBrush x:Key="LogWarningBrush" Color="#B45309" />
+            <SolidColorBrush x:Key="LogWarningBackgroundBrush" Color="#1FD97706" />
+            <SolidColorBrush x:Key="LogErrorBrush" Color="#BE123C" />
+            <SolidColorBrush x:Key="LogErrorBackgroundBrush" Color="#1BE11D48" />
+            <SolidColorBrush x:Key="LogDebugBrush" Color="#475569" />
+            <SolidColorBrush x:Key="LogDebugBackgroundBrush" Color="#12000000" />
+
             <SolidColorBrush x:Key="LogRowSeparatorBrush" Color="#0E000000" />
+
+            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#059669" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#047857" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#065F46" />
+            <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="#00059669" />
+            <SolidColorBrush x:Key="ToggleSwitchStrokeOnPointerOver" Color="#00047857" />
+            <SolidColorBrush x:Key="ToggleSwitchStrokeOnPressed" Color="#00065F46" />
+            <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="#059669" />
+            <SolidColorBrush x:Key="HyperlinkButtonForeground" Color="#047857" />
+            <SolidColorBrush x:Key="HyperlinkButtonForegroundPointerOver" Color="#065F46" />
+            <SolidColorBrush x:Key="HyperlinkButtonForegroundPressed" Color="#064E3B" />
+            <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#1F059669" />
+            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#2E059669" />
+            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#18059669" />
+            <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#065F46" />
+            <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#064E3B" />
+            <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#047857" />
+            <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#66059669" />
+            <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#88059669" />
+            <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="#55059669" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="HighContrast">
@@ -247,10 +334,52 @@
             <Color x:Key="RatCtaForegroundColor">#000000</Color>
             <Color x:Key="RatCtaBorderColor">#FFFFFF</Color>
             <SolidColorBrush x:Key="RatCtaBackgroundBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="RatCtaBackgroundPointerOverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="RatCtaBackgroundPressedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="RatCtaForegroundBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
             <SolidColorBrush x:Key="RatCtaBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
 
+            <SolidColorBrush x:Key="StatusInfoBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="StatusInfoDotBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityIconBackground" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="TelemetryIdleValueBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="TelemetryReadyBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="TelemetryPendingBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="TelemetryHourlyBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+
+            <SolidColorBrush x:Key="LogInfoBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="LogInfoBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="LogWarningBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="LogWarningBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="LogErrorBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="LogErrorBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="LogDebugBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
+            <SolidColorBrush x:Key="LogDebugBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+
             <SolidColorBrush x:Key="LogRowSeparatorBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+
+            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchStrokeOnPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchStrokeOnPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="HyperlinkButtonForeground" Color="{ThemeResource SystemColorHotlightColor}" />
+            <SolidColorBrush x:Key="HyperlinkButtonForegroundPointerOver" Color="{ThemeResource SystemColorHotlightColor}" />
+            <SolidColorBrush x:Key="HyperlinkButtonForegroundPressed" Color="{ThemeResource SystemColorHotlightColor}" />
+            <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="{ThemeResource SystemColorWindowTextColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
@@ -278,6 +407,6 @@
     <!-- ============ 尺寸令牌 ============ -->
     <x:Double x:Key="TokenContentMaxWidth">1120</x:Double>
     <x:Double x:Key="TokenFacilityCardWidth">252</x:Double>
-    <x:Double x:Key="TokenFacilityCardHeight">172</x:Double>
+    <x:Double x:Key="TokenFacilityCardHeight">158</x:Double>
 
 </ResourceDictionary>

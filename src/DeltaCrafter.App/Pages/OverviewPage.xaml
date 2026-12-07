@@ -13,8 +13,8 @@
                 <ColumnDefinition Width="999*" MaxWidth="{StaticResource TokenContentMaxWidth}" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="1" Padding="26,10,26,16"
-                        Spacing="9">
+            <StackPanel Grid.Column="1" Padding="24,6,24,12"
+                        Spacing="7">
 
                 <controls:PageHeader Eyebrow="G.T.I. BLACK SITE // 阿萨拉特勤处后勤终端"
                                      Title="特勤工坊总览"
@@ -38,8 +38,8 @@
                 </controls:PageHeader>
 
                 <!-- 英雄指挥台卡：G.T.I. 战术潜行鼠士气章 + 状态/气泡 + 操作栏 + 能力胶囊 + 1·1·3 电台 -->
-                <Border Style="{StaticResource HeroCardBorderStyle}" Padding="16,10,16,10">
-                    <StackPanel Spacing="7">
+                <Border Style="{StaticResource HeroCardBorderStyle}" Padding="16,9,16,9">
+                    <StackPanel Spacing="6">
                         <!-- Row 0：战术潜行鼠徽章 + 状态标题/气泡 -->
                         <Grid ColumnSpacing="14">
                             <Grid.ColumnDefinitions>
@@ -114,12 +114,32 @@
                                         IsEnabled="{x:Bind Vm.IsRunning, Mode=OneWay, Converter={StaticResource InvertBool}}">
                                     <Button.Resources>
                                         <ResourceDictionary>
-                                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{ThemeResource RatCtaBackgroundPointerOverColor}" />
-                                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{ThemeResource RatCtaBackgroundPressedColor}" />
-                                            <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="{ThemeResource RatCtaForegroundColor}" />
-                                            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="{ThemeResource RatCtaForegroundColor}" />
-                                            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="{ThemeResource RatCtaBorderColor}" />
-                                            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="{ThemeResource RatCtaBorderColor}" />
+                                            <ResourceDictionary.ThemeDictionaries>
+                                                <ResourceDictionary x:Key="Default">
+                                                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#F7C96B" />
+                                                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#D99E2B" />
+                                                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#140F05" />
+                                                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#140F05" />
+                                                    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#88FDE68A" />
+                                                    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#88FDE68A" />
+                                                </ResourceDictionary>
+                                                <ResourceDictionary x:Key="Light">
+                                                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#92400E" />
+                                                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#78350F" />
+                                                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFF" />
+                                                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#FFFFFF" />
+                                                    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#4478350F" />
+                                                    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#4478350F" />
+                                                </ResourceDictionary>
+                                                <ResourceDictionary x:Key="HighContrast">
+                                                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                                    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="{ThemeResource SystemColorWindowTextColor}" />
+                                                    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="{ThemeResource SystemColorWindowTextColor}" />
+                                                </ResourceDictionary>
+                                            </ResourceDictionary.ThemeDictionaries>
                                         </ResourceDictionary>
                                     </Button.Resources>
                                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -253,67 +273,31 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 四联 G.T.I. 特勤处遥测 KPI 栏 -->
-                <Grid ColumnSpacing="10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-
-                    <Border Grid.Column="0" Style="{StaticResource TelemetryTileStyle}" Padding="12,7,12,7">
-                        <StackPanel Spacing="0">
-                            <TextBlock Text="STATIONS · 运转" Style="{StaticResource StationCodeTextStyle}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{x:Bind Vm.KpiActiveText, Mode=OneWay}"
-                                       FontFamily="Cascadia Mono, Consolas, Segoe UI"
-                                       FontSize="17" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{x:Bind Vm.KpiActiveSubtext, Mode=OneWay}"
-                                       Style="{StaticResource MicroTagTextStyle}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Grid.Column="1" Style="{StaticResource TelemetryTileStyle}" Padding="12,7,12,7">
-                        <StackPanel Spacing="0">
-                            <TextBlock Text="READY · 得吃" Style="{StaticResource StationCodeTextStyle}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{x:Bind Vm.KpiReadyText, Mode=OneWay}"
-                                       FontFamily="Cascadia Mono, Consolas, Segoe UI"
-                                       FontSize="17" FontWeight="Bold" TextTrimming="CharacterEllipsis"
-                                       Foreground="{ThemeResource RatGoldBrush}" />
-                            <TextBlock Text="{x:Bind Vm.KpiReadySubtext, Mode=OneWay}"
-                                       Style="{StaticResource MicroTagTextStyle}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Grid.Column="2" Style="{StaticResource TelemetryTileStyle}" Padding="12,7,12,7">
-                        <StackPanel Spacing="0">
-                            <TextBlock Text="SAFE BOX · 待卖" Style="{StaticResource StationCodeTextStyle}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{x:Bind Vm.KpiSafeBoxText, Mode=OneWay}"
-                                       FontFamily="Cascadia Mono, Consolas, Segoe UI"
-                                       FontSize="17" FontWeight="Bold" TextTrimming="CharacterEllipsis"
-                                       Foreground="{ThemeResource RatRubyBrush}" />
-                            <TextBlock Text="{x:Bind Vm.KpiSafeBoxSubtext, Mode=OneWay}"
-                                       Style="{StaticResource MicroTagTextStyle}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Grid.Column="3" Style="{StaticResource TelemetryTileStyle}" Padding="12,7,12,7">
-                        <StackPanel Spacing="0">
-                            <TextBlock Text="TEKNIQ · 时产" Style="{StaticResource StationCodeTextStyle}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{x:Bind Vm.KpiHourlyText, Mode=OneWay}"
-                                       FontFamily="Cascadia Mono, Consolas, Segoe UI"
-                                       FontSize="17" FontWeight="Bold" TextTrimming="CharacterEllipsis"
-                                       Foreground="{ThemeResource RatEmeraldBrush}" />
-                            <TextBlock Text="{x:Bind Vm.KpiHourlySubtext, Mode=OneWay}"
-                                       Style="{StaticResource MicroTagTextStyle}" />
-                        </StackPanel>
-                    </Border>
-                </Grid>
+                <!-- 四联 G.T.I. 特勤处遥测 KPI 栏（宽窗 4 列横排，窄窗自动 2×2 零截断） -->
+                <ItemsRepeater ItemsSource="{x:Bind Vm.TelemetryTiles}">
+                    <ItemsRepeater.Layout>
+                        <UniformGridLayout Orientation="Horizontal"
+                                           MaximumRowsOrColumns="4"
+                                           ItemsStretch="Fill"
+                                           MinItemWidth="168"
+                                           MinColumnSpacing="10"
+                                           MinRowSpacing="8" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TelemetryTileModel">
+                            <controls:TelemetryTile Label="{x:Bind Label, Mode=OneWay}"
+                                                    ValueText="{x:Bind ValueText, Mode=OneWay}"
+                                                    Subtext="{x:Bind Subtext, Mode=OneWay}"
+                                                    Tone="{x:Bind Tone, Mode=OneWay}" />
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
 
                 <!-- 3×3 安全箱持久化待上架断点货架（仅当 PendingSales 非空时显示） -->
                 <Border Style="{StaticResource PendingShelfBorderStyle}"
                         Padding="12,7,14,7"
-                        Visibility="{x:Bind Vm.PendingSalesVisibility, Mode=OneWay}">
+                        Visibility="{x:Bind Vm.PendingSalesVisibility, Mode=OneWay}"
+                        ToolTipService.ToolTip="{x:Bind Vm.PendingSalesDetail, Mode=OneWay}">
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -370,9 +354,9 @@
                                            MaximumRowsOrColumns="2"
                                            ItemsStretch="Fill"
                                            MinItemWidth="372"
-                                           MinItemHeight="174"
+                                           MinItemHeight="160"
                                            MinColumnSpacing="12"
-                                           MinRowSpacing="10" />
+                                           MinRowSpacing="8" />
                     </ItemsRepeater.Layout>
                     <ItemsRepeater.ItemTemplate>
                         <DataTemplate x:DataType="vm:FacilityCardModel">

@@ -1,0 +1,53 @@
+<UserControl
+    x:Class="DeltaCrafter.App.Controls.TelemetryTile"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- 响应式 G.T.I. 遥测 KPI 磁贴：按 Tone 实时切换中性 / 鎏金 / 大红 / 翡翠高亮，零值不虚警。 -->
+    <Border x:Name="TileRoot"
+            Style="{StaticResource TelemetryTileStyle}"
+            Padding="12,7,12,7">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="ToneStates">
+                <VisualState x:Name="Neutral" />
+                <VisualState x:Name="Muted">
+                    <VisualState.Setters>
+                        <Setter Target="ValueLabel.Foreground" Value="{ThemeResource TelemetryIdleValueBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Gold">
+                    <VisualState.Setters>
+                        <Setter Target="TileRoot.BorderBrush" Value="{ThemeResource TelemetryReadyBorderBrush}" />
+                        <Setter Target="ValueLabel.Foreground" Value="{ThemeResource RatGoldBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Ruby">
+                    <VisualState.Setters>
+                        <Setter Target="TileRoot.BorderBrush" Value="{ThemeResource TelemetryPendingBorderBrush}" />
+                        <Setter Target="ValueLabel.Foreground" Value="{ThemeResource RatRubyBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Emerald">
+                    <VisualState.Setters>
+                        <Setter Target="TileRoot.BorderBrush" Value="{ThemeResource TelemetryHourlyBorderBrush}" />
+                        <Setter Target="ValueLabel.Foreground" Value="{ThemeResource RatEmeraldBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <StackPanel Spacing="1">
+            <TextBlock Text="{x:Bind Label, Mode=OneWay}"
+                       Style="{StaticResource StationCodeTextStyle}"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="ValueLabel"
+                       Text="{x:Bind ValueText, Mode=OneWay}"
+                       FontFamily="Cascadia Mono, Consolas, Segoe UI"
+                       FontSize="17"
+                       FontWeight="Bold"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{x:Bind Subtext, Mode=OneWay}"
+                       Style="{StaticResource MicroTagTextStyle}" />
+        </StackPanel>
+    </Border>
+</UserControl>

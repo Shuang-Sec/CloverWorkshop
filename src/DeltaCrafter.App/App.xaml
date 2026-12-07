@@ -13,7 +13,6 @@
             </ResourceDictionary.MergedDictionaries>
 
             <conv:InvertBoolConverter x:Key="InvertBool" />
-            <conv:LogLevelToBrushConverter x:Key="LogLevelBrush" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

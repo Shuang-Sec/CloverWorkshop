@@ -195,12 +195,12 @@
                 <!-- 底部 1·1·3 鼠鼠暗号信号灯条（哒 · 哒 · 哒哒哒） -->
                 <Rectangle Canvas.Left="24" Canvas.Top="80.5" Width="48" Height="9" RadiusX="4.5" RadiusY="4.5"
                            Fill="#081018" Stroke="#24384A" StrokeThickness="1" />
-                <Ellipse x:Name="Sig1" Canvas.Left="29.5" Canvas.Top="83" Width="4" Height="4" Fill="#10D98D" />
-                <Ellipse x:Name="Sig2" Canvas.Left="36.5" Canvas.Top="83" Width="4" Height="4" Fill="#10D98D" />
+                <Ellipse x:Name="Sig1" Canvas.Left="29.5" Canvas.Top="83" Width="4" Height="4" Fill="{ThemeResource SignalDotPrimaryBrush}" />
+                <Ellipse x:Name="Sig2" Canvas.Left="36.5" Canvas.Top="83" Width="4" Height="4" Fill="{ThemeResource SignalDotPrimaryBrush}" />
                 <Rectangle Canvas.Left="42.5" Canvas.Top="84.3" Width="4.2" Height="1.4" RadiusX="0.7" RadiusY="0.7" Fill="#334155" />
-                <Ellipse x:Name="Sig3" Canvas.Left="49" Canvas.Top="83" Width="4" Height="4" Fill="#F2B94B" />
-                <Ellipse x:Name="Sig4" Canvas.Left="55.2" Canvas.Top="83" Width="4" Height="4" Fill="#F2B94B" />
-                <Ellipse x:Name="Sig5" Canvas.Left="61.4" Canvas.Top="83" Width="4" Height="4" Fill="#EF4455" />
+                <Ellipse x:Name="Sig3" Canvas.Left="49" Canvas.Top="83" Width="4" Height="4" Fill="{ThemeResource SignalDotSecondaryBrush}" />
+                <Ellipse x:Name="Sig4" Canvas.Left="55.2" Canvas.Top="83" Width="4" Height="4" Fill="{ThemeResource SignalDotSecondaryBrush}" />
+                <Ellipse x:Name="Sig5" Canvas.Left="61.4" Canvas.Top="83" Width="4" Height="4" Fill="{ThemeResource SignalDotAccentBrush}" />
             </Canvas>
         </Viewbox>
     </Border>

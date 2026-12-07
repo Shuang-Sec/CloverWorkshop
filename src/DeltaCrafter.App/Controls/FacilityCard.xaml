@@ -7,7 +7,7 @@
     <!-- 总览页 2×2 工位卡片：顶部战术信号色条 + 等宽编号 + 批量/哈夫币预估收益 + 进度百分比 + 可领取高亮边框 -->
     <Border x:Name="CardRoot"
             Style="{StaticResource CardBorderStyle}"
-            Padding="15,9,15,10"
+            Padding="15,8,15,9"
             HorizontalAlignment="Stretch"
             MinHeight="{StaticResource TokenFacilityCardHeight}">
         <VisualStateManager.VisualStateGroups>
@@ -54,7 +54,7 @@
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
-        <Grid RowSpacing="6">
+        <Grid RowSpacing="5">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />

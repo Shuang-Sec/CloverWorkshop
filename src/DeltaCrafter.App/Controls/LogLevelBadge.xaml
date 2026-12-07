@@ -1,0 +1,48 @@
+<UserControl
+    x:Class="DeltaCrafter.App.Controls.LogLevelBadge"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- 运行日志等级胶囊：全部颜色走 VisualState + {ThemeResource}，深浅/高对比度实时切换零错色。 -->
+    <Border x:Name="PillRoot"
+            CornerRadius="8"
+            Background="{ThemeResource LogDebugBackgroundBrush}"
+            BorderBrush="{ThemeResource RatChipBorderBrush}"
+            BorderThickness="1"
+            Padding="7,1,7,2"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Center">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="SeverityStates">
+                <VisualState x:Name="Debug" />
+                <VisualState x:Name="Info">
+                    <VisualState.Setters>
+                        <Setter Target="PillRoot.Background" Value="{ThemeResource LogInfoBackgroundBrush}" />
+                        <Setter Target="PillRoot.BorderBrush" Value="{ThemeResource RatEmeraldBorderBrush}" />
+                        <Setter Target="LevelLabel.Foreground" Value="{ThemeResource LogInfoBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Warning">
+                    <VisualState.Setters>
+                        <Setter Target="PillRoot.Background" Value="{ThemeResource LogWarningBackgroundBrush}" />
+                        <Setter Target="PillRoot.BorderBrush" Value="{ThemeResource RatGoldBorderBrush}" />
+                        <Setter Target="LevelLabel.Foreground" Value="{ThemeResource LogWarningBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Error">
+                    <VisualState.Setters>
+                        <Setter Target="PillRoot.Background" Value="{ThemeResource LogErrorBackgroundBrush}" />
+                        <Setter Target="PillRoot.BorderBrush" Value="{ThemeResource RatRubyBorderBrush}" />
+                        <Setter Target="LevelLabel.Foreground" Value="{ThemeResource LogErrorBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <TextBlock x:Name="LevelLabel"
+                   Text="{x:Bind Text, Mode=OneWay}"
+                   Style="{StaticResource CaptionTextBlockStyle}"
+                   FontWeight="SemiBold"
+                   Foreground="{ThemeResource LogDebugBrush}" />
+    </Border>
+</UserControl>

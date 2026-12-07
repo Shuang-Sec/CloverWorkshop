@@ -53,7 +53,19 @@ public sealed record ProfitBoardRow(
     string TotalItem,
     string TotalProfitText,
     CraftMode ActiveMode,
-    bool IsEnabled);
+    bool IsEnabled)
+{
+    public bool IsHourlyActive => IsEnabled && ActiveMode == CraftMode.HourlyProfit;
+    public bool IsTotalActive => IsEnabled && ActiveMode == CraftMode.TotalProfit;
+    public string ActiveModeTag => !IsEnabled
+        ? "已停用"
+        : ActiveMode switch
+        {
+            CraftMode.HourlyProfit => "生效 · 时利",
+            CraftMode.TotalProfit => "生效 · 总利",
+            _ => "自定义",
+        };
+}
 
 /// <summary>总览页顶部四联 G.T.I. 特勤处遥测 KPI 摘要。</summary>
 public sealed record BlackSiteTelemetry(
@@ -323,6 +335,26 @@ public static class DashboardPresentation
         return $"{pct}%";
     }
 
+    /// <summary>
+    /// 提取工位卡单次批量标签（如 ×150 / ×4）。
+    /// 仅在工位处于制造中/可领取、批量位于 [2, 999] 且与当前实际在制物品一致时显示，
+    /// 防止玩家在游戏内手动改造单件物品后仍残留上一轮助手开工的旧批量。
+    /// </summary>
+    public static string FormatBatchQuantityBadge(FacilityRuntime? rt)
+    {
+        if (rt is null
+            || rt.Phase is not (FacilityPhase.Crafting or FacilityPhase.ReadyToCollect)
+            || rt.LastAssistantCraftedQuantity is not (>= 2 and <= 999))
+            return "";
+
+        if (!string.IsNullOrWhiteSpace(rt.LastAssistantCraftedItem)
+            && !string.IsNullOrWhiteSpace(rt.ItemName)
+            && TextMatch.Canonical(rt.LastAssistantCraftedItem) != TextMatch.Canonical(rt.ItemName))
+            return "";
+
+        return $"×{rt.LastAssistantCraftedQuantity.Value}";
+    }
+
     /// <summary>汇总持久化待上架队列，供总览页状态胶囊与「3×3 安全箱待上架货架」提示卡展示。</summary>
     public static PendingSalesSummary SummarizePendingSales(IReadOnlyList<PendingMarketSale>? items)
     {
@@ -465,7 +497,8 @@ public static class DashboardPresentation
 
     /// <summary>
     /// 按本地 3h 行情缓存推导单工位预估利润提示。
-    /// 利润模式显示对应口径推荐利润；自定义模式仅在所选/在制物品恰好命中缓存榜首时显示参考利润，绝不虚构。
+    /// 当传入 runningItemName（总览页实际在制/可领物品）时，严格按该物品与缓存榜首匹配，绝不把下一轮榜首利润张冠李戴到不同物品上；
+    /// 未传 runningItemName（计划页选品预估）时，利润模式显示对应口径推荐利润，自定义模式仅在命中榜首时显示参考利润。
     /// </summary>
     public static FacilityProfitHint ResolveFacilityProfitHint(
         FacilityKey key,
@@ -479,22 +512,33 @@ public static class DashboardPresentation
         var hourly = recs.HourlyProfitRecommendations?.FirstOrDefault(r => r is not null && r.Facility == key);
         var total = recs.TotalProfitRecommendations?.FirstOrDefault(r => r is not null && r.Facility == key);
 
-        if (plan is { Enabled: true, Mode: CraftMode.HourlyProfit } && hourly is not null && double.IsFinite(hourly.Profit))
+        if (!string.IsNullOrWhiteSpace(runningItemName))
         {
-            return new(true, $"{FormatHavocCoins(hourly.Profit, perHour: true)} 哈夫币", hourly.ItemName, "时利润榜");
+            string canon = TextMatch.Canonical(runningItemName);
+            bool hitHourly = hourly is not null && double.IsFinite(hourly.Profit) && TextMatch.Canonical(hourly.ItemName) == canon;
+            bool hitTotal = total is not null && double.IsFinite(total.Profit) && TextMatch.Canonical(total.ItemName) == canon;
+
+            if (plan is { Mode: CraftMode.TotalProfit } && hitTotal)
+                return new(true, $"{FormatHavocCoins(total!.Profit)} 哈夫币/轮", total.ItemName, plan.Enabled ? "总利润榜" : "榜首参考");
+            if (hitHourly)
+                return new(true, $"{FormatHavocCoins(hourly!.Profit, perHour: true)} 哈夫币", hourly.ItemName,
+                    plan is { Enabled: true, Mode: CraftMode.HourlyProfit } ? "时利润榜" : "榜首参考");
+            if (hitTotal)
+                return new(true, $"{FormatHavocCoins(total!.Profit)} 哈夫币/轮", total.ItemName,
+                    plan is { Enabled: true, Mode: CraftMode.TotalProfit } ? "总利润榜" : "榜首参考");
+
+            return new(false, "", "", "");
         }
+
+        if (plan is { Enabled: true, Mode: CraftMode.HourlyProfit } && hourly is not null && double.IsFinite(hourly.Profit))
+            return new(true, $"{FormatHavocCoins(hourly.Profit, perHour: true)} 哈夫币", hourly.ItemName, "时利润榜");
 
         if (plan is { Enabled: true, Mode: CraftMode.TotalProfit } && total is not null && double.IsFinite(total.Profit))
-        {
             return new(true, $"{FormatHavocCoins(total.Profit)} 哈夫币/轮", total.ItemName, "总利润榜");
-        }
 
-        string probeName = !string.IsNullOrWhiteSpace(runningItemName)
-            ? runningItemName
-            : (plan?.ItemName ?? "");
-        if (!string.IsNullOrWhiteSpace(probeName))
+        if (!string.IsNullOrWhiteSpace(plan?.ItemName))
         {
-            string canon = TextMatch.Canonical(probeName);
+            string canon = TextMatch.Canonical(plan.ItemName);
             if (hourly is not null && double.IsFinite(hourly.Profit) && TextMatch.Canonical(hourly.ItemName) == canon)
                 return new(true, $"{FormatHavocCoins(hourly.Profit, perHour: true)} 哈夫币", hourly.ItemName, "榜首参考");
             if (total is not null && double.IsFinite(total.Profit) && TextMatch.Canonical(total.ItemName) == canon)
@@ -557,9 +601,13 @@ public static class DashboardPresentation
         }
 
         int active = crafting + ready;
-        string activeSub = manual > 0
-            ? $"{crafting} 在制 · {manual} 需人工"
-            : ready > 0 ? $"{crafting} 在制 · {ready} 待领" : "特勤处实时工位";
+        string activeSub = (ready > 0, manual > 0) switch
+        {
+            (true, true) => $"{crafting} 在制 · {ready} 待领 · {manual} 需人工",
+            (false, true) => $"{crafting} 在制 · {manual} 需人工",
+            (true, false) => $"{crafting} 在制 · {ready} 待领",
+            _ => "特勤处实时工位",
+        };
 
         int pending = Math.Max(0, pendingSaleCount);
         string safeBoxText = pending <= SafeBoxSlotCount
@@ -569,7 +617,7 @@ public static class DashboardPresentation
             ? "原子检查点已锁存"
             : "安全箱货架已清空";
 
-        // 仅汇总已启用且处于「每小时利润最高」模式（或匹配时利润榜首）且行情有效的工位，绝不虚构
+        // 仅汇总未受阻且当前在制/计划命中时利润榜首的有效正收益工位，绝不虚构或计入需人工阻塞工位
         double hourlySum = 0;
         int hourlyMatched = 0;
         if (snapshot?.Recommendations?.HourlyProfitRecommendations is { } hourlyList)
@@ -582,9 +630,21 @@ public static class DashboardPresentation
                 if (h is null || !double.IsFinite(h.Profit) || h.Profit <= 0) continue;
 
                 var rt = runtimes?.FirstOrDefault(r => r is not null && r.Key == key);
-                bool matchesHourly = fp.Mode == CraftMode.HourlyProfit
-                    || (!string.IsNullOrWhiteSpace(rt?.ItemName) && TextMatch.Canonical(rt!.ItemName) == TextMatch.Canonical(h.ItemName))
-                    || (!string.IsNullOrWhiteSpace(fp.ItemName) && TextMatch.Canonical(fp.ItemName) == TextMatch.Canonical(h.ItemName));
+                if (rt?.Phase == FacilityPhase.NeedsManual) continue;
+
+                bool matchesHourly;
+                if (rt is { Phase: FacilityPhase.Crafting or FacilityPhase.ReadyToCollect }
+                    && !string.IsNullOrWhiteSpace(rt.ItemName))
+                {
+                    matchesHourly = TextMatch.Canonical(rt.ItemName) == TextMatch.Canonical(h.ItemName);
+                }
+                else
+                {
+                    matchesHourly = fp.Mode == CraftMode.HourlyProfit
+                        || (!string.IsNullOrWhiteSpace(fp.ItemName)
+                            && TextMatch.Canonical(fp.ItemName) == TextMatch.Canonical(h.ItemName));
+                }
+
                 if (matchesHourly)
                 {
                     hourlySum += h.Profit;
@@ -596,7 +656,7 @@ public static class DashboardPresentation
         bool hasHourly = hourlyMatched > 0;
         string hourlyText = hasHourly ? FormatHavocCoins(hourlySum, perHour: true) : "—";
         string hourlySub = hasHourly
-            ? $"哈夫币 · 计入 {hourlyMatched} 台榜首"
+            ? (active > 0 ? $"哈夫币 · 计入 {hourlyMatched} 台榜首" : $"计划预估 · {hourlyMatched} 台榜首")
             : snapshot is null ? "等待 3h 行情缓存" : "自定义 / 总利润排产";
 
         return new(
@@ -674,6 +734,18 @@ public static class DashboardPresentation
             parts.Add(cleanToken);
 
         return string.Join(' ', parts);
+    }
+
+    /// <summary>判断日志搜索框中是否已包含指定完整快捷筛选词（大小写无关）。</summary>
+    public static bool HasLogSearchToken(string? currentQuery, string token)
+    {
+        if (string.IsNullOrWhiteSpace(currentQuery) || string.IsNullOrWhiteSpace(token))
+            return false;
+
+        string cleanToken = token.Trim();
+        return currentQuery
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Any(p => string.Equals(p, cleanToken, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

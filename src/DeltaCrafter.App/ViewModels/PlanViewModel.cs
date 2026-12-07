@@ -241,9 +241,12 @@ public sealed partial class PlanViewModel : ObservableObject
             fm.UpdateProfitHint(snap);
 
         var rows = DashboardPresentation.BuildProfitBoardRows(snap, _host.Plan);
-        ProfitBoardRows.Clear();
-        foreach (var row in rows)
-            ProfitBoardRows.Add(row);
+        if (ProfitBoardRows.Count != rows.Count || !ProfitBoardRows.SequenceEqual(rows))
+        {
+            ProfitBoardRows.Clear();
+            foreach (var row in rows)
+                ProfitBoardRows.Add(row);
+        }
 
         if (snap is not null && rows.Count > 0)
         {

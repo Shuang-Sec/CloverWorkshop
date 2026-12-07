@@ -7,29 +7,29 @@
 - **版本迭代**：`Directory.Build.props` 升级至 `0.5.0-fix.1`（`AssemblyVersion` / `FileVersion` 同步 `0.5.0.1`），延续独立配置隔离 `%LocalAppData%\DeltaCrafterFixed` 与 `DeltaCrafter.Fixed.exe`，老版本无痛平滑升级。
 - **重塑纯正《三角洲行动》G.T.I. 战术鼠鼠视觉体系（告别幼稚卡通仓鼠）**：
   - 全新设计 **G.T.I. 四目 GPNVG-18 全景夜视仪战术潜行鼠士气章** 应用图标（256×256 `AppIcon.png` / `docs/images/logo-mascot.png` 与 7 尺寸 `16–256px` `AppIcon.ico`），并完全重写 `Controls/RatMascotView.xaml` 矢量徽标：带缺口暗灰战术鼠耳、ComTac 战术耳罩与麦杆、半面呼吸面罩、随 `RatMood` 实时变色的 4 颗 GPNVG-18 镜片、`HappyLoot` 大红钻石标与底部 **`1·1·3` 鼠鼠和平暗号灯条**；
-  - `Design/Tokens.xaml` 升级为 **G.T.I. 信号翠绿 `#10D98D` × 哈夫币鎏金 `#F2B94B` × 大红 `#EF4455`** 语义色板，扩展至 **63 键三主题（`Default` 深色黑夜战术 / `Light` 浅色白昼简报 / `HighContrast` 高对比度）100% 对等校验**，全站坚持圆角不变量。
+  - `Design/Tokens.xaml` 升级为 **G.T.I. 信号翠绿 `#10D98D` × 哈夫币鎏金 `#F2B94B` × 大红 `#EF4455` × 战术青 `#38BDF8`** 语义色板，统一覆写 `ToggleSwitch`、`ToggleButton`、`HyperlinkButton`、`NavigationView` 激活条、`InfoBar` 与 `StatusBadge(Info)`（消除系统默认强调色割裂），扩展至 **102 键三主题（`Default` / `Light` / `HighContrast`）100% 对等校验**，全站坚持圆角不变量；同时修复总览主 CTA 悬停态与日志等级徽标在实时深浅切换下的颜色错位（新增 `Controls/LogLevelBadge` 替代旧 `Application.Current.Resources` 转换器）。
 - **全四页深度界面完善与鼠鼠文化工程映射**：
-  - **主窗口外壳（`MainWindow`）**：标题栏新增 `1·1·3` 鼠鼠暗号微信号灯条；侧边栏底部新增 **一键深浅主题切换**（`白昼简报（浅色） ↔ 黑夜战术（深色）`），与设置页下拉框双向同步落盘；支持子页 `NavigateTo` 快捷跳转并优化初始 DPI 自适应逻辑窗口尺寸（`1240×920` 并夹紧显示器 `WorkArea`）；
-  - **总览指挥台（`OverviewPage` / `OverviewViewModel` / `FacilityCard` / `SafeBoxBadge`）**：
+  - **主窗口外壳（`MainWindow`）**：标题栏新增 `1·1·3` 鼠鼠暗号微信号灯条并支持窄窗自适应分级隐藏（`< 640px` / `< 560px` 零遮挡窗口控制键）；`CompactModeThresholdWidth` 下调至 `420px` 避免 520px 窄窗汉堡键覆盖眉标；侧边栏底部新增 **一键深浅主题切换**，与设置页下拉框双向同步落盘；支持子页 `NavigateTo` 快捷跳转并优化初始 DPI 自适应逻辑窗口尺寸（`1240×920` 并夹紧显示器 `WorkArea`）；
+  - **总览指挥台（`OverviewPage` / `OverviewViewModel` / `FacilityCard` / `SafeBoxBadge` / `TelemetryTile`）**：
     - `PageHeader` 新增等宽战术眉标（`G.T.I. BLACK SITE // 阿萨拉特勤处后勤终端`）与右侧 **自动推导鼠鼠流派徽章**（`囤囤鼠 · 印钞流` / `哈基蜂 · 均衡流` / `跑刀鼠 · 速出回血` / `卡战备 · 自给流` / `倒爷鼠 · 定向出货`）；
     - 英雄指挥台内置 **可点击「对暗号」切换的 10 条阿萨拉后勤电台播报**，支持在设置页切换 **「鼠鼠电台 / 精简战术」** 双文案风格（`AppSettings.CopyTone`，向后兼容旧版 `settings.json`）；
-    - 新增 **四联 G.T.I. 遥测 KPI 栏**（运转工位 / 得吃待领 / 3×3 待卖 / 预估时产哈夫币，基于本地 `profit-market.json` 缓存绝不虚构）；
-    - 升级待上架断点货架为 **「3×3 安全箱待上架货架」**（全新 `Controls/SafeBoxBadge` 9 格主题感知微缩格阵 + 逐件物品胶囊）；
-    - `FacilityCard` 新增顶部圆角工位信号色条、`TECH-01`~`ARMOR-04` 战术编号、单次批量标签（`×150`/`×4`）、缓存哈夫币收益提示、进度条百分比、`PhaseReady` 暖金「得吃 · 可领」高亮边框，并修复 `UniformGridLayout` 底栏行高不足导致策略胶囊与「取消制造」按钮被纵向压缩的布局缺陷；值班动态卡新增「查看全部日志 →」直达链接；
+    - 新增 **响应式四联 G.T.I. 遥测 KPI 栏（`Controls/TelemetryTile`）**：宽窗 4 列横排、窄窗自动 2×2 折行零截断，零值呈中性静音态、活跃态点亮鎏金/大红/翡翠语义边框；严格排除需人工阻塞工位与非榜首在制物品防时产虚高，并准确汇总 `在制 · 待领 · 需人工` 三态副标；
+    - 升级待上架断点货架为 **「3×3 安全箱待上架货架」**（全新 `Controls/SafeBoxBadge` 9 格主题感知微缩格阵 + 逐件物品胶囊 + 完整悬停摘要）；
+    - `FacilityCard` 新增顶部圆角工位信号色条、`TECH-01`~`ARMOR-04` 战术编号、同物品防残留单次批量标签（`DashboardPresentation.FormatBatchQuantityBadge`）、严格按当前在制物品匹配的缓存哈夫币收益提示（杜绝把下轮榜首利润挂到不同物品名下）、进度条百分比与 `PhaseReady` 暖金「得吃 · 可领」高亮边框；值班动态卡新增「查看全部日志 →」直达链接；
   - **制造计划页（`PlanPage` / `PlanViewModel` / `ProfitPlanService`）**：
-    - `ProfitPlanService` 暴露只读 `LatestSnapshot` 并在行情更新时同步刷新总览与计划页；
-    - 新增 **「囤囤鼠行情速览 · 哈夫币利润榜（3H CACHE）」** 2×2 四工位时利/总利对比卡；
-    - 2×2 设施配置卡新增等宽编号、实时预估收益副标，并将易在 WinUI 3 经典绑定下出现视觉歧义的 `CheckBox` 升级为风格统一且文案明确的 **「自动上架 / 留仓自用」`ToggleSwitch`**（完整保留 `AutoSuggestBox` 经典 `{Binding}` 与失焦落盘契约）；
+    - `ProfitPlanService` 暴露只读 `LatestSnapshot` 并在行情更新时同步刷新总览与计划页；顶部「调度与补料策略 | 交易行自动上架」宽窗（`≥ 820px`）自动双列并排、窄窗单列堆叠；
+    - 新增 **「囤囤鼠行情速览 · 哈夫币利润榜（3H CACHE）」** 2×2 四工位时利/总利对比卡（含 `生效 · 时利` / `生效 · 总利` / `自定义` 实时激活标识、窄窗标题防裁切 `WrapPanel` 与原地差量更新零闪烁）；
+    - 2×2 设施配置卡新增等宽编号、实时预估收益副标，并将 `CheckBox` 升级为风格统一且文案明确的 **「自动上架 / 留仓自用」G.T.I. 翡翠 `ToggleSwitch`**（完整保留 `AutoSuggestBox` 经典 `{Binding}` 与失焦落盘契约）；
   - **运行日志与工坊设置（`LogPage` / `SettingsPage`）**：
-    - 运行日志页新增 `# 交易行上架` / `# OCR 识别` / `# 利润行情` / `# 制造计划` / `# 仅警告/错误` 快捷筛选胶囊与等宽行分隔；
+    - 运行日志页新增带实时激活高亮的 `# 交易行上架` / `# OCR 识别` / `# 利润行情` / `# 制造计划` / `# 仅警告/错误` `ToggleButton` 快捷筛选胶囊、`Controls/LogLevelBadge` 双主题自适应等级徽标与等宽行分隔；
     - 设置页新增 **「电台文案风格」** 配置项，关于英雄卡内嵌可折叠 **「三角洲『鼠鼠文化』× 工程安全红线对照」** 速查面板。
 - **中英双语 GitHub 项目主页与全套实拍截图同步升级**：
   - 新增完整原生英文文档 [README.en.md](README.en.md) 并与 [README.md](README.md) 顶部互链；同步更新 `scripts/Test-ReleasePrivacy.ps1` 与 `scripts/build-release.ps1` 纳入 `README.en.md` 扫描与打包；
-  - 重绘中英双版 **G.T.I. Black Site 视觉横幅**（`docs/images/banner-hero.jpg` / `banner-hero.en.jpg`）与 **双语端到端闭环架构图**（`docs/images/architecture-pipeline.svg` / `architecture-pipeline.en.svg`）；
-  - 实机启动独立 `--data-dir` 沙盒 WinUI 3 应用，新增/更新 **5 张全页实拍截图**（深/浅双主题总览、制造计划与行情速览、运行日志、工坊设置与关于卡）并全部嵌至中英文 GitHub 主页。
-- **验证**：新增 32 项单元测试覆盖流派推导、哈夫币格式化、单工位收益提示、行情速览表、四联遥测 KPI、3×3 安全箱占用与胶囊截断、10 条电台索引回绕、精简战术文案、日志快捷词切换与旧版 `settings.json` 兼容加载；Release x64 零警告零错误，单元测试 **1154 通过、0 失败、0 跳过**；通过 `Tokens.xaml` 63 键三主题对等校验、独立 `--data-dir` 沙盒全 4 页 + 680px 窄窗渲染与交互实测（电台切换、`AutoSuggestBox` 4 卡回填、日志筛选计数同步、深浅主题一键切换），以及完整 `scripts/build-release.ps1` 自包含打包与 `Test-ReleasePrivacy.ps1` `Source` / `Package` 双模式隐私脱敏扫描。
+  - 重绘中英双版 **G.T.I. Black Site 视觉横幅**（`docs/images/banner-hero.jpg` / `banner-hero.en.jpg`）与 **双语端到端闭环架构图**（`docs/images/architecture-pipeline.svg` / `architecture-pipeline.en.svg`，扩充跨平台字体安全边距）；
+  - 实机启动独立 `--data-dir` 沙盒 WinUI 3 应用，重拍并更新 **5 张零裁切全页实拍截图**（深/浅双主题总览、制造计划首屏全览、带错峰时间戳的运行日志、工坊设置与关于卡）并全部嵌至中英文 GitHub 主页。
+- **验证**：单元测试累计 **1163 通过、0 失败、0 跳过**（Release x64 零警告零错误，新增覆盖在制物品利润防错挂、需人工工位排除、三态副标汇总、手动换品批量防残留、`HasLogSearchToken` 与 `ProfitBoardRow` 激活态等回归测试）；通过 `Tokens.xaml` **102 键**三主题 100% 对等校验、独立 `--data-dir` 沙盒 19 项实时交互断言与 520px/680px 窄窗 + 浅色日志主题实拍核验，以及完整 `scripts/build-release.ps1` 自包含打包与 `Test-ReleasePrivacy.ps1` `Source` / `Package` 双模式隐私脱敏扫描。
 
-## [Unreleased]
+### 以下为合并入 `0.5.0-fix.1` 的前期深度修复与演进记录（2026-11-28 – 2026-12-07）
 
 ### 2026-12-07 全新「洲鼠工坊 · DeltaRat Forge」品牌视觉、战术鼠鼠 WinUI 3 界面重构与 GitHub 主页升级
 

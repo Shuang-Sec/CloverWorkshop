@@ -23,6 +23,15 @@ public sealed partial class PlanPage : Page
         Vm.RefreshDoctrineAndBoard();
     }
 
+    private void OnTopSettingsSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        bool twoCol = e.NewSize.Width >= 820;
+        TopCol1.Width = twoCol ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        TopSettingsGrid.ColumnSpacing = twoCol ? 12 : 0;
+        Grid.SetRow(AuctionCard, twoCol ? 0 : 1);
+        Grid.SetColumn(AuctionCard, twoCol ? 1 : 0);
+    }
+
     /// <summary>DataContext 就绪或变化时用模型值回填显示。挂 DataContextChanged 而非 Loaded:
     /// ItemsRepeater 会复用模板控件,复用瞬间若不回填,上一个设施的残留文本
     /// 会在失焦落盘时写进当前设施——必须在换绑当下同步。</summary>

@@ -125,6 +125,13 @@ public sealed partial class MainWindow : Window
         ThemeToggleIcon.Glyph = isDark ? "\uE706" : "\uE708";
     }
 
+    private void OnTitleBarSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        double w = e.NewSize.Width;
+        SignalChip.Visibility = w >= 640 ? Visibility.Visible : Visibility.Collapsed;
+        VersionChip.Visibility = w >= 560 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void ApplyDpiAwareInitialSize()
     {
         nint hwnd = WindowNative.GetWindowHandle(this);

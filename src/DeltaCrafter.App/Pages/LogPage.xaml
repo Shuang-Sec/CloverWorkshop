@@ -57,25 +57,21 @@
                                    Style="{StaticResource MicroTagTextStyle}"
                                    VerticalAlignment="Center"
                                    Margin="0,0,2,0" />
-                        <Button Content="# 交易行上架"
-                                Command="{x:Bind Vm.ToggleQuickTokenCommand}"
-                                CommandParameter="上架"
-                                Padding="9,2,9,3" FontSize="11.5" />
-                        <Button Content="# OCR 识别"
-                                Command="{x:Bind Vm.ToggleQuickTokenCommand}"
-                                CommandParameter="OCR"
-                                Padding="9,2,9,3" FontSize="11.5" />
-                        <Button Content="# 利润行情"
-                                Command="{x:Bind Vm.ToggleQuickTokenCommand}"
-                                CommandParameter="行情"
-                                Padding="9,2,9,3" FontSize="11.5" />
-                        <Button Content="# 制造计划"
-                                Command="{x:Bind Vm.ToggleQuickTokenCommand}"
-                                CommandParameter="计划"
-                                Padding="9,2,9,3" FontSize="11.5" />
-                        <Button Content="# 仅警告/错误"
-                                Command="{x:Bind Vm.FilterWarningsOnlyCommand}"
-                                Padding="9,2,9,3" FontSize="11.5" />
+                        <ToggleButton Content="# 交易行上架"
+                                      IsChecked="{x:Bind Vm.IsQuickSellActive, Mode=TwoWay}"
+                                      Padding="9,2,9,3" FontSize="11.5" />
+                        <ToggleButton Content="# OCR 识别"
+                                      IsChecked="{x:Bind Vm.IsQuickOcrActive, Mode=TwoWay}"
+                                      Padding="9,2,9,3" FontSize="11.5" />
+                        <ToggleButton Content="# 利润行情"
+                                      IsChecked="{x:Bind Vm.IsQuickProfitActive, Mode=TwoWay}"
+                                      Padding="9,2,9,3" FontSize="11.5" />
+                        <ToggleButton Content="# 制造计划"
+                                      IsChecked="{x:Bind Vm.IsQuickPlanActive, Mode=TwoWay}"
+                                      Padding="9,2,9,3" FontSize="11.5" />
+                        <ToggleButton Content="# 仅警告/错误"
+                                      IsChecked="{x:Bind Vm.IsWarningsOnlyActive, Mode=TwoWay}"
+                                      Padding="9,2,9,3" FontSize="11.5" />
                         <Button Content="重置"
                                 Command="{x:Bind Vm.ResetFilterCommand}"
                                 Padding="9,2,9,3" FontSize="11.5" />
@@ -113,19 +109,9 @@
                                                    Text="{x:Bind TimeText}"
                                                    Style="{StaticResource MonoCaptionTextStyle}"
                                                    VerticalAlignment="Center" />
-                                        <Border Grid.Column="1"
-                                                CornerRadius="8"
-                                                Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                                                BorderBrush="{ThemeResource RatChipBorderBrush}"
-                                                BorderThickness="1"
-                                                Padding="6,1,6,2"
-                                                HorizontalAlignment="Left"
-                                                VerticalAlignment="Center">
-                                            <TextBlock Text="{x:Bind LevelText}"
-                                                       Style="{StaticResource CaptionTextBlockStyle}"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{x:Bind Level, Converter={StaticResource LogLevelBrush}}" />
-                                        </Border>
+                                        <controls:LogLevelBadge Grid.Column="1"
+                                                                Level="{x:Bind Level}"
+                                                                Text="{x:Bind LevelText}" />
                                         <TextBlock Grid.Column="2"
                                                    Text="{x:Bind Message}"
                                                    FontFamily="Cascadia Mono, Segoe UI, Microsoft YaHei UI"

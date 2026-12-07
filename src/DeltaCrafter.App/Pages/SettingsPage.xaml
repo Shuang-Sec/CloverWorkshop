@@ -12,8 +12,8 @@
                 <ColumnDefinition Width="999*" MaxWidth="{StaticResource TokenContentMaxWidth}" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="1" Padding="{StaticResource TokenPagePadding}"
-                        Spacing="{StaticResource TokenGapM}">
+            <StackPanel Grid.Column="1" Padding="24,12,24,20"
+                        Spacing="9">
 
                 <controls:PageHeader Eyebrow="SYSTEM CONFIG // 终端绑定与防打扰设置"
                                      Title="工坊设置"
@@ -152,8 +152,8 @@
                 </controls:SettingCard>
 
                 <!-- 关于洲鼠工坊英雄卡 -->
-                <Border Style="{StaticResource HeroCardBorderStyle}" Margin="0,8,0,0">
-                    <StackPanel Spacing="12">
+                <Border Style="{StaticResource HeroCardBorderStyle}" Padding="18,12,18,12" Margin="0,4,0,0">
+                    <StackPanel Spacing="9">
                         <Grid ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />

@@ -15,9 +15,9 @@
                 <VisualState x:Name="Info">
                     <VisualState.Setters>
                         <Setter Target="Root.Background"
-                                Value="{ThemeResource SystemFillColorAttentionBackgroundBrush}" />
+                                Value="{ThemeResource StatusInfoBackgroundBrush}" />
                         <Setter Target="Dot.Fill"
-                                Value="{ThemeResource SystemFillColorAttentionBrush}" />
+                                Value="{ThemeResource StatusInfoDotBrush}" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="Success">

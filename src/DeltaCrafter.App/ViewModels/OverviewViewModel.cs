@@ -11,6 +11,30 @@ using Serilog.Events;
 
 namespace DeltaCrafter.App.ViewModels;
 
+/// <summary>总览页单个遥测 KPI 磁贴模型，原地刷新属性避免集合重建抖动。</summary>
+public sealed partial class TelemetryTileModel : ObservableObject
+{
+    [ObservableProperty] private string label = "";
+    [ObservableProperty] private string valueText = "";
+    [ObservableProperty] private string subtext = "";
+    [ObservableProperty] private TelemetryTone tone = TelemetryTone.Neutral;
+
+    public TelemetryTileModel(string label, string valueText, string subtext, TelemetryTone tone)
+    {
+        this.label = label;
+        this.valueText = valueText;
+        this.subtext = subtext;
+        this.tone = tone;
+    }
+
+    public void Update(string valueText, string subtext, TelemetryTone tone)
+    {
+        ValueText = valueText;
+        Subtext = subtext;
+        Tone = tone;
+    }
+}
+
 /// <summary>
 /// 总览页（洲鼠工坊 G.T.I. 指挥台）:战术鼠鼠士气章、运行状态、1·1·3 暗号电台、
 /// 四联遥测 KPI、3×3 安全箱待上架断点货架、四张 2×2 设施卡、最近动态与手动/单步操作。
@@ -22,8 +46,13 @@ public sealed partial class OverviewViewModel : ObservableObject
     private readonly AppHost _host;
     private readonly DispatcherQueue _dq = DispatcherQueue.GetForCurrentThread();
     private readonly DispatcherQueueTimer _ticker;
+    private readonly TelemetryTileModel _tileActive = new("STATIONS · 运转", "0 / 4", "特勤处实时工位", TelemetryTone.Neutral);
+    private readonly TelemetryTileModel _tileReady = new("READY · 得吃", "0 工位", "暂无完工产物", TelemetryTone.Muted);
+    private readonly TelemetryTileModel _tileSafeBox = new("SAFE BOX · 待卖", "0 / 9", "安全箱货架已清空", TelemetryTone.Muted);
+    private readonly TelemetryTileModel _tileHourly = new("TEKNIQ · 时产", "—", "等待 3h 行情缓存", TelemetryTone.Muted);
     private int _radioIndex;
 
+    public ObservableCollection<TelemetryTileModel> TelemetryTiles { get; } = [];
     public ObservableCollection<FacilityCardModel> Facilities { get; } = [];
     public ObservableCollection<string> RecentLogs { get; } = [];
     public ObservableCollection<string> PendingSaleChips { get; } = [];
@@ -51,18 +80,6 @@ public sealed partial class OverviewViewModel : ObservableObject
     [ObservableProperty] private string radioTag = "暗号 1·1·3";
     [ObservableProperty] private string radioText = "";
     [ObservableProperty] private Visibility radioVisibility = Visibility.Visible;
-
-    // 顶部四联遥测 KPI
-    [ObservableProperty] private string kpiActiveText = "0 / 4";
-    [ObservableProperty] private string kpiActiveSubtext = "特勤处实时工位";
-    [ObservableProperty] private string kpiReadyText = "0 工位";
-    [ObservableProperty] private string kpiReadySubtext = "暂无完工产物";
-    [ObservableProperty] private bool kpiHasReady;
-    [ObservableProperty] private string kpiSafeBoxText = "0 / 9";
-    [ObservableProperty] private string kpiSafeBoxSubtext = "安全箱货架已清空";
-    [ObservableProperty] private bool kpiHasPending;
-    [ObservableProperty] private string kpiHourlyText = "—";
-    [ObservableProperty] private string kpiHourlySubtext = "等待 3h 行情缓存";
 
     // 能力状态胶囊
     [ObservableProperty] private string ocrEngineBadgeText = "PP-OCRv5 ONNX";
@@ -95,6 +112,10 @@ public sealed partial class OverviewViewModel : ObservableObject
     {
         _coordinator = coordinator;
         _host = host;
+        TelemetryTiles.Add(_tileActive);
+        TelemetryTiles.Add(_tileReady);
+        TelemetryTiles.Add(_tileSafeBox);
+        TelemetryTiles.Add(_tileHourly);
         foreach (var key in DashboardPresentation.SpecOpsGridOrder)
             Facilities.Add(new FacilityCardModel(key, FacilityKeys.DisplayName(key), HandleCancelAsync));
 
@@ -191,18 +212,12 @@ public sealed partial class OverviewViewModel : ObservableObject
         var chips = DashboardPresentation.SummarizePendingSaleChips(pendingItems, maxVisible: 5);
         SyncChips(PendingSaleChips, chips);
 
-        // 四联 G.T.I. 特勤处遥测 KPI
+        // 四联 G.T.I. 特勤处遥测 KPI（原地更新，按活跃态切换高亮/中性色）
         var kpi = DashboardPresentation.ComputeTelemetryMetrics(snapshot, _host.Plan, marketSnapshot, pendingSummary.Count);
-        KpiActiveText = kpi.ActiveStationsText;
-        KpiActiveSubtext = kpi.ActiveStationsSubtext;
-        KpiReadyText = kpi.ReadyCountText;
-        KpiReadySubtext = kpi.ReadySubtext;
-        KpiHasReady = kpi.HasReady;
-        KpiSafeBoxText = kpi.SafeBoxText;
-        KpiSafeBoxSubtext = kpi.SafeBoxSubtext;
-        KpiHasPending = kpi.HasPending;
-        KpiHourlyText = kpi.EstimatedHourlyText;
-        KpiHourlySubtext = kpi.EstimatedHourlySubtext;
+        _tileActive.Update(kpi.ActiveStationsText, kpi.ActiveStationsSubtext, TelemetryTone.Neutral);
+        _tileReady.Update(kpi.ReadyCountText, kpi.ReadySubtext, kpi.HasReady ? TelemetryTone.Gold : TelemetryTone.Muted);
+        _tileSafeBox.Update(kpi.SafeBoxText, kpi.SafeBoxSubtext, kpi.HasPending ? TelemetryTone.Ruby : TelemetryTone.Muted);
+        _tileHourly.Update(kpi.EstimatedHourlyText, kpi.EstimatedHourlySubtext, kpi.HasHourlyEstimate ? TelemetryTone.Emerald : TelemetryTone.Muted);
 
         // 顶部能力状态胶囊
         OcrEngineBadgeText = _host.Ocr.IsNeuralEngineActive ? "PP-OCRv5 离线视觉" : "Windows OCR 兜底";

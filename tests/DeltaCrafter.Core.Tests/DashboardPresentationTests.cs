@@ -553,6 +553,169 @@ public class DashboardPresentationTests
         }
     }
 
+    [Fact]
+    public void ResolveFacilityProfitHint_never_misattributes_other_item_profit_to_running_item()
+    {
+        var plan = CraftPlanConfig.CreateDefault();
+        plan.For(FacilityKey.Workbench).Enabled = true;
+        plan.For(FacilityKey.Workbench).Mode = CraftMode.HourlyProfit;
+
+        var t0 = new DateTimeOffset(2026, 12, 7, 16, 0, 0, TimeSpan.FromHours(8));
+        var snapshot = new ProfitMarketSnapshot(
+            new ProfitRecommendationSet(
+                TotalProfitRecommendations:
+                [
+                    new(FacilityKey.TechCenter, "LA-3C绿色激光镭指", 118000),
+                    new(FacilityKey.Workbench, "4.6×30mm AP SX", 245000),
+                    new(FacilityKey.PharmacyLab, "战地医疗箱", 86000),
+                    new(FacilityKey.ArmorStation, "重型突击背心", 198000),
+                ],
+                HourlyProfitRecommendations:
+                [
+                    new(FacilityKey.TechCenter, "LA-3C绿色激光镭指", 24200),
+                    new(FacilityKey.Workbench, "7.62×39mm AP", 31500),
+                    new(FacilityKey.PharmacyLab, "战地医疗箱", 18400),
+                    new(FacilityKey.ArmorStation, "H09 防暴头盔", 28156),
+                ]),
+            MarketUpdatedAt: t0.AddMinutes(-15),
+            FetchedAt: t0,
+            SourceHost: "market.example.test");
+
+        // 计划页（无 runningItemName）显示配置的时利润榜首
+        var planHint = DashboardPresentation.ResolveFacilityProfitHint(
+            FacilityKey.Workbench, plan.For(FacilityKey.Workbench), snapshot);
+        Assert.True(planHint.HasHint);
+        Assert.Equal("7.62×39mm AP", planHint.ReferenceItemName);
+
+        // 总览页正在制造完全不同的手动/旧轮物品（不在榜首）：绝不把 7.62×39mm AP 的利润挂在它名下
+        var differentRunning = DashboardPresentation.ResolveFacilityProfitHint(
+            FacilityKey.Workbench, plan.For(FacilityKey.Workbench), snapshot, runningItemName: "5.56×45mm M995");
+        Assert.False(differentRunning.HasHint);
+
+        // 总览页正在制造总利润榜首 4.6×30mm AP SX：匹配到其真实总利润而非 7.62×39mm AP 的时利润
+        var matchedTotalRunning = DashboardPresentation.ResolveFacilityProfitHint(
+            FacilityKey.Workbench, plan.For(FacilityKey.Workbench), snapshot, runningItemName: "4.6×30mm AP SX");
+        Assert.True(matchedTotalRunning.HasHint);
+        Assert.Equal("4.6×30mm AP SX", matchedTotalRunning.ReferenceItemName);
+        Assert.Contains("+245,000", matchedTotalRunning.ProfitText);
+    }
+
+    [Fact]
+    public void ComputeTelemetryMetrics_excludes_needs_manual_and_mismatched_running_items_and_reports_combined_subtext()
+    {
+        var plan = CraftPlanConfig.CreateDefault();
+        foreach (var f in plan.Facilities)
+        {
+            f.Enabled = true;
+            f.Mode = CraftMode.HourlyProfit;
+        }
+
+        var t0 = new DateTimeOffset(2026, 12, 7, 16, 0, 0, TimeSpan.FromHours(8));
+        var snapshot = new ProfitMarketSnapshot(
+            new ProfitRecommendationSet(
+                TotalProfitRecommendations:
+                [
+                    new(FacilityKey.TechCenter, "LA-3C绿色激光镭指", 118000),
+                    new(FacilityKey.Workbench, "4.6×30mm AP SX", 245000),
+                    new(FacilityKey.PharmacyLab, "战地医疗箱", 86000),
+                    new(FacilityKey.ArmorStation, "重型突击背心", 198000),
+                ],
+                HourlyProfitRecommendations:
+                [
+                    new(FacilityKey.TechCenter, "LA-3C绿色激光镭指", 24000),
+                    new(FacilityKey.Workbench, "7.62×39mm AP", 31000),
+                    new(FacilityKey.PharmacyLab, "战地医疗箱", 18000),
+                    new(FacilityKey.ArmorStation, "H09 防暴头盔", 28000),
+                ]),
+            MarketUpdatedAt: t0.AddMinutes(-15),
+            FetchedAt: t0,
+            SourceHost: "market.example.test");
+
+        var runtimes = new List<FacilityRuntime>
+        {
+            new() { Key = FacilityKey.TechCenter, Phase = FacilityPhase.Crafting, ItemName = "LA-3C绿色激光镭指" }, // 命中 24000
+            new() { Key = FacilityKey.Workbench, Phase = FacilityPhase.ReadyToCollect, ItemName = "5.56×45mm M995" }, // 实际非榜首，不计入 31000
+            new() { Key = FacilityKey.PharmacyLab, Phase = FacilityPhase.NeedsManual, ManualReason = "缺料" }, // 受阻，不计入 18000
+            new() { Key = FacilityKey.ArmorStation, Phase = FacilityPhase.Idle }, // 空闲按计划预估计入 28000
+        };
+
+        var kpi = DashboardPresentation.ComputeTelemetryMetrics(runtimes, plan, snapshot, pendingSaleCount: 0);
+        Assert.Equal("2 / 4", kpi.ActiveStationsText);
+        Assert.Equal("1 在制 · 1 待领 · 1 需人工", kpi.ActiveStationsSubtext);
+        Assert.Equal("+52,000/h", kpi.EstimatedHourlyText);
+
+        // 全部空闲时应明确标注「计划预估」而非在制产出
+        var allIdle = FacilityKeys.All.Select(k => new FacilityRuntime { Key = k, Phase = FacilityPhase.Idle }).ToList();
+        var idleKpi = DashboardPresentation.ComputeTelemetryMetrics(allIdle, plan, snapshot, pendingSaleCount: 0);
+        Assert.Equal("0 / 4", idleKpi.ActiveStationsText);
+        Assert.Contains("计划预估", idleKpi.EstimatedHourlySubtext);
+    }
+
+    [Fact]
+    public void FormatBatchQuantityBadge_guards_phase_bounds_and_mismatched_manual_item()
+    {
+        Assert.Equal("", DashboardPresentation.FormatBatchQuantityBadge(null));
+        Assert.Equal("×150", DashboardPresentation.FormatBatchQuantityBadge(new FacilityRuntime
+        {
+            Phase = FacilityPhase.Crafting,
+            ItemName = "4.6×30mm AP SX",
+            LastAssistantCraftedItem = "4.6x30mm AP SX",
+            LastAssistantCraftedQuantity = 150,
+        }));
+        // 玩家手动换了其他物品：禁止残留上一轮助手的 ×150
+        Assert.Equal("", DashboardPresentation.FormatBatchQuantityBadge(new FacilityRuntime
+        {
+            Phase = FacilityPhase.Crafting,
+            ItemName = "5.56×45mm M995",
+            LastAssistantCraftedItem = "4.6×30mm AP SX",
+            LastAssistantCraftedQuantity = 150,
+        }));
+        Assert.Equal("", DashboardPresentation.FormatBatchQuantityBadge(new FacilityRuntime
+        {
+            Phase = FacilityPhase.Idle,
+            ItemName = "4.6×30mm AP SX",
+            LastAssistantCraftedQuantity = 150,
+        }));
+        Assert.Equal("", DashboardPresentation.FormatBatchQuantityBadge(new FacilityRuntime
+        {
+            Phase = FacilityPhase.ReadyToCollect,
+            ItemName = "重型突击背心",
+            LastAssistantCraftedQuantity = 1,
+        }));
+    }
+
+    [Theory]
+    [InlineData("", "上架", false)]
+    [InlineData("上架", "上架", true)]
+    [InlineData("工作台 ocr 上架", "OCR", true)]
+    [InlineData("自动上架", "上架", false)]
+    [InlineData("工作台 上架", "  ", false)]
+    public void HasLogSearchToken_matches_whole_tokens_case_insensitively(
+        string query, string token, bool expected)
+    {
+        Assert.Equal(expected, DashboardPresentation.HasLogSearchToken(query, token));
+    }
+
+    [Fact]
+    public void ProfitBoardRow_exposes_active_mode_flags_and_labels()
+    {
+        var rowHourly = new ProfitBoardRow(FacilityKey.TechCenter, "TECH-01", "技术中心",
+            "LA-3C", "+24,000/h", "LA-3C", "+120,000", CraftMode.HourlyProfit, IsEnabled: true);
+        Assert.True(rowHourly.IsHourlyActive);
+        Assert.False(rowHourly.IsTotalActive);
+        Assert.Equal("生效 · 时利", rowHourly.ActiveModeTag);
+
+        var rowTotal = rowHourly with { ActiveMode = CraftMode.TotalProfit };
+        Assert.False(rowTotal.IsHourlyActive);
+        Assert.True(rowTotal.IsTotalActive);
+        Assert.Equal("生效 · 总利", rowTotal.ActiveModeTag);
+
+        var rowDisabled = rowHourly with { IsEnabled = false };
+        Assert.False(rowDisabled.IsHourlyActive);
+        Assert.False(rowDisabled.IsTotalActive);
+        Assert.Equal("已停用", rowDisabled.ActiveModeTag);
+    }
+
     private sealed class FixedClock(DateTimeOffset now) : IClock
     {
         public DateTimeOffset Now { get; } = now;

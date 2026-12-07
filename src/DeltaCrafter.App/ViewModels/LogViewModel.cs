@@ -35,8 +35,67 @@ public sealed partial class LogViewModel : ObservableObject
     [ObservableProperty] private string emptyStateText = "";
     [ObservableProperty] private Visibility resetFilterVisibility = Visibility.Collapsed;
 
-    partial void OnLevelFilterIndexChanged(int value) => Rebuild();
-    partial void OnSearchQueryChanged(string value) => Rebuild();
+    partial void OnLevelFilterIndexChanged(int value)
+    {
+        Rebuild();
+        OnPropertyChanged(nameof(IsWarningsOnlyActive));
+    }
+
+    partial void OnSearchQueryChanged(string value)
+    {
+        Rebuild();
+        NotifyQuickTokenStates();
+    }
+
+    public bool? IsQuickSellActive
+    {
+        get => DashboardPresentation.HasLogSearchToken(SearchQuery, "上架");
+        set => SetQuickToken("上架", value == true);
+    }
+
+    public bool? IsQuickOcrActive
+    {
+        get => DashboardPresentation.HasLogSearchToken(SearchQuery, "OCR");
+        set => SetQuickToken("OCR", value == true);
+    }
+
+    public bool? IsQuickProfitActive
+    {
+        get => DashboardPresentation.HasLogSearchToken(SearchQuery, "行情");
+        set => SetQuickToken("行情", value == true);
+    }
+
+    public bool? IsQuickPlanActive
+    {
+        get => DashboardPresentation.HasLogSearchToken(SearchQuery, "计划");
+        set => SetQuickToken("计划", value == true);
+    }
+
+    public bool? IsWarningsOnlyActive
+    {
+        get => LevelFilterIndex == 2;
+        set
+        {
+            int next = value == true ? 2 : 1;
+            if (LevelFilterIndex != next)
+                LevelFilterIndex = next;
+        }
+    }
+
+    private void SetQuickToken(string token, bool shouldInclude)
+    {
+        bool currently = DashboardPresentation.HasLogSearchToken(SearchQuery, token);
+        if (currently != shouldInclude)
+            SearchQuery = DashboardPresentation.ToggleLogSearchToken(SearchQuery, token);
+    }
+
+    private void NotifyQuickTokenStates()
+    {
+        OnPropertyChanged(nameof(IsQuickSellActive));
+        OnPropertyChanged(nameof(IsQuickOcrActive));
+        OnPropertyChanged(nameof(IsQuickProfitActive));
+        OnPropertyChanged(nameof(IsQuickPlanActive));
+    }
 
     public LogViewModel(AppHost host)
     {

@@ -17,7 +17,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square)](#环境要求与快速上手)
 [![Framework](https://img.shields.io/badge/.NET%208.0-WinUI%203%20Fluent-512BD4?style=flat-square&logo=dotnet)](#源码构建与测试)
 [![OCR](https://img.shields.io/badge/OCR-PP--OCRv5%20ONNX%20Offline-059669?style=flat-square)](#核心特性一览)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-1154%20Passed-2EA043?style=flat-square)](#源码构建与测试)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-1163%20Passed-2EA043?style=flat-square)](#源码构建与测试)
 [![Version](https://img.shields.io/badge/Version-v0.5.0--fix.1-D97706?style=flat-square)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/License-MIT-3B82F6?style=flat-square)](LICENSE)
 
@@ -57,7 +57,7 @@
 
 ## 启动界面实拍（多页与双主题预览）
 
-> 以下 5 张截图均来自 **「洲鼠工坊 · DeltaRat Forge v0.5.0-fix.1」** WinUI 3 自包含桌面端在独立 `--data-dir` 沙盒与脱敏演示缓存（`demo-cache.local`）下的真实渲染画面，完整支持 Windows 11 Mica 云母材质、侧边栏一键切换 **黑夜战术（深色） / 白昼简报（浅色）** 双主题、以及 **鼠鼠电台 / 精简战术** 双文案风格。
+> 以下 5 张截图均来自 **「洲鼠工坊 · DeltaRat Forge v0.5.0-fix.1」** WinUI 3 自包含桌面端在独立 `--data-dir` 沙盒与脱敏行情缓存下的真实渲染画面，完整支持 Windows 11 Mica 云母材质、侧边栏一键切换 **黑夜战术（深色） / 白昼简报（浅色）** 双主题、全站统一 G.T.I. 翡翠战术控件色板，以及 **鼠鼠电台 / 精简战术** 双文案风格。
 
 ### 1. 工坊总览指挥台：双主题实时切换
 
@@ -70,7 +70,7 @@
     </td>
     <td width="50%" valign="top">
       <b>白昼简报（浅色主题 · 工坊总览）</b><br />
-      AA+ 高对比度白昼简报色板，全部 63 项三主题令牌（含 3×3 安全箱格阵与可领取高亮卡框）经侧边栏一键实时切换。<br /><br />
+      AA+ 高对比度白昼简报色板，全部 102 项三主题令牌（含 3×3 安全箱格阵、遥测 KPI 语义边框与可领取高亮卡框）经侧边栏一键实时切换。<br /><br />
       <img src="docs/images/ui-overview-light.png" alt="洲鼠工坊 v0.5.0-fix.1 白昼简报浅色总览界面实拍" width="100%" />
     </td>
   </tr>
@@ -81,13 +81,13 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <b>制造计划与出货策略（囤囤鼠行情速览 + 2×2 工位）</b><br />
-      3h 本地行情对照四工位时利/总利，每台工位独立切换「选品模式」与「自动上架 / 留仓自用」开关（图中为 <code>哈基蜂 · 均衡流</code> 3 卖 1 留）。<br /><br />
+      <b>制造计划与出货策略（双列规则卡 + 囤囤鼠行情速览 + 2×2 工位）</b><br />
+      3h 本地行情对照四工位时利/总利并实时标出当前生效口径，每台工位独立切换「选品模式」与「自动上架 / 留仓自用」G.T.I. 翡翠开关（图中为 <code>哈基蜂 · 均衡流</code> 3 卖 1 留）。<br /><br />
       <img src="docs/images/ui-plan-dark.png" alt="洲鼠工坊制造计划与囤囤鼠行情速览界面实拍" width="100%" />
     </td>
     <td width="50%" valign="top">
-      <b>运行日志与现场排查（多词 AND 搜索 + 一键专题筛选）</b><br />
-      内置 <code># 交易行上架</code> / <code># OCR 识别</code> / <code># 利润行情</code> / <code># 仅警告/错误</code> 快捷筛选胶囊与实时计数徽标。<br /><br />
+      <b>运行日志与现场排查（多词 AND 搜索 + 实时激活态筛选）</b><br />
+      内置带激活高亮的 <code># 交易行上架</code> / <code># OCR 识别</code> / <code># 利润行情</code> / <code># 仅警告/错误</code> 切换胶囊、双主题自适应等级徽标与实时计数胶囊。<br /><br />
       <img src="docs/images/ui-logs-dark.png" alt="洲鼠工坊运行日志与多关键字筛选界面实拍" width="100%" />
     </td>
   </tr>
@@ -105,7 +105,7 @@
 
 | 渠道 | 版本 / 状态 | 说明 |
 | --- | --- | --- |
-| **`main` 分支源码** | **`v0.5.0-fix.1`**（最新同步至 2026-12-07） | 深度升级至 **G.T.I. Black Site 战术鼠鼠视觉体系**（原创四目 GPNVG-18 潜行鼠士气章图标/矢量徽标、`1·1·3` 暗号交互电台、自动推导鼠鼠流派徽章、四联遥测 KPI、3×3 安全箱待上架格阵、计划页 3h 哈夫币行情速览、单工位「自动上架 / 留仓自用」开关、日志快捷筛选胶囊、侧边栏一键深浅主题切换与「鼠鼠电台 / 精简战术」文案风格），叠加离线 **PP-OCRv5 ONNX 双引擎**、**交易行断点续卖**、**CJK 全链路转简体**与**售罄红通道四分辨率优雅退回**，自动化回归测试达 **1154** 项全通过。 |
+| **`main` 分支源码** | **`v0.5.0-fix.1`**（最新同步至 2026-12-07） | 深度升级至 **G.T.I. Black Site 战术鼠鼠视觉体系**（原创四目 GPNVG-18 潜行鼠士气章图标/矢量徽标、`1·1·3` 暗号交互电台、自动推导鼠鼠流派徽章、响应式四联遥测 KPI、3×3 安全箱待上架格阵、计划页宽窗双列规则卡与 3h 哈夫币行情速览、单工位「自动上架 / 留仓自用」翡翠开关、日志带激活态快捷筛选胶囊与实时双主题等级徽标、侧边栏一键深浅主题切换与「鼠鼠电台 / 精简战术」文案风格），叠加离线 **PP-OCRv5 ONNX 双引擎**、**交易行断点续卖**、**CJK 全链路转简体**与**售罄红通道四分辨率优雅退回**，自动化回归测试达 **1163** 项全通过。 |
 | **GitHub Releases** | [`v0.4.0-fix.1`](https://github.com/Shuang-Sec/DeltaCrafter-Fixed/releases)（2026-10-24） | 首个预发布自包含运行包；如需体验 `v0.5.0-fix.1` 最新全部特性，可按下方 [源码构建与测试](#源码构建与测试) 一键本地构建自包含运行包。 |
 
 ---
@@ -119,7 +119,7 @@
 | **交易行压暗不可售格过滤** | **亮格误杀 0 / 160** · **暗格 39 / 39（100%）跳过** | 6 张实机交易行出售页共 199 格回放 |
 | **价格变动提醒 `(已售罄)` 识别** | **1440p / 1080p / 900p / 720p 全 100% 零误点** | PP-OCRv5 & Windows OCR 双引擎夹具回放 |
 | **大厅 ESC 抽屉 & 制药台配方回放** | **ESC 抽屉 13 / 13 命中** · **制药台 8 / 8 命中** | 真实失败现场原图 + 对局/好友页负例零误判 |
-| **自动化回归测试套件** | **1154 通过 · 0 失败 · 0 跳过**（Release x64 零警告） | `DeltaCrafter.Core.Tests` + 实机 ONNX 集成用例 |
+| **自动化回归测试套件** | **1163 通过 · 0 失败 · 0 跳过**（Release x64 零警告） | `DeltaCrafter.Core.Tests` + 实机 ONNX 集成用例 |
 
 ---
 
@@ -135,9 +135,9 @@
 
 ### 1. 🎖️ G.T.I. 战术鼠鼠 WinUI 3 Fluent 界面（`v0.5.0-fix.1` 深度迭代）
 
-- **原创战术潜行鼠士气章（非幼稚卡通）**：全新绘制四目 GPNVG-18 全景夜视仪潜行鼠士气章应用图标（256px PNG + 7 尺寸 `16–256px` ICO）与纯矢量动态徽标 `RatMascotView`——随引擎状态在 `CozyIdle / Watching / Working / HappyLoot / Alert` 间实时切换四目夜视仪光效、大红钻石标与底部 `1·1·3` 信号灯条；支持 **黑夜战术（深色）/ 白昼简报（浅色）/ 高对比度** 63 键三主题 100% 对等令牌、侧边栏一键切换以及 `680px` 窄窗自适应零裁切。
-- **G.T.I. 特勤处指挥台与 3×3 安全箱货架**：总览页顶部集成 **鼠鼠流派徽章**、**`1·1·3` 可交互阿萨拉后勤电台**（设置页可切为「精简战术」直述模式）、**四联遥测 KPI（运转 / 得吃 / 3×3 待卖 / 预估时产哈夫币）**、带 9 格实时占用灯阵的 **3×3 安全箱待上架货架**，以及按游戏真实 2×2 布局排布的工位卡片（含 `TECH-01`~`ARMOR-04` 编号、单次批量 `×N`、哈夫币收益提示、百分比进度条与「得吃 · 可领」暖金高亮边框）。
-- **囤囤鼠行情速览与一键日志排查**：制造计划页内置 **3h 哈夫币利润榜速览卡**（直读本地缓存、零额外请求）与单工位「自动上架 / 留仓自用」直观拨动开关；运行日志页新增 `# 交易行上架` / `# OCR 识别` / `# 利润行情` / `# 制造计划` / `# 仅警告/错误` 快捷筛选胶囊与实时计数徽标。
+- **原创战术潜行鼠士气章（非幼稚卡通）**：全新绘制四目 GPNVG-18 全景夜视仪潜行鼠士气章应用图标（256px PNG + 7 尺寸 `16–256px` ICO）与纯矢量动态徽标 `RatMascotView`——随引擎状态在 `CozyIdle / Watching / Working / HappyLoot / Alert` 间实时切换四目夜视仪光效、大红钻石标与底部 `1·1·3` 信号灯条；全站覆写 WinUI 3 开关/导航指示条/超链接为 G.T.I. 战术翡翠 × 战术青，支持 **黑夜战术（深色）/ 白昼简报（浅色）/ 高对比度** 102 键三主题 100% 对等令牌、侧边栏一键切换以及下探至 `520px` 极限窄窗自适应零裁切。
+- **G.T.I. 特勤处指挥台与 3×3 安全箱货架**：总览页顶部集成 **鼠鼠流派徽章**、**`1·1·3` 可交互阿萨拉后勤电台**（设置页可切为「精简战术」直述模式）、窄窗自动 2×2 折行且零值不虚警的 **响应式四联遥测 KPI（运转 / 得吃 / 3×3 待卖 / 预估时产哈夫币）**、带 9 格实时占用灯阵的 **3×3 安全箱待上架货架**，以及按游戏真实 2×2 布局排布的工位卡片（含 `TECH-01`~`ARMOR-04` 编号、同物品防残留单次批量 `×N`、精准匹配当前在制物品的哈夫币收益提示、百分比进度条与「得吃 · 可领」暖金高亮边框）。
+- **囤囤鼠行情速览与一键日志排查**：制造计划页宽窗自动双列并排规则卡、内置标示当前生效口径的 **3h 哈夫币利润榜速览卡**（直读本地缓存、零额外请求）与单工位「自动上架 / 留仓自用」翡翠拨动开关；运行日志页新增带激活高亮的 `# 交易行上架` / `# OCR 识别` / `# 利润行情` / `# 制造计划` / `# 仅警告/错误` 切换胶囊、双主题实时感知 `LogLevelBadge` 与实时计数徽标。
 
 ### 2. 🧠 本地深度学习双引擎 OCR（PP-OCRv5 ONNX + CJK 全链路规整）
 
@@ -255,13 +255,13 @@ DeltaCrafter-Fixed/
 │   │   └── L3/                    # 跨流程总编排（AutomationCoordinator、ProfitPlanCoordinator、UpdateCoordinator）
 │   └── DeltaCrafter.App/          # 「洲鼠工坊」WinUI 3 Fluent 桌面端（unpackaged 自包含 win-x64）
 │       ├── Assets/                # 原创 G.T.I. 四目夜视潜行鼠士气章图标（AppIcon.png + 7 尺寸 AppIcon.ico）
-│       ├── Controls/              # RatMascotView、SafeBoxBadge、FacilityCard、FacilityIconBadge、PageHeader、WrapPanel 等
-│       ├── Design/                # 63 键三主题战术令牌与卡片样式（Tokens.xaml / Cards.xaml）
+│       ├── Controls/              # RatMascotView、SafeBoxBadge、TelemetryTile、LogLevelBadge、FacilityCard、WrapPanel 等
+│       ├── Design/                # 102 键三主题 G.T.I. 战术令牌与卡片样式（Tokens.xaml / Cards.xaml）
 │       ├── Pages/                 # 工坊总览、制造计划、运行日志、工坊设置
 │       ├── ViewModels/            # MVVM 状态模型
 │       └── Services/              # 组合根 AppHost、托盘、主题、通知与利润行情服务
 ├── tests/
-│   └── DeltaCrafter.Core.Tests/   # xUnit 全量回归测试套件（1154 项用例 + PP-OCRv5 实机模型集成测试）
+│   └── DeltaCrafter.Core.Tests/   # xUnit 全量回归测试套件（1163 项用例 + PP-OCRv5 实机模型集成测试）
 ├── scripts/
 │   ├── build-release.ps1          # 锁定依赖还原、Release 构建、全量测试、自包含打包与 SHA-256 生成
 │   └── Test-ReleasePrivacy.ps1    # 源码（Source）与发布包（Package）双模式隐私脱敏扫描
@@ -289,7 +289,7 @@ dotnet test tests/DeltaCrafter.Core.Tests/DeltaCrafter.Core.Tests.csproj -c Rele
 pwsh -File scripts/build-release.ps1
 ```
 
-脚本依次执行源码隐私扫描、锁定版本依赖还原、Release/x64 全量构建、全部 **1154** 项单元测试、自包含 `win-x64` 发布（确定性编译、路径映射 `/_/`、无 PDB）、发布包隐私扫描，最终输出 ZIP 与 `.sha256` 至 `artifacts/`。
+脚本依次执行源码隐私扫描、锁定版本依赖还原、Release/x64 全量构建、全部 **1163** 项单元测试、自包含 `win-x64` 发布（确定性编译、路径映射 `/_/`、无 PDB）、发布包隐私扫描，最终输出 ZIP 与 `.sha256` 至 `artifacts/`。
 
 ### 3. 提交与发布前隐私脱敏扫描
 
@@ -316,7 +316,7 @@ pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Package -Path artifacts/DeltaCr
 
 ## 验证边界、安全与许可
 
-- **验证边界**：公开测试套件（**1154** 项）使用构造文本、默认模板与脱敏样本，不包含任何个人账号、原始日志或私密截图；虽已完成多项实机回放、沙盒桌面端渲染验收与通宵自动巡检冒烟（详见 [验证记录](docs/验证记录.md)），仍不对所有分辨率/DPI 组合、游戏 UI 改版、第三方行情接口波动或游戏风控提供稳定性承诺。
+- **验证边界**：公开测试套件（**1163** 项）使用构造文本、默认模板与脱敏样本，不包含任何个人账号、原始日志或私密截图；虽已完成多项实机回放、沙盒桌面端渲染验收与通宵自动巡检冒烟（详见 [验证记录](docs/验证记录.md)），仍不对所有分辨率/DPI 组合、游戏 UI 改版、第三方行情接口波动或游戏风控提供稳定性承诺。
 - **代码签名提示**：本项目发布包未进行商业代码签名，Windows SmartScreen 可能提示未知发布者；核对 SHA-256 仅校验文件完整性，不代表商业签名，请自行审查源码，不要关闭系统安全防护。
 - **使用风险**：游戏自动化可能违反游戏服务条款或触发反作弊、封号及虚拟资产损失风险；本项目不提供任何绕过反作弊的功能，不承诺安全或收益，使用前请充分评估相关规则。
 - **开源许可**：本项目源码沿用 [MIT License](LICENSE)，第三方许可详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 与 `licenses/`。

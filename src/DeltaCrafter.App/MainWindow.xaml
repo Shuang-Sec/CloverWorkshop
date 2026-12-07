@@ -11,13 +11,15 @@
         </Grid.RowDefinitions>
 
         <!-- 沉浸式标题栏:整行为拖拽区(SetTitleBar),含战术鼠士气章图标、品牌名、版本胶囊、实时状态与 1·1·3 暗号灯条 -->
-        <Grid x:Name="AppTitleBar" Grid.Row="0" Background="Transparent" Padding="14,0,148,0">
+        <Grid x:Name="AppTitleBar" Grid.Row="0" Background="Transparent" Padding="14,0,148,0"
+              SizeChanged="OnTitleBarSizeChanged">
             <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
                 <Image Source="ms-appx:///Assets/AppIcon.png" Width="22" Height="22" />
                 <TextBlock Text="{x:Bind BrandTitle, Mode=OneTime}"
                            VerticalAlignment="Center"
                            Style="{StaticResource BodyStrongTextBlockStyle}" />
-                <Border Style="{StaticResource GoldChipBorderStyle}"
+                <Border x:Name="VersionChip"
+                        Style="{StaticResource GoldChipBorderStyle}"
                         Padding="8,1,8,2"
                         VerticalAlignment="Center">
                     <TextBlock Text="{x:Bind VersionTag, Mode=OneTime}"
@@ -29,7 +31,8 @@
                 <controls:StatusBadge Text="{x:Bind Shell.StatusText, Mode=OneWay}"
                                       Level="{x:Bind Shell.StatusLevel, Mode=OneWay}" />
                 <!-- 三角洲鼠鼠 1·1·3 和平暗号微指示器（哒 · 哒 · 哒哒哒） -->
-                <Border Style="{StaticResource EmeraldChipBorderStyle}"
+                <Border x:Name="SignalChip"
+                        Style="{StaticResource EmeraldChipBorderStyle}"
                         Padding="8,2,8,2"
                         VerticalAlignment="Center"
                         ToolTipService.ToolTip="《三角洲行动》鼠鼠和平暗号「哒 · 哒 · 哒哒哒」（1·1·3）：象征 100% 本地离线、同帧护栏、零误点。">
@@ -55,7 +58,7 @@
                         PaneDisplayMode="Auto"
                         OpenPaneLength="204"
                         ExpandedModeThresholdWidth="860"
-                        CompactModeThresholdWidth="520"
+                        CompactModeThresholdWidth="420"
                         IsBackButtonVisible="Collapsed"
                         IsSettingsVisible="False"
                         SelectionChanged="OnNavSelectionChanged"

@@ -17,7 +17,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square)](#requirements--quick-start)
 [![Framework](https://img.shields.io/badge/.NET%208.0-WinUI%203%20Fluent-512BD4?style=flat-square&logo=dotnet)](#build--test-from-source)
 [![OCR](https://img.shields.io/badge/OCR-PP--OCRv5%20ONNX%20Offline-059669?style=flat-square)](#key-features)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-1154%20Passed-2EA043?style=flat-square)](#build--test-from-source)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-1163%20Passed-2EA043?style=flat-square)](#build--test-from-source)
 [![Version](https://img.shields.io/badge/Version-v0.5.0--fix.1-D97706?style=flat-square)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/License-MIT-3B82F6?style=flat-square)](LICENSE)
 
@@ -57,7 +57,7 @@ In *Delta Force* **Operations (烽火地带)**, **“Rat Culture” (鼠鼠文�
 
 ## Live Desktop UI Showcase
 
-> All five screenshots below are real WinUI 3 renders captured directly from the self-contained **DeltaRat Forge `v0.5.0-fix.1`** desktop app running inside an isolated `--data-dir` sandbox with anonymized demo cache (`demo-cache.local`). The UI supports Windows 11 Mica material, one-click **Tactical Dark / Daylight Light** theme switching from the sidebar, and switchable **Rat Radio / Concise Tactical** copy tones.
+> All five screenshots below are real WinUI 3 renders captured directly from the self-contained **DeltaRat Forge `v0.5.0-fix.1`** desktop app running inside an isolated `--data-dir` sandbox with anonymized market cache. The UI supports Windows 11 Mica material, unified G.T.I. tactical emerald/cyan control styling, one-click **Tactical Dark / Daylight Light** theme switching from the sidebar, and switchable **Rat Radio / Concise Tactical** copy tones.
 
 ### 1. Black Site Command Overview — Dual Theme Preview
 
@@ -70,7 +70,7 @@ In *Delta Force* **Operations (烽火地带)**, **“Rat Culture” (鼠鼠文�
     </td>
     <td width="50%" valign="top">
       <b>Daylight Briefing Theme (Overview Console)</b><br />
-      AA+ high-contrast light palette with 100% 63-key token parity across Dark, Light, and High-Contrast dictionaries — instant live switching via the sidebar footer.<br /><br />
+      AA+ high-contrast light palette with 100% 102-key token parity across Dark, Light, and High-Contrast dictionaries — instant live switching via the sidebar footer.<br /><br />
       <img src="docs/images/ui-overview-light.png" alt="DeltaRat Forge v0.5.0-fix.1 Daylight Light Overview UI" width="100%" />
     </td>
   </tr>
@@ -81,13 +81,13 @@ In *Delta Force* **Operations (烽火地带)**, **“Rat Culture” (鼠鼠文�
 <table>
   <tr>
     <td width="50%" valign="top">
-      <b>Crafting Plan &amp; Auction Rules (3h Profit Board + 2×2 Stations)</b><br />
-      Side-by-side Hourly vs Total Tekniq profit feed for all four stations, searchable recipe picker, and independent per-station <b>Auto-Sell / Keep-in-Stash</b> toggles.<br /><br />
+      <b>Crafting Plan &amp; Auction Rules (Dual-Column Rules + 3h Profit Board + 2×2 Stations)</b><br />
+      Side-by-side Hourly vs Total Tekniq profit feed with active-mode badges, searchable recipe picker, and independent per-station <b>Auto-Sell / Keep-in-Stash</b> emerald toggles.<br /><br />
       <img src="docs/images/ui-plan-dark.png" alt="DeltaRat Forge Crafting Plan and 3h Profit Board UI" width="100%" />
     </td>
     <td width="50%" valign="top">
-      <b>Live Telemetry Logs (Multi-Token AND Search + Quick Chips)</b><br />
-      One-click topic filters (Auction / OCR / Profit Feed / Plan / Warnings+), live visible-to-total counter badge, and direct diagnostic folder shortcuts.<br /><br />
+      <b>Live Telemetry Logs (Multi-Token AND Search + Active Toggle Pills)</b><br />
+      Stateful one-click topic filters (Auction / OCR / Profit Feed / Plan / Warnings+), live theme-aware severity pills, visible-to-total counter badge, and diagnostic shortcuts.<br /><br />
       <img src="docs/images/ui-logs-dark.png" alt="DeltaRat Forge Telemetry Log Page UI" width="100%" />
     </td>
   </tr>
@@ -110,7 +110,7 @@ In *Delta Force* **Operations (烽火地带)**, **“Rat Culture” (鼠鼠文�
 | **Auction House Dimmed / Bound Slot Filter** | **0 / 160 bright false skips** · **39 / 39 (100%) dimmed skipped** | 6 real Auction House Sell screens (199 tiles) |
 | **Price-Change `(Sold Out)` Modal Detection** | **100% zero-misclick across 1440p / 1080p / 900p / 720p** | Dual-engine PP-OCRv5 & Windows OCR replay |
 | **Lobby ESC Drawer & Pharmacy Recipe Replay** | **13 / 13 ESC drawer hits** · **8 / 8 Pharmacy recipe hits** | Real failure captures + raid/friends negative frames |
-| **Automated Regression Test Suite** | **1154 Passed · 0 Failed · 0 Skipped** *(Release x64, 0 warnings)* | `DeltaCrafter.Core.Tests` + real ONNX integration tests |
+| **Automated Regression Test Suite** | **1163 Passed · 0 Failed · 0 Skipped** *(Release x64, 0 warnings)* | `DeltaCrafter.Core.Tests` + real ONNX integration tests |
 
 ---
 
@@ -126,9 +126,9 @@ In *Delta Force* **Operations (烽火地带)**, **“Rat Culture” (鼠鼠文�
 
 ### 1. 🎖️ G.T.I. Black Site WinUI 3 Fluent Desktop UI (`v0.5.0-fix.1`)
 
-- **Original Tactical Stealth-Rat Morale Patch**: Custom quad-tube GPNVG-18 stealth-rat unit patch icon (256px PNG + 7-size `16–256px` ICO) and reactive vector badge `RatMascotView` that transitions across `CozyIdle / Watching / Working / HappyLoot / Alert` with dynamic NVG optics, ruby loot diamond, and `1·1·3` signal LED bar. Full 63-key triple-theme parity (`Dark` / `Light` / `HighContrast`), one-click sidebar theme switcher, DPI-aware initial window scaling clamped to monitor `WorkArea`, and responsive `WrapPanel` layouts tested down to `680px` width.
-- **Mirrored 2×2 Black Site Dashboard & 3×3 Safe Box Shelf**: Mirrors the exact in-game 2×2 station order (`TECH-01` Tech Center, `WORK-02` Workbench, `PHARM-03` Pharmacy, `ARMOR-04` Armory) with per-station color accent bars, learned batch yield badges (`×150`, `×4`), cached Tekniq profit hints, percentage progress bars, ready-to-collect warm gold borders, 4-tile telemetry KPIs, and an interactive `1·1·3` radio dispatch bar (can be switched to `Concise Tactical` mode in Settings).
-- **3h Profit Board & One-Click Log Filtering**: Crafting Plan displays a 4-station Hourly vs Total profit comparison table straight from local cache alongside per-station **Auto-Sell / Keep-in-Stash** switches; Log Page provides multi-token AND search, one-click topic filter pills, live count badges, and empty-state reset.
+- **Original Tactical Stealth-Rat Morale Patch**: Custom quad-tube GPNVG-18 stealth-rat unit patch icon (256px PNG + 7-size `16–256px` ICO) and reactive vector badge `RatMascotView` that transitions across `CozyIdle / Watching / Working / HappyLoot / Alert` with dynamic NVG optics, ruby loot diamond, and `1·1·3` signal LED bar. Unified G.T.I. tactical emerald/cyan control styling across toggles, navigation indicators, status badges, and links; full 102-key triple-theme parity (`Dark` / `Light` / `HighContrast`), one-click sidebar theme switcher, DPI-aware initial window scaling clamped to monitor `WorkArea`, and responsive layouts verified down to `520px` width.
+- **Mirrored 2×2 Black Site Dashboard & 3×3 Safe Box Shelf**: Mirrors the exact in-game 2×2 station order (`TECH-01` Tech Center, `WORK-02` Workbench, `PHARM-03` Pharmacy, `ARMOR-04` Armory) with per-station color accent bars, item-matched batch yield badges (`×150`, `×4`), runtime-accurate cached Tekniq profit hints, percentage progress bars, ready-to-collect warm gold borders, responsive 4→2×2 telemetry KPIs (dimmed when zero), and an interactive `1·1·3` radio dispatch bar (switchable to `Concise Tactical` mode in Settings).
+- **3h Profit Board & Stateful Log Filtering**: Crafting Plan adapts to a 2-column rules header on wide windows, highlights active Hourly vs Total modes on the 4-station Profit Board straight from local cache, and offers per-station **Auto-Sell / Keep-in-Stash** switches; Log Page provides multi-token AND search, active-highlighted toggle filter pills, live theme-aware `LogLevelBadge` pills, visible-to-total counter badges, and empty-state reset.
 
 ### 2. 🧠 Dual-Engine Offline Deep-Learning OCR (`PP-OCRv5 ONNX` + Full-Chain CJK Normalization)
 
@@ -204,7 +204,7 @@ In *Delta Force* **Operations (烽火地带)**, **“Rat Culture” (鼠鼠文�
 Requires **.NET 8 SDK (`8.0.4xx`)** matching [global.json](global.json) and **PowerShell 7 (`pwsh`)**.
 
 ```powershell
-# 1. Restore, Release x64 build & full 1154-test suite
+# 1. Restore, Release x64 build & full 1163-test suite
 dotnet restore DeltaCrafter.sln --configfile nuget.config
 dotnet build DeltaCrafter.sln -c Release -p:Platform=x64 --no-restore
 dotnet test tests/DeltaCrafter.Core.Tests/DeltaCrafter.Core.Tests.csproj -c Release -p:Platform=x64 --no-build --no-restore
@@ -237,7 +237,7 @@ Architecture strictly follows **`UI (DeltaCrafter.App) → L3 → L2 → L1 → 
 
 ## Scope, Safety Disclaimer & License
 
-- **Verification Boundaries**: All **1154** public tests use synthetic data, default templates, and redacted samples with zero personal accounts or private captures. Compatibility is not guaranteed across every DPI/resolution combination, future game UI changes, or third-party market feed changes.
+- **Verification Boundaries**: All **1163** public tests use synthetic data, default templates, and redacted samples with zero personal accounts or private captures. Compatibility is not guaranteed across every DPI/resolution combination, future game UI changes, or third-party market feed changes.
 - **Unsigned Binary Notice**: Self-contained packages are not commercially code-signed; Windows SmartScreen may warn about an unknown publisher. SHA-256 verifies file integrity only — inspect the source code and do not disable system security protections.
 - **Usage Risk**: Game UI automation may violate a game's Terms of Service and carries anti-cheat / account-action / virtual-item risk. This project contains zero anti-cheat bypass mechanisms and makes no guarantees of safety or profit.
 - **License**: Released under the [MIT License](LICENSE). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and `licenses/` for third-party attributions.
