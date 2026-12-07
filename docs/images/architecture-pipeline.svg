@@ -1,22 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 310" width="1120" height="310" role="img" aria-label="洲鼠工坊 DeltaRat Forge 全自动特勤处制造与交易行出货闭环架构图">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 326" width="1120" height="326" role="img" aria-label="洲鼠工坊 DeltaRat Forge 全自动特勤处制造与交易行出货闭环架构图">
   <defs>
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0F172A" />
-      <stop offset="55%" stop-color="#131D33" />
-      <stop offset="100%" stop-color="#0E1B24" />
+      <stop offset="0%" stop-color="#090E14" />
+      <stop offset="52%" stop-color="#0E1721" />
+      <stop offset="100%" stop-color="#0A1419" />
     </linearGradient>
-    <linearGradient id="goldLine" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#38BDF8" />
-      <stop offset="35%" stop-color="#34D399" />
-      <stop offset="70%" stop-color="#F59E0B" />
+    <linearGradient id="accentLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10D98D" />
+      <stop offset="30%" stop-color="#38BDF8" />
+      <stop offset="65%" stop-color="#F2B94B" />
+      <stop offset="88%" stop-color="#EF4455" />
       <stop offset="100%" stop-color="#A78BFA" />
     </linearGradient>
     <linearGradient id="cardSurface" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#1E293B" stop-opacity="0.95" />
-      <stop offset="100%" stop-color="#162032" stop-opacity="0.95" />
+      <stop offset="0%" stop-color="#141F2C" stop-opacity="0.96" />
+      <stop offset="100%" stop-color="#0E1620" stop-opacity="0.98" />
     </linearGradient>
-    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="4" result="blur" />
+    <pattern id="tacGrid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#1E2D3D" stroke-width="0.6" opacity="0.45" />
+    </pattern>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.5" result="blur" />
       <feMerge>
         <feMergeNode in="blur" />
         <feMergeNode in="SourceGraphic" />
@@ -24,92 +28,128 @@
     </filter>
   </defs>
 
-  <!-- Outer rounded tactical card -->
-  <rect x="2" y="2" width="1116" height="306" rx="18" fill="url(#bgGrad)" stroke="#334155" stroke-width="1.5" />
-  <rect x="28" y="18" width="1064" height="3" rx="1.5" fill="url(#goldLine)" opacity="0.85" />
+  <!-- Outer rounded tactical terminal frame -->
+  <rect x="2" y="2" width="1116" height="322" rx="18" fill="url(#bgGrad)" stroke="#233345" stroke-width="1.5" />
+  <rect x="2" y="2" width="1116" height="322" rx="18" fill="url(#tacGrid)" />
+  <rect x="28" y="18" width="1064" height="3" rx="1.5" fill="url(#accentLine)" opacity="0.92" />
+
+  <!-- Corner tactical reticle accents -->
+  <path d="M16 32 L16 20 Q16 16 20 16 L32 16" fill="none" stroke="#10D98D" stroke-width="1.6" opacity="0.6" />
+  <path d="M1104 32 L1104 20 Q1104 16 1100 16 L1088 16" fill="none" stroke="#F2B94B" stroke-width="1.6" opacity="0.6" />
+  <path d="M16 294 L16 306 Q16 310 20 310 L32 310" fill="none" stroke="#10D98D" stroke-width="1.6" opacity="0.45" />
+  <path d="M1104 294 L1104 306 Q1104 310 1100 310 L1088 310" fill="none" stroke="#A78BFA" stroke-width="1.6" opacity="0.45" />
 
   <!-- Header -->
-  <text x="28" y="50" fill="#F8FAFC" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="18" font-weight="700">洲鼠工坊 · DeltaRat Forge 端到端闭环架构</text>
-  <text x="1092" y="50" text-anchor="end" fill="#94A3B8" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12.5">依赖单向约束：UI (WinUI 3) → L3 总编排 → L2 业务流 → L1 系统能力 → L0 纯模型</text>
+  <text x="28" y="42" fill="#10D98D" font-family="'Cascadia Mono', 'Consolas', monospace" font-size="10.5" font-weight="600" letter-spacing="1.4">G.T.I. BLACK SITE // END-TO-END LOGISTICS PIPELINE</text>
+  <text x="28" y="64" fill="#F1F5F9" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="18.5" font-weight="700">洲鼠工坊 · DeltaRat Forge 端到端闭环架构</text>
+
+  <!-- 1-1-3 Rat Signal badge top right -->
+  <g transform="translate(888, 30)">
+    <rect width="204" height="28" rx="14" fill="#0D1D1A" stroke="#10D98D" stroke-opacity="0.45" stroke-width="1" />
+    <circle cx="16" cy="14" r="3" fill="#10D98D" filter="url(#softGlow)" />
+    <circle cx="29" cy="14" r="3" fill="#10D98D" filter="url(#softGlow)" />
+    <circle cx="44" cy="14" r="3" fill="#F2B94B" />
+    <circle cx="53" cy="14" r="3" fill="#F2B94B" />
+    <circle cx="62" cy="14" r="3" fill="#F2B94B" />
+    <text x="76" y="18" fill="#A7F3D0" font-family="'Cascadia Mono', 'Segoe UI', 'Microsoft YaHei UI', sans-serif" font-size="10.5" font-weight="600">暗号 1·1·3 · 零误点</text>
+  </g>
+  <text x="1092" y="70" text-anchor="end" fill="#64748B" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="11.5">单向分层：UI (WinUI 3) → L3 总编排 → L2 业务流 → L1 系统能力 → L0 纯模型</text>
 
   <!-- 5 symmetrical cards: width=192, gap=26 (28 + 5*192 + 4*26 = 1092) -->
   <!-- Step 1 -->
-  <g transform="translate(28, 72)">
-    <rect width="192" height="156" rx="14" fill="url(#cardSurface)" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.2" />
-    <rect x="14" y="14" width="66" height="22" rx="11" fill="#0284C7" fill-opacity="0.25" stroke="#38BDF8" stroke-opacity="0.6" />
-    <text x="47" y="29" text-anchor="middle" fill="#7DD3FC" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="11" font-weight="600">STEP 01</text>
-    <text x="14" y="60" fill="#F8FAFC" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="15" font-weight="700">智能调度与行情</text>
-    <text x="14" y="84" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 1–5 分钟随机防抖收取</text>
-    <text x="14" y="106" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 每 3 小时公共利润榜</text>
-    <text x="14" y="128" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 四工位独立策略选品</text>
-    <text x="14" y="146" fill="#7DD3FC" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="11">运行中不打扰 · 未知页暂停</text>
+  <g transform="translate(28, 86)">
+    <rect width="192" height="162" rx="14" fill="url(#cardSurface)" stroke="#38BDF8" stroke-opacity="0.52" stroke-width="1.2" />
+    <rect x="14" y="1" width="60" height="3" rx="1.5" fill="#38BDF8" />
+    <rect x="14" y="15" width="70" height="22" rx="11" fill="#0284C7" fill-opacity="0.22" stroke="#38BDF8" stroke-opacity="0.55" />
+    <text x="49" y="30" text-anchor="middle" fill="#7DD3FC" font-family="'Cascadia Mono', 'Consolas', monospace" font-size="10.5" font-weight="600">STAGE 01</text>
+    <text x="14" y="61" fill="#F8FAFC" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="15" font-weight="700">随机蹲点与行情</text>
+    <text x="14" y="85" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 1–5 分钟随机窗口防卡点</text>
+    <text x="14" y="107" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 每 3 小时哈夫币利润榜</text>
+    <text x="14" y="129" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 四工位独立策略选品</text>
+    <text x="14" y="150" fill="#7DD3FC" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="11">对局零打扰 · 未知页暂停</text>
   </g>
 
   <!-- Arrow 1->2 -->
-  <path d="M224 150 L242 150 M236 144 L243 150 L236 156" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M224 167 L242 167 M236 161 L243 167 L236 173" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
 
   <!-- Step 2 -->
-  <g transform="translate(246, 72)">
-    <rect width="192" height="156" rx="14" fill="url(#cardSurface)" stroke="#34D399" stroke-opacity="0.6" stroke-width="1.2" />
-    <rect x="14" y="14" width="66" height="22" rx="11" fill="#059669" fill-opacity="0.25" stroke="#34D399" stroke-opacity="0.6" />
-    <text x="47" y="29" text-anchor="middle" fill="#6EE7B7" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="11" font-weight="600">STEP 02</text>
-    <text x="14" y="60" fill="#F8FAFC" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="15" font-weight="700">PP-OCRv5 视觉识别</text>
-    <text x="14" y="84" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 本地 ONNX CPU 推理</text>
-    <text x="14" y="106" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 繁异体/新字体转简体</text>
-    <text x="14" y="128" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 同帧护栏 + 双票共识</text>
-    <text x="14" y="146" fill="#6EE7B7" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="11">15/15 实图基准 · WinOCR 兜底</text>
+  <g transform="translate(246, 86)">
+    <rect width="192" height="162" rx="14" fill="url(#cardSurface)" stroke="#10D98D" stroke-opacity="0.55" stroke-width="1.2" />
+    <rect x="14" y="1" width="60" height="3" rx="1.5" fill="#10D98D" />
+    <rect x="14" y="15" width="70" height="22" rx="11" fill="#059669" fill-opacity="0.22" stroke="#10D98D" stroke-opacity="0.55" />
+    <text x="49" y="30" text-anchor="middle" fill="#6EE7B7" font-family="'Cascadia Mono', 'Consolas', monospace" font-size="10.5" font-weight="600">STAGE 02</text>
+    <text x="14" y="61" fill="#F8FAFC" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="15" font-weight="700">PP-OCRv5 离线视觉</text>
+    <text x="14" y="85" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 本地 ONNX CPU 推理</text>
+    <text x="14" y="107" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 繁异体/新字体转简体</text>
+    <text x="14" y="129" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 同帧护栏 + 双票共识</text>
+    <text x="14" y="150" fill="#6EE7B7" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="11">15/15 基准 · WinOCR 兜底</text>
   </g>
 
   <!-- Arrow 2->3 -->
-  <path d="M442 150 L460 150 M454 144 L461 150 L454 156" fill="none" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M442 167 L460 167 M454 161 L461 167 L454 173" fill="none" stroke="#10D98D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
 
   <!-- Step 3 -->
-  <g transform="translate(464, 72)">
-    <rect width="192" height="156" rx="14" fill="url(#cardSurface)" stroke="#F59E0B" stroke-opacity="0.6" stroke-width="1.2" />
-    <rect x="14" y="14" width="66" height="22" rx="11" fill="#D97706" fill-opacity="0.25" stroke="#FBBF24" stroke-opacity="0.6" />
-    <text x="47" y="29" text-anchor="middle" fill="#FDE68A" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="11" font-weight="600">STEP 03</text>
-    <text x="14" y="60" fill="#F8FAFC" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="15" font-weight="700">四工位收菜与续造</text>
-    <text x="14" y="84" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 临近完工自然转可领取</text>
-    <text x="14" y="106" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 售罄弹窗红通道退回</text>
-    <text x="14" y="128" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 单工位失败隔离不中断</text>
-    <text x="14" y="146" fill="#FDE68A" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="11">自动学习配方单次产量 *N</text>
+  <g transform="translate(464, 86)">
+    <rect width="192" height="162" rx="14" fill="url(#cardSurface)" stroke="#F2B94B" stroke-opacity="0.58" stroke-width="1.2" />
+    <rect x="14" y="1" width="60" height="3" rx="1.5" fill="#F2B94B" />
+    <rect x="14" y="15" width="70" height="22" rx="11" fill="#D97706" fill-opacity="0.22" stroke="#F2B94B" stroke-opacity="0.6" />
+    <text x="49" y="30" text-anchor="middle" fill="#FDE68A" font-family="'Cascadia Mono', 'Consolas', monospace" font-size="10.5" font-weight="600">STAGE 03</text>
+    <text x="14" y="61" fill="#F8FAFC" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="15" font-weight="700">四工位收菜续造</text>
+    <text x="14" y="85" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 临近完工自然转可领</text>
+    <text x="14" y="107" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 售罄弹窗红通道退回</text>
+    <text x="14" y="129" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 单工位失败隔离保护</text>
+    <text x="14" y="150" fill="#FDE68A" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="11">自动学习单次产量 *N</text>
   </g>
 
   <!-- Arrow 3->4 -->
-  <path d="M660 150 L678 150 M672 144 L679 150 L672 156" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M660 167 L678 167 M672 161 L679 167 L672 173" fill="none" stroke="#F2B94B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
 
-  <!-- Step 4 -->
-  <g transform="translate(682, 72)">
-    <rect width="192" height="156" rx="14" fill="url(#cardSurface)" stroke="#FB923C" stroke-opacity="0.6" stroke-width="1.2" />
-    <rect x="14" y="14" width="66" height="22" rx="11" fill="#EA580C" fill-opacity="0.25" stroke="#FB923C" stroke-opacity="0.6" />
-    <text x="47" y="29" text-anchor="middle" fill="#FDBA74" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="11" font-weight="600">STEP 04</text>
-    <text x="14" y="60" fill="#F8FAFC" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="15" font-weight="700">断点待上架队列</text>
-    <text x="14" y="84" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 领取即原子落盘队列</text>
-    <text x="14" y="106" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 近 5 轮推荐白名单校验</text>
-    <text x="14" y="128" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 逐项即时核销绝不双卖</text>
-    <text x="14" y="146" fill="#FDBA74" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="11">断网 / 重启下轮自动续卖</text>
+  <!-- Step 4 (3x3 Safe Box semantics) -->
+  <g transform="translate(682, 86)">
+    <rect width="192" height="162" rx="14" fill="url(#cardSurface)" stroke="#EF4455" stroke-opacity="0.58" stroke-width="1.2" />
+    <rect x="14" y="1" width="60" height="3" rx="1.5" fill="#EF4455" />
+    <rect x="14" y="15" width="70" height="22" rx="11" fill="#BE123C" fill-opacity="0.25" stroke="#EF4455" stroke-opacity="0.6" />
+    <text x="49" y="30" text-anchor="middle" fill="#FDA4AF" font-family="'Cascadia Mono', 'Consolas', monospace" font-size="10.5" font-weight="600">STAGE 04</text>
+    <!-- Mini 3x3 Safe Box grid icon -->
+    <g transform="translate(152, 16)">
+      <rect x="0" y="0" width="6" height="6" rx="1.5" fill="#F2B94B" />
+      <rect x="8" y="0" width="6" height="6" rx="1.5" fill="#EF4455" />
+      <rect x="16" y="0" width="6" height="6" rx="1.5" fill="#334155" />
+      <rect x="0" y="8" width="6" height="6" rx="1.5" fill="#F2B94B" />
+      <rect x="8" y="8" width="6" height="6" rx="1.5" fill="#334155" />
+      <rect x="16" y="8" width="6" height="6" rx="1.5" fill="#334155" />
+      <rect x="0" y="16" width="6" height="6" rx="1.5" fill="#334155" />
+      <rect x="8" y="16" width="6" height="6" rx="1.5" fill="#334155" />
+      <rect x="16" y="16" width="6" height="6" rx="1.5" fill="#334155" />
+    </g>
+    <text x="14" y="61" fill="#F8FAFC" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="15" font-weight="700">3×3 安全箱待卖队列</text>
+    <text x="14" y="85" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 领取即原子检查点落盘</text>
+    <text x="14" y="107" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 近 5 轮推荐白名单校验</text>
+    <text x="14" y="129" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 逐项即时核销绝不双卖</text>
+    <text x="14" y="150" fill="#FDA4AF" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="11">断网 / 重启下轮断点续卖</text>
   </g>
 
   <!-- Arrow 4->5 -->
-  <path d="M878 150 L896 150 M890 144 L897 150 L890 156" fill="none" stroke="#A78BFA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M878 167 L896 167 M890 161 L897 167 L890 173" fill="none" stroke="#A78BFA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
 
   <!-- Step 5 -->
-  <g transform="translate(900, 72)">
-    <rect width="192" height="156" rx="14" fill="url(#cardSurface)" stroke="#A78BFA" stroke-opacity="0.65" stroke-width="1.2" />
-    <rect x="14" y="14" width="66" height="22" rx="11" fill="#7C3AED" fill-opacity="0.25" stroke="#A78BFA" stroke-opacity="0.6" />
-    <text x="47" y="29" text-anchor="middle" fill="#DDD6FE" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="11" font-weight="600">STEP 05</text>
-    <text x="14" y="60" fill="#F8FAFC" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="15" font-weight="700">交易行安全上架</text>
-    <text x="14" y="84" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 直入交易行出售页</text>
-    <text x="14" y="106" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 伽马无关压暗硬过滤</text>
-    <text x="14" y="128" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 4 段整带跨箱扫全</text>
-    <text x="14" y="146" fill="#DDD6FE" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="11">单次点击 · 零军需处误卖</text>
+  <g transform="translate(900, 86)">
+    <rect width="192" height="162" rx="14" fill="url(#cardSurface)" stroke="#A78BFA" stroke-opacity="0.6" stroke-width="1.2" />
+    <rect x="14" y="1" width="60" height="3" rx="1.5" fill="#A78BFA" />
+    <rect x="14" y="15" width="70" height="22" rx="11" fill="#7C3AED" fill-opacity="0.22" stroke="#A78BFA" stroke-opacity="0.6" />
+    <text x="49" y="30" text-anchor="middle" fill="#DDD6FE" font-family="'Cascadia Mono', 'Consolas', monospace" font-size="10.5" font-weight="600">STAGE 05</text>
+    <text x="14" y="61" fill="#F8FAFC" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="15" font-weight="700">交易行安全撤离变现</text>
+    <text x="14" y="85" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 直入交易行出售页</text>
+    <text x="14" y="107" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 伽马无关压暗硬过滤</text>
+    <text x="14" y="129" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">• 4 段整带跨箱单遍扫描</text>
+    <text x="14" y="150" fill="#DDD6FE" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="11">单次点击 · 零军需处误卖</text>
   </g>
 
   <!-- Bottom Safety Bar -->
-  <g transform="translate(28, 246)">
-    <rect width="1064" height="42" rx="12" fill="#0B1220" stroke="#1E293B" stroke-width="1.2" />
-    <circle cx="24" cy="21" r="4.5" fill="#34D399" filter="url(#softGlow)" />
-    <text x="38" y="26" fill="#E2E8F0" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12.5" font-weight="600">安全红线保障</text>
-    <text x="145" y="26" fill="#94A3B8" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12">100% 本地离线执行，零账号/截图上传   ·   自动上架默认关闭，支持只读实机验收   ·   自定义/手动大金严锁留仓   ·   独立配置目录 %LocalAppData%\DeltaCrafterFixed</text>
+  <g transform="translate(28, 264)">
+    <rect width="1064" height="40" rx="12" fill="#070C12" stroke="#1E2D3D" stroke-width="1.2" />
+    <circle cx="22" cy="20" r="4.5" fill="#10D98D" filter="url(#softGlow)" />
+    <text x="36" y="24.5" fill="#E2E8F0" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="600">鼠鼠安全红线</text>
+    <text x="132" y="24.5" fill="#94A3B8" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif" font-size="11.8">100% 本地离线推理，零账号/截图上传   ·   自动上架默认关闭，支持只读实机核验   ·   手造大金/自留装备严锁仓库   ·   配置隔离 %LocalAppData%\DeltaCrafterFixed</text>
   </g>
 </svg>

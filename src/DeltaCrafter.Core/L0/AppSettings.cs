@@ -16,6 +16,9 @@ public enum AfterRunAction
 /// <summary>UI 主题选择。System = 跟随系统。</summary>
 public enum ThemeChoice { System, Light, Dark }
 
+/// <summary>总览页电台与状态文案风格。默认 RatRadio（三角洲鼠鼠后勤电台），可切为精简战术直述。</summary>
+public enum CopyTone { RatRadio, ConciseTactical }
+
 /// <summary>
 /// 游戏窗口匹配规则。ExactTitle 优先于 TitleContains;ClassName 为可选附加条件。
 /// 由设置页"定位游戏窗口"工具一次性写入,避免猜测窗口类名。
@@ -93,6 +96,9 @@ public sealed class AppSettings
     public bool CloseToTray { get; set; } = true;
 
     public ThemeChoice Theme { get; set; } = ThemeChoice.System;
+
+    /// <summary>界面电台文案风格。兼容旧版 settings.json（缺省默认为 RatRadio）。</summary>
+    public CopyTone CopyTone { get; set; } = CopyTone.RatRadio;
 
     /// <summary>开发者模式:显示总览页「单步调试」等排障工具。普通用户默认隐藏。</summary>
     public bool DeveloperMode { get; set; }

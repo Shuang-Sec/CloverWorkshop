@@ -5,7 +5,7 @@
     xmlns:controls="using:DeltaCrafter.App.Controls"
     xmlns:vm="using:DeltaCrafter.App.ViewModels">
 
-    <!-- 星号三列确定性居中(同 PlanPage 注释):不依赖 Stretch+MaxWidth 的对齐退化。 -->
+    <!-- 星号三列确定性居中 -->
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
@@ -20,31 +20,67 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <controls:PageHeader Grid.Row="0" Title="运行日志"
-                                 Subtitle="实时值守记录与关键字排查；异常现场截图与 OCR 文本会自动留证到诊断目录。" />
+            <controls:PageHeader Grid.Row="0"
+                                 Eyebrow="TELEMETRY LOG // 现场留证与故障排查"
+                                 Title="运行日志"
+                                 Subtitle="支持空格多词 AND 实时过滤与一键专题筛选；异常现场截图与 OCR 原文自动留证到诊断目录。" />
 
-            <!-- 工具条:自适应换行，确保任意窗口宽度下搜索框、计数胶囊与目录按钮均零裁切 -->
+            <!-- 工具条:自适应换行，含等级筛选、搜索框、计数胶囊、快捷筛选与目录直达 -->
             <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Padding="16,12,16,12">
-                <controls:WrapPanel HorizontalSpacing="10" VerticalSpacing="10">
-                    <ComboBox SelectedIndex="{x:Bind Vm.LevelFilterIndex, Mode=TwoWay}" MinWidth="124"
-                              AutomationProperties.Name="日志等级筛选">
-                        <ComboBoxItem Content="全部等级" />
-                        <ComboBoxItem Content="信息及以上" />
-                        <ComboBoxItem Content="警告及以上" />
-                        <ComboBoxItem Content="仅错误" />
-                    </ComboBox>
-                    <TextBox Width="220"
-                             PlaceholderText="搜索关键字（如 上架 / OCR）"
-                             AutomationProperties.Name="搜索日志关键字"
-                             Text="{x:Bind Vm.SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                    <Border Style="{StaticResource SoftChipBorderStyle}" VerticalAlignment="Center">
-                        <TextBlock Text="{x:Bind Vm.VisibleCountText, Mode=OneWay}"
-                                   Style="{StaticResource MicroTagTextStyle}" />
-                    </Border>
-                    <Button Content="打开日志目录" Command="{x:Bind Vm.OpenLogsFolderCommand}" />
-                    <Button Content="打开截图目录" Command="{x:Bind Vm.OpenShotsFolderCommand}" />
-                    <Button Content="清空视图" Command="{x:Bind Vm.ClearViewCommand}" />
-                </controls:WrapPanel>
+                <StackPanel Spacing="9">
+                    <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
+                        <ComboBox SelectedIndex="{x:Bind Vm.LevelFilterIndex, Mode=TwoWay}" MinWidth="124"
+                                  AutomationProperties.Name="日志等级筛选">
+                            <ComboBoxItem Content="全部等级" />
+                            <ComboBoxItem Content="信息及以上" />
+                            <ComboBoxItem Content="警告及以上" />
+                            <ComboBoxItem Content="仅错误" />
+                        </ComboBox>
+                        <TextBox Width="232"
+                                 PlaceholderText="多词搜索（如 工作台 上架）"
+                                 AutomationProperties.Name="搜索日志关键字"
+                                 Text="{x:Bind Vm.SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <Border Style="{StaticResource EmeraldChipBorderStyle}" VerticalAlignment="Center" Padding="10,4,10,4">
+                            <TextBlock Text="{x:Bind Vm.VisibleCountText, Mode=OneWay}"
+                                       FontFamily="Cascadia Mono, Consolas, Segoe UI"
+                                       FontSize="11.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{ThemeResource RatEmeraldBrush}" />
+                        </Border>
+                        <Button Content="打开日志目录" Command="{x:Bind Vm.OpenLogsFolderCommand}" />
+                        <Button Content="打开截图目录" Command="{x:Bind Vm.OpenShotsFolderCommand}" />
+                        <Button Content="清空视图" Command="{x:Bind Vm.ClearViewCommand}" />
+                    </controls:WrapPanel>
+
+                    <controls:WrapPanel HorizontalSpacing="6" VerticalSpacing="6">
+                        <TextBlock Text="快捷筛选："
+                                   Style="{StaticResource MicroTagTextStyle}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,2,0" />
+                        <Button Content="# 交易行上架"
+                                Command="{x:Bind Vm.ToggleQuickTokenCommand}"
+                                CommandParameter="上架"
+                                Padding="9,2,9,3" FontSize="11.5" />
+                        <Button Content="# OCR 识别"
+                                Command="{x:Bind Vm.ToggleQuickTokenCommand}"
+                                CommandParameter="OCR"
+                                Padding="9,2,9,3" FontSize="11.5" />
+                        <Button Content="# 利润行情"
+                                Command="{x:Bind Vm.ToggleQuickTokenCommand}"
+                                CommandParameter="行情"
+                                Padding="9,2,9,3" FontSize="11.5" />
+                        <Button Content="# 制造计划"
+                                Command="{x:Bind Vm.ToggleQuickTokenCommand}"
+                                CommandParameter="计划"
+                                Padding="9,2,9,3" FontSize="11.5" />
+                        <Button Content="# 仅警告/错误"
+                                Command="{x:Bind Vm.FilterWarningsOnlyCommand}"
+                                Padding="9,2,9,3" FontSize="11.5" />
+                        <Button Content="重置"
+                                Command="{x:Bind Vm.ResetFilterCommand}"
+                                Padding="9,2,9,3" FontSize="11.5" />
+                    </controls:WrapPanel>
+                </StackPanel>
             </Border>
 
             <!-- 虚拟化日志列表 + 无匹配空态引导 -->
@@ -56,39 +92,49 @@
                               ScrollViewer.HorizontalScrollBarVisibility="Auto">
                         <ListView.ItemContainerStyle>
                             <Style TargetType="ListViewItem">
-                                <Setter Property="Padding" Value="14,6" />
+                                <Setter Property="Padding" Value="14,0" />
                                 <Setter Property="MinHeight" Value="0" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                             </Style>
                         </ListView.ItemContainerStyle>
                         <ListView.ItemTemplate>
                             <DataTemplate x:DataType="vm:LogRow">
-                                <Grid ColumnSpacing="10">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="70" />
-                                        <ColumnDefinition Width="52" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0"
-                                               Text="{x:Bind TimeText}"
-                                               Style="{StaticResource MonoCaptionTextStyle}"
-                                               VerticalAlignment="Center" />
-                                    <Border Grid.Column="1"
-                                            CornerRadius="8"
-                                            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                                            Padding="6,2,6,2"
-                                            HorizontalAlignment="Left"
-                                            VerticalAlignment="Center">
-                                        <TextBlock Text="{x:Bind LevelText}"
-                                                   Style="{StaticResource CaptionTextBlockStyle}"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="{x:Bind Level, Converter={StaticResource LogLevelBrush}}" />
-                                    </Border>
-                                    <TextBlock Grid.Column="2"
-                                               Text="{x:Bind Message}"
-                                               TextWrapping="Wrap"
-                                               VerticalAlignment="Center"
-                                               IsTextSelectionEnabled="True" />
-                                </Grid>
+                                <Border BorderBrush="{ThemeResource LogRowSeparatorBrush}"
+                                        BorderThickness="0,0,0,1"
+                                        CornerRadius="2"
+                                        Padding="0,6,0,6">
+                                    <Grid ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="68" />
+                                            <ColumnDefinition Width="52" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{x:Bind TimeText}"
+                                                   Style="{StaticResource MonoCaptionTextStyle}"
+                                                   VerticalAlignment="Center" />
+                                        <Border Grid.Column="1"
+                                                CornerRadius="8"
+                                                Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                                BorderBrush="{ThemeResource RatChipBorderBrush}"
+                                                BorderThickness="1"
+                                                Padding="6,1,6,2"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="{x:Bind LevelText}"
+                                                       Style="{StaticResource CaptionTextBlockStyle}"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{x:Bind Level, Converter={StaticResource LogLevelBrush}}" />
+                                        </Border>
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{x:Bind Message}"
+                                                   FontFamily="Cascadia Mono, Segoe UI, Microsoft YaHei UI"
+                                                   FontSize="12.5"
+                                                   TextWrapping="Wrap"
+                                                   VerticalAlignment="Center"
+                                                   IsTextSelectionEnabled="True" />
+                                    </Grid>
+                                </Border>
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>

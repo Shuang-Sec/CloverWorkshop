@@ -3,11 +3,26 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <StackPanel Spacing="4">
-        <TextBlock Text="{x:Bind Title, Mode=OneWay}"
-                   Style="{StaticResource TitleTextBlockStyle}" />
-        <TextBlock Text="{x:Bind Subtitle, Mode=OneWay}"
-                   Style="{StaticResource SecondaryTextStyle}"
-                   Visibility="{x:Bind SubtitleVisibility(Subtitle), Mode=OneWay}" />
-    </StackPanel>
+    <Grid ColumnSpacing="14">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+            <TextBlock Text="{x:Bind Eyebrow, Mode=OneWay}"
+                       Style="{StaticResource TacticalEyebrowTextStyle}"
+                       Visibility="{x:Bind TextVisibility(Eyebrow), Mode=OneWay}" />
+            <TextBlock Text="{x:Bind Title, Mode=OneWay}"
+                       Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBlock Text="{x:Bind Subtitle, Mode=OneWay}"
+                       Style="{StaticResource SecondaryTextStyle}"
+                       Visibility="{x:Bind TextVisibility(Subtitle), Mode=OneWay}" />
+        </StackPanel>
+
+        <ContentPresenter Grid.Column="1"
+                          Content="{x:Bind RightSlot, Mode=OneWay}"
+                          VerticalAlignment="Bottom"
+                          Margin="0,0,0,2" />
+    </Grid>
 </UserControl>

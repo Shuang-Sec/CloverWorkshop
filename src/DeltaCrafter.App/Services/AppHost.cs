@@ -122,6 +122,8 @@ public sealed class AppHost : ICatalogSink, ICatalogLookup, IAppWindowGuard
         // 服务在 VM 之后构造(应用推荐时要刷新 PlanVm),循环随调度循环一起启动。
         ProfitPlan = new ProfitPlanService(this,
             new ProfitPlanCoordinator(Path.Combine(Paths.Root, "profit-market.json"), Store, Log), Log);
+        OverviewVm.RefreshState();
+        PlanVm.RefreshDoctrineAndBoard();
 
         _ = Task.Run(() => ShotRetention.TryPrune(Paths.ShotsDir, Log));
         _ = Task.Run(() => Coordinator.RunSchedulerLoopAsync(_appStop.Token));
@@ -287,6 +289,15 @@ public sealed class AppHost : ICatalogSink, ICatalogLookup, IAppWindowGuard
     {
         Store.Save(Paths.SettingsPath, Settings);
         OverviewVm?.RefreshState();
+    }
+
+    /// <summary>侧边栏一键在深色（黑夜战术）与浅色（白昼简报）主题间切换并持久化。</summary>
+    public void ToggleLightDarkTheme(bool isCurrentlyDark)
+    {
+        Settings.Theme = isCurrentlyDark ? ThemeChoice.Light : ThemeChoice.Dark;
+        Store.Save(Paths.SettingsPath, Settings);
+        _theme?.Apply(Settings.Theme);
+        SettingsVm?.NotifyThemeChanged();
     }
 
     public void SavePlan()

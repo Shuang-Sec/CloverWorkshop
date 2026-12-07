@@ -13,8 +13,8 @@ using WinRT.Interop;
 namespace DeltaCrafter.App;
 
 /// <summary>
-/// 应用壳:Mica 背景 + 自定义标题栏 + 左侧导航。关闭按钮默认最小化到托盘
-/// (CloseToTray 设置),真正退出只经 RequestExit(托盘菜单)。
+/// 应用壳:Mica 背景 + 自定义标题栏 + 左侧导航（含一键深浅主题切换）。
+/// 关闭按钮默认最小化到托盘(CloseToTray 设置),真正退出只经 RequestExit(托盘菜单)。
 /// </summary>
 public sealed partial class MainWindow : Window
 {
@@ -34,20 +34,25 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
 
         Title = WindowTitle;
-        // Mica 云母:Win11 生效;更旧系统框架自动回退纯色背景(仅视觉降级,已记日志)。
+        // Mica 云母:Win11 生效;更旧系统框架自动回退纯色背景。
         SystemBackdrop = new MicaBackdrop { Kind = Microsoft.UI.Composition.SystemBackdrops.MicaKind.Base };
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
 
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
-        // AppWindow.Resize 接收物理像素而非逻辑 DIP：按当前窗口实际 DPI 换算并夹紧在显示器工作区内，
-        // 避免 125%/150% DPI 下窗口被缩成窄框，同时在 100% DPI 下一次完整展现 2×2 四工位卡片。
         ApplyDpiAwareInitialSize();
         AppWindow.Closing += OnClosing;
 
         if (Content is FrameworkElement root)
-            root.ActualThemeChanged += (_, _) => TitleBarHelper.ApplyButtonColors(this);
+        {
+            root.ActualThemeChanged += (_, _) =>
+            {
+                TitleBarHelper.ApplyButtonColors(this);
+                UpdateThemeToggleVisual();
+            };
+        }
         TitleBarHelper.ApplyButtonColors(this);
+        UpdateThemeToggleVisual();
 
         Nav.SelectedItem = Nav.MenuItems[0];
     }
@@ -56,6 +61,19 @@ public sealed partial class MainWindow : Window
     {
         AppWindow.Show();
         Activate();
+    }
+
+    /// <summary>供子页面快捷跳转至指定导航标签（如从总览页直达运行日志页）。</summary>
+    public void NavigateTo(string tag)
+    {
+        foreach (object item in Nav.MenuItems.Concat(Nav.FooterMenuItems))
+        {
+            if (item is NavigationViewItem nvi && string.Equals(nvi.Tag as string, tag, StringComparison.Ordinal))
+            {
+                Nav.SelectedItem = nvi;
+                return;
+            }
+        }
     }
 
     public void RequestExit()
@@ -78,7 +96,6 @@ public sealed partial class MainWindow : Window
 
     private void OnNavSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs e)
     {
-        // 设置页走自定义底部项(内置 Settings 项已禁用,其文案会跟随系统语言变英文)。
         Type? page = ((e.SelectedItem as NavigationViewItem)?.Tag as string) switch
         {
             "overview" => typeof(OverviewPage),
@@ -91,14 +108,31 @@ public sealed partial class MainWindow : Window
             ContentFrame.Navigate(page);
     }
 
+    private void OnNavItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+    {
+        if (args.InvokedItemContainer is NavigationViewItem { Tag: "toggle-theme" })
+        {
+            bool isDark = Content is FrameworkElement root && root.ActualTheme == ElementTheme.Dark;
+            AppHost.Current.ToggleLightDarkTheme(isDark);
+            UpdateThemeToggleVisual();
+        }
+    }
+
+    private void UpdateThemeToggleVisual()
+    {
+        bool isDark = Content is FrameworkElement root && root.ActualTheme == ElementTheme.Dark;
+        ThemeToggleNavItem.Content = isDark ? "白昼简报（浅色）" : "黑夜战术（深色）";
+        ThemeToggleIcon.Glyph = isDark ? "\uE706" : "\uE708";
+    }
+
     private void ApplyDpiAwareInitialSize()
     {
         nint hwnd = WindowNative.GetWindowHandle(this);
         uint dpi = hwnd != 0 ? GetDpiForWindow(hwnd) : 96u;
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
         var (w, h) = DashboardPresentation.ComputeInitialWindowPhysicalSize(
-            targetLogicalWidth: 1180,
-            targetLogicalHeight: 780,
+            targetLogicalWidth: 1240,
+            targetLogicalHeight: 920,
             dpi: dpi,
             workAreaWidth: area?.WorkArea.Width ?? 0,
             workAreaHeight: area?.WorkArea.Height ?? 0);

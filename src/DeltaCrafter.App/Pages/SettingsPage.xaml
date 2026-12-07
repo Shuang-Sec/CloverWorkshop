@@ -5,7 +5,7 @@
     xmlns:controls="using:DeltaCrafter.App.Controls">
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <!-- 星号三列确定性居中(同 PlanPage 注释):不依赖 Stretch+MaxWidth 的对齐退化。 -->
+        <!-- 星号三列确定性居中 -->
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -15,10 +15,10 @@
             <StackPanel Grid.Column="1" Padding="{StaticResource TokenPagePadding}"
                         Spacing="{StaticResource TokenGapM}">
 
-                <controls:PageHeader Title="工坊设置"
-                                     Subtitle="绑定游戏窗口、调度防打扰策略、外观主题与本地数据目录。" />
+                <controls:PageHeader Eyebrow="SYSTEM CONFIG // 终端绑定与防打扰设置"
+                                     Title="工坊设置"
+                                     Subtitle="绑定游戏窗口、调度防打扰策略、外观主题、电台风格与独立数据目录。" />
 
-                <!-- 品牌关于英雄卡（置于醒目位置或底部？保留设置高效流，先游戏/运行/应用再关于，但让关于卡焕然一新！） -->
                 <!-- 游戏 -->
                 <TextBlock Text="游戏绑定" Style="{StaticResource SectionHeadingTextStyle}" />
                 <controls:SettingCard Glyph="&#xE7FC;" Header="游戏路径"
@@ -58,7 +58,7 @@
 
                 <!-- 运行 -->
                 <TextBlock Text="运行与防打扰" Style="{StaticResource SectionHeadingTextStyle}"
-                           Margin="2,10,0,0" />
+                           Margin="2,8,0,0" />
                 <controls:SettingCard Glyph="&#xE7E8;" Header="收取后行为"
                                       Description="每轮收取并续造完成后如何处置游戏：关闭省资源；最小化后台挂机；或回到大厅留在前台。">
                     <controls:SettingCard.Slot>
@@ -86,9 +86,9 @@
                     </controls:SettingCard.Slot>
                 </controls:SettingCard>
 
-                <!-- 应用 -->
+                <!-- 应用与外观 -->
                 <TextBlock Text="应用与外观" Style="{StaticResource SectionHeadingTextStyle}"
-                           Margin="2,10,0,0" />
+                           Margin="2,8,0,0" />
                 <controls:SettingCard Glyph="&#xE7B5;" Header="开机自启"
                                       Description="以计划任务在登录时静默启动（最高权限，不弹 UAC）。">
                     <controls:SettingCard.Slot>
@@ -109,12 +109,22 @@
                 </controls:SettingCard>
 
                 <controls:SettingCard Glyph="&#xE771;" Header="外观主题"
-                                      Description="深色战术暗金 / 浅色暖金 / 跟随 Windows 系统主题。">
+                                      Description="黑夜战术（深色）/ 白昼简报（浅色）/ 跟随 Windows 系统主题；侧边栏底部也支持一键切换。">
                     <controls:SettingCard.Slot>
-                        <ComboBox SelectedIndex="{x:Bind Vm.ThemeIndex, Mode=TwoWay}" MinWidth="150">
+                        <ComboBox SelectedIndex="{x:Bind Vm.ThemeIndex, Mode=TwoWay}" MinWidth="172">
                             <ComboBoxItem Content="跟随系统" />
-                            <ComboBoxItem Content="浅色" />
-                            <ComboBoxItem Content="深色" />
+                            <ComboBoxItem Content="白昼简报（浅色）" />
+                            <ComboBoxItem Content="黑夜战术（深色）" />
+                        </ComboBox>
+                    </controls:SettingCard.Slot>
+                </controls:SettingCard>
+
+                <controls:SettingCard Glyph="&#xE909;" Header="电台文案风格"
+                                      Description="鼠鼠电台保留《三角洲行动》鼠鼠文化黑话与 1·1·3 后勤播报；精简战术仅直述客观状态。">
+                    <controls:SettingCard.Slot>
+                        <ComboBox SelectedIndex="{x:Bind Vm.CopyToneIndex, Mode=TwoWay}" MinWidth="172">
+                            <ComboBoxItem Content="鼠鼠电台（默认）" />
+                            <ComboBoxItem Content="精简战术" />
                         </ComboBox>
                     </controls:SettingCard.Slot>
                 </controls:SettingCard>
@@ -133,17 +143,17 @@
 
                 <!-- 开发者 -->
                 <TextBlock Text="开发者工具" Style="{StaticResource SectionHeadingTextStyle}"
-                           Margin="2,10,0,0" />
+                           Margin="2,8,0,0" />
                 <controls:SettingCard Glyph="&#xEC7A;" Header="开发者模式"
-                                      Description="显示总览页的「单步调试」工具（分段执行、画面诊断、配方目录扫描、交易行只读核验）。">
+                                      Description="显示总览页的「单步调试」工具（分段执行、画面诊断、配方目录扫描、交易行只看不卖核验）。">
                     <controls:SettingCard.Slot>
                         <ToggleSwitch IsOn="{x:Bind Vm.DeveloperMode, Mode=TwoWay}" />
                     </controls:SettingCard.Slot>
                 </controls:SettingCard>
 
                 <!-- 关于洲鼠工坊英雄卡 -->
-                <Border Style="{StaticResource HeroCardBorderStyle}" Margin="0,10,0,0">
-                    <StackPanel Spacing="10">
+                <Border Style="{StaticResource HeroCardBorderStyle}" Margin="0,8,0,0">
+                    <StackPanel Spacing="12">
                         <Grid ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -153,8 +163,8 @@
 
                             <Image Grid.Column="0"
                                    Source="ms-appx:///Assets/AppIcon.png"
-                                   Width="60"
-                                   Height="60"
+                                   Width="64"
+                                   Height="64"
                                    VerticalAlignment="Center" />
 
                             <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
@@ -164,17 +174,25 @@
                                                VerticalAlignment="Center" />
                                     <Border Style="{StaticResource GoldChipBorderStyle}" VerticalAlignment="Center">
                                         <TextBlock Text="{x:Bind Vm.VersionText}"
-                                                   Style="{StaticResource CaptionTextBlockStyle}"
+                                                   FontFamily="Cascadia Mono, Consolas, Segoe UI"
+                                                   FontSize="11.5"
                                                    Foreground="{ThemeResource RatGoldBrush}"
                                                    FontWeight="SemiBold" />
                                     </Border>
                                     <controls:StatusBadge Text="{x:Bind Vm.OcrEngineBadgeText}"
                                                           Level="{x:Bind Vm.OcrEngineBadgeLevel}"
                                                           VerticalAlignment="Center" />
+                                    <Border Style="{StaticResource EmeraldChipBorderStyle}" VerticalAlignment="Center">
+                                        <TextBlock Text="暗号 1·1·3"
+                                                   FontFamily="Cascadia Mono, Consolas, Segoe UI"
+                                                   FontSize="11"
+                                                   Foreground="{ThemeResource RatEmeraldBrush}"
+                                                   FontWeight="SemiBold" />
+                                    </Border>
                                 </controls:WrapPanel>
                                 <TextBlock Text="{x:Bind Vm.OcrEngineStatusText}"
                                            Style="{StaticResource SecondaryTextStyle}" />
-                                <TextBlock Text="DeltaCrafter-Fixed 社区维护分支 · 100% 本地离线推理与模拟操作，请在游戏设置中使用 16:9 无边框窗口并以管理员身份运行。"
+                                <TextBlock Text="DeltaCrafter-Fixed 社区维护分支 · 独立配置目录 %LocalAppData%\DeltaCrafterFixed · 100% 本地离线推理与模拟操作，请在游戏中使用 16:9 无边框窗口并以管理员身份运行。"
                                            Style="{StaticResource SecondaryTextStyle}" />
                             </StackPanel>
 
@@ -192,6 +210,31 @@
                         <InfoBar IsOpen="{x:Bind Vm.HasUpdateStatus, Mode=OneWay}"
                                  Severity="{x:Bind Vm.UpdateSeverity, Mode=OneWay}" IsClosable="False"
                                  Message="{x:Bind Vm.UpdateStatus, Mode=OneWay}" />
+
+                        <!-- 三角洲鼠鼠文化 × 工程安全红线速查（紧凑可展开） -->
+                        <Expander Header="三角洲「鼠鼠文化」× 工程安全红线对照"
+                                  HorizontalAlignment="Stretch"
+                                  HorizontalContentAlignment="Stretch"
+                                  CornerRadius="{StaticResource ControlCornerRadius}">
+                            <StackPanel Spacing="6" Padding="2,4,2,2">
+                                <TextBlock Style="{StaticResource SecondaryTextStyle}">
+                                    <Run Text="• 暗号 1·1·3（哒·哒·哒哒哒）：" FontWeight="SemiBold" />
+                                    <Run Text="对应同帧探针复核、双票共识与未知页面 2h 自动避战暂停——绝不乱点、绝不打扰对局。" />
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource SecondaryTextStyle}">
+                                    <Run Text="• 3×3 安全箱托管：" FontWeight="SemiBold" />
+                                    <Run Text="对应 ScheduleState.PendingSales 原子检查点落盘与逐项即时核销——断网重启也不丢单、不双卖。" />
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource SecondaryTextStyle}">
+                                    <Run Text="• 囤囤鼠 &amp; 哈基蜂流派：" FontWeight="SemiBold" />
+                                    <Run Text="对应 3h 公共利润榜与四工位独立上架开关——可卖金弹/护甲回血，同时留仓医疗针剂与卡战备口粮。" />
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource SecondaryTextStyle}">
+                                    <Run Text="• 拒卖黑心军需处：" FontWeight="SemiBold" />
+                                    <Run Text="直入交易行「出售」页并启用伽马无关压暗硬过滤，弹窗闸门硬拒任何军需处/回收/绑定文案。" />
+                                </TextBlock>
+                            </StackPanel>
+                        </Expander>
 
                         <controls:WrapPanel HorizontalSpacing="16" VerticalSpacing="4">
                             <HyperlinkButton Content="打开数据与配置文件夹"

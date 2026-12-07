@@ -13,14 +13,14 @@ public sealed partial class OverviewPage : Page
     public OverviewPage()
     {
         InitializeComponent();
-        // 取消制造的二次确认由页面提供(需要 XamlRoot 弹 ContentDialog)。
         Vm.ConfirmCancelAsync = ConfirmCancelAsync;
+        Vm.NavigateToLogs = () => App.MainWindowRef?.NavigateTo("logs");
     }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
-        // 切回总览页时同步计划开关、待上架断点队列与工位微标签。
+        // 切回总览页时同步计划开关、流派画像、3×3 安全箱待上架队列与工位收益提示。
         Vm.RefreshState();
     }
 

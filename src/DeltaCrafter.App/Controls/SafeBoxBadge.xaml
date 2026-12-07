@@ -1,0 +1,51 @@
+<UserControl
+    x:Class="DeltaCrafter.App.Controls.SafeBoxBadge"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- 3×3 顶级安全箱微缩格阵：全部画刷走原生 {ThemeResource}，代码仅切换填充层 Visibility，
+         确保运行时深色 / 浅色 / 高对比度切换 100% 同步刷新。 -->
+    <Border Width="42"
+            Height="42"
+            CornerRadius="{StaticResource TokenCornerIconTile}"
+            Background="{ThemeResource RatChipBackgroundBrush}"
+            BorderBrush="{ThemeResource RatPendingBorderBrush}"
+            BorderThickness="1"
+            Padding="5"
+            VerticalAlignment="Center">
+        <Grid ColumnSpacing="3" RowSpacing="3">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 9 个底层空槽 -->
+            <Border Grid.Row="0" Grid.Column="0" CornerRadius="2.5" BorderThickness="0.8" BorderBrush="{ThemeResource SafeBoxCellBorderBrush}" Background="{ThemeResource SafeBoxCellEmptyBrush}" />
+            <Border Grid.Row="0" Grid.Column="1" CornerRadius="2.5" BorderThickness="0.8" BorderBrush="{ThemeResource SafeBoxCellBorderBrush}" Background="{ThemeResource SafeBoxCellEmptyBrush}" />
+            <Border Grid.Row="0" Grid.Column="2" CornerRadius="2.5" BorderThickness="0.8" BorderBrush="{ThemeResource SafeBoxCellBorderBrush}" Background="{ThemeResource SafeBoxCellEmptyBrush}" />
+            <Border Grid.Row="1" Grid.Column="0" CornerRadius="2.5" BorderThickness="0.8" BorderBrush="{ThemeResource SafeBoxCellBorderBrush}" Background="{ThemeResource SafeBoxCellEmptyBrush}" />
+            <Border Grid.Row="1" Grid.Column="1" CornerRadius="2.5" BorderThickness="0.8" BorderBrush="{ThemeResource SafeBoxCellBorderBrush}" Background="{ThemeResource SafeBoxCellEmptyBrush}" />
+            <Border Grid.Row="1" Grid.Column="2" CornerRadius="2.5" BorderThickness="0.8" BorderBrush="{ThemeResource SafeBoxCellBorderBrush}" Background="{ThemeResource SafeBoxCellEmptyBrush}" />
+            <Border Grid.Row="2" Grid.Column="0" CornerRadius="2.5" BorderThickness="0.8" BorderBrush="{ThemeResource SafeBoxCellBorderBrush}" Background="{ThemeResource SafeBoxCellEmptyBrush}" />
+            <Border Grid.Row="2" Grid.Column="1" CornerRadius="2.5" BorderThickness="0.8" BorderBrush="{ThemeResource SafeBoxCellBorderBrush}" Background="{ThemeResource SafeBoxCellEmptyBrush}" />
+            <Border Grid.Row="2" Grid.Column="2" CornerRadius="2.5" BorderThickness="0.8" BorderBrush="{ThemeResource SafeBoxCellBorderBrush}" Background="{ThemeResource SafeBoxCellEmptyBrush}" />
+
+            <!-- 9 个高亮占用层（首格为大红信号色，其余为哈夫金） -->
+            <Border x:Name="Fill0" Grid.Row="0" Grid.Column="0" CornerRadius="2.5" Background="{ThemeResource SafeBoxCellHotBrush}" Visibility="Collapsed" />
+            <Border x:Name="Fill1" Grid.Row="0" Grid.Column="1" CornerRadius="2.5" Background="{ThemeResource SafeBoxCellFilledBrush}" Visibility="Collapsed" />
+            <Border x:Name="Fill2" Grid.Row="0" Grid.Column="2" CornerRadius="2.5" Background="{ThemeResource SafeBoxCellFilledBrush}" Visibility="Collapsed" />
+            <Border x:Name="Fill3" Grid.Row="1" Grid.Column="0" CornerRadius="2.5" Background="{ThemeResource SafeBoxCellFilledBrush}" Visibility="Collapsed" />
+            <Border x:Name="Fill4" Grid.Row="1" Grid.Column="1" CornerRadius="2.5" Background="{ThemeResource SafeBoxCellFilledBrush}" Visibility="Collapsed" />
+            <Border x:Name="Fill5" Grid.Row="1" Grid.Column="2" CornerRadius="2.5" Background="{ThemeResource SafeBoxCellFilledBrush}" Visibility="Collapsed" />
+            <Border x:Name="Fill6" Grid.Row="2" Grid.Column="0" CornerRadius="2.5" Background="{ThemeResource SafeBoxCellFilledBrush}" Visibility="Collapsed" />
+            <Border x:Name="Fill7" Grid.Row="2" Grid.Column="1" CornerRadius="2.5" Background="{ThemeResource SafeBoxCellFilledBrush}" Visibility="Collapsed" />
+            <Border x:Name="Fill8" Grid.Row="2" Grid.Column="2" CornerRadius="2.5" Background="{ThemeResource SafeBoxCellFilledBrush}" Visibility="Collapsed" />
+        </Grid>
+    </Border>
+</UserControl>

@@ -6,23 +6,41 @@
     xmlns:vm="using:DeltaCrafter.App.ViewModels">
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <!-- 星号三列确定性居中(同 PlanPage 注释):不依赖 Stretch+MaxWidth 的对齐退化。 -->
+        <!-- 星号三列确定性居中:不依赖 Stretch+MaxWidth 的对齐退化。 -->
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="999*" MaxWidth="{StaticResource TokenContentMaxWidth}" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="1" Padding="32,16,32,24"
-                        Spacing="14">
+            <StackPanel Grid.Column="1" Padding="26,10,26,16"
+                        Spacing="9">
 
-                <controls:PageHeader Title="特勤工坊总览"
-                                     Subtitle="洲鼠工坊指挥台 · 实时守护四工位收菜、利润选品与交易行安全出货。" />
+                <controls:PageHeader Eyebrow="G.T.I. BLACK SITE // 阿萨拉特勤处后勤终端"
+                                     Title="特勤工坊总览"
+                                     Subtitle="实时守护四工位收菜续造、3h 哈夫币利润选品与交易行安全变现。">
+                    <controls:PageHeader.RightSlot>
+                        <!-- 根据玩家四工位真实配置自动推导的鼠鼠流派徽章 -->
+                        <Border Style="{StaticResource GoldChipBorderStyle}"
+                                Padding="12,5,12,6"
+                                ToolTipService.ToolTip="由「制造计划」中四工位启用状态、利润模式与交易行上架开关自动推导">
+                            <StackPanel Spacing="1">
+                                <TextBlock Text="{x:Bind Vm.DoctrineTitle, Mode=OneWay}"
+                                           Style="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource RatGoldBrush}"
+                                           FontWeight="SemiBold" />
+                                <TextBlock Text="{x:Bind Vm.DoctrineSubtitle, Mode=OneWay}"
+                                           FontSize="10.5"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                        </Border>
+                    </controls:PageHeader.RightSlot>
+                </controls:PageHeader>
 
-                <!-- 英雄指挥台卡：响应式上下分区，100%/125%/150% DPI 与窄窗均不挤压 -->
-                <Border Style="{StaticResource HeroCardBorderStyle}" Padding="20,14,20,14">
-                    <StackPanel Spacing="10">
-                        <!-- Row 0：战术鼠鼠实时伴宠 + 状态主标题/气泡（吃满整行宽度） -->
+                <!-- 英雄指挥台卡：G.T.I. 战术潜行鼠士气章 + 状态/气泡 + 操作栏 + 能力胶囊 + 1·1·3 电台 -->
+                <Border Style="{StaticResource HeroCardBorderStyle}" Padding="16,10,16,10">
+                    <StackPanel Spacing="7">
+                        <!-- Row 0：战术潜行鼠徽章 + 状态标题/气泡 -->
                         <Grid ColumnSpacing="14">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -33,8 +51,8 @@
                                                     Mood="{x:Bind Vm.RatMood, Mode=OneWay}"
                                                     VerticalAlignment="Center" />
 
-                            <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
-                                <Grid ColumnSpacing="10">
+                            <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+                                <Grid ColumnSpacing="8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
@@ -61,9 +79,23 @@
                                 </Grid>
 
                                 <Border Style="{StaticResource BubbleBorderStyle}">
-                                    <TextBlock Text="{x:Bind Vm.RatBubbleText, Mode=OneWay}"
-                                               Style="{StaticResource SecondaryTextStyle}"
-                                               TextWrapping="Wrap" />
+                                    <Grid ColumnSpacing="9">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0"
+                                                Width="3"
+                                                CornerRadius="2"
+                                                Background="{ThemeResource RatEmeraldBrush}"
+                                                VerticalAlignment="Stretch"
+                                                Margin="0,1,0,1" />
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{x:Bind Vm.RatBubbleText, Mode=OneWay}"
+                                                   Style="{StaticResource SecondaryTextStyle}"
+                                                   Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                   TextWrapping="Wrap" />
+                                    </Grid>
                                 </Border>
                             </StackPanel>
                         </Grid>
@@ -75,7 +107,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <controls:WrapPanel Grid.Column="0" HorizontalSpacing="8" VerticalSpacing="8"
+                            <controls:WrapPanel Grid.Column="0" HorizontalSpacing="8" VerticalSpacing="6"
                                                 VerticalAlignment="Center">
                                 <Button Style="{StaticResource RatPrimaryButtonStyle}"
                                         Command="{x:Bind Vm.RunNowCommand}"
@@ -97,7 +129,7 @@
                                 </Button>
                                 <Button Command="{x:Bind Vm.SyncNowCommand}"
                                         IsEnabled="{x:Bind Vm.IsRunning, Mode=OneWay, Converter={StaticResource InvertBool}}"
-                                        ToolTipService.ToolTip="上号识别四个设施当前的状态、物品与剩余时间并同步到调度,不领取、不开工。适合首次使用时特勤处已经在制造的情况。">
+                                        ToolTipService.ToolTip="上号识别四个设施当前的状态、物品与剩余时间并同步到调度,不领取、不开工。">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <FontIcon Glyph="&#xE895;" FontSize="13" />
                                         <TextBlock Text="识别当前任务" />
@@ -129,20 +161,26 @@
                                 </Button>
                             </controls:WrapPanel>
 
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
-                                        HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <TextBlock Text="下次执行" Style="{StaticResource SecondaryTextStyle}"
-                                           VerticalAlignment="Center" />
-                                <TextBlock Text="{x:Bind Vm.NextRunText, Mode=OneWay}"
-                                           Style="{StaticResource NumericTextStyle}"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
+                            <Border Grid.Column="1"
+                                    Style="{StaticResource SoftChipBorderStyle}"
+                                    Padding="12,4,12,4"
+                                    VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <TextBlock Text="下次执行" Style="{StaticResource SecondaryTextStyle}"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Text="{x:Bind Vm.NextRunText, Mode=OneWay}"
+                                               FontFamily="Cascadia Mono, Consolas, Segoe UI"
+                                               FontSize="15"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
                         </Grid>
 
                         <Border Height="1" Background="{ThemeResource RatDividerBrush}" CornerRadius="1" />
 
-                        <!-- Row 2：四大实时能力胶囊（自动换行，窄窗零裁切） + 上次执行摘要 -->
-                        <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
+                        <!-- Row 2：四大实时能力胶囊（自动换行，窄窗零裁切） -->
+                        <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="6">
                             <controls:StatusBadge Text="{x:Bind Vm.OcrEngineBadgeText, Mode=OneWay}"
                                                   Level="{x:Bind Vm.OcrEngineBadgeLevel, Mode=OneWay}" />
                             <controls:StatusBadge Text="{x:Bind Vm.AutoLoopBadgeText, Mode=OneWay}"
@@ -153,7 +191,8 @@
                                                   Level="{x:Bind Vm.PendingSalesBadgeLevel, Mode=OneWay}" />
                         </controls:WrapPanel>
 
-                        <Grid ColumnSpacing="8"
+                        <!-- Row 3：上次执行摘要 -->
+                        <Grid ColumnSpacing="6"
                               Visibility="{x:Bind Vm.LastRunSuccessVisibility, Mode=OneWay}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -163,9 +202,47 @@
                             <TextBlock Grid.Column="1"
                                        Text="{x:Bind Vm.LastRunSummary, Mode=OneWay}"
                                        Style="{StaticResource SecondaryTextStyle}"
-                                       TextWrapping="Wrap" MaxLines="1"
+                                       TextWrapping="NoWrap"
                                        TextTrimming="CharacterEllipsis"
                                        ToolTipService.ToolTip="{x:Bind Vm.LastRunSummary, Mode=OneWay}" />
+                        </Grid>
+
+                        <!-- Row 4：阿萨拉 1·1·3 暗号后勤电台（可点击切换，设置页可切为精简战术隐藏） -->
+                        <Grid ColumnSpacing="8"
+                              Visibility="{x:Bind Vm.RadioVisibility, Mode=OneWay}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0"
+                                    Style="{StaticResource EmeraldChipBorderStyle}"
+                                    Padding="7,1,7,2"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="{x:Bind Vm.RadioTag, Mode=OneWay}"
+                                           FontFamily="Cascadia Mono, Consolas, Segoe UI"
+                                           FontSize="10.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{ThemeResource RatEmeraldBrush}" />
+                            </Border>
+                            <TextBlock Grid.Column="1"
+                                       Text="{x:Bind Vm.RadioText, Mode=OneWay}"
+                                       Style="{StaticResource MicroTagTextStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTipService.ToolTip="{x:Bind Vm.RadioText, Mode=OneWay}" />
+                            <Button Grid.Column="2"
+                                    Command="{x:Bind Vm.CycleRadioDispatchCommand}"
+                                    Padding="7,1,7,2"
+                                    FontSize="11"
+                                    VerticalAlignment="Center"
+                                    ToolTipService.ToolTip="对暗号「哒 · 哒 · 哒哒哒」切换下一条阿萨拉后勤电台提示">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <FontIcon Glyph="&#xE895;" FontSize="10" />
+                                    <TextBlock Text="对暗号" FontSize="11" />
+                                </StackPanel>
+                            </Button>
                         </Grid>
 
                         <InfoBar IsOpen="{x:Bind Vm.LastRunFailed, Mode=OneWay}"
@@ -176,31 +253,112 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 持久化待上架断点货架（仅当 PendingSales 非空时显示） -->
+                <!-- 四联 G.T.I. 特勤处遥测 KPI 栏 -->
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource TelemetryTileStyle}" Padding="12,7,12,7">
+                        <StackPanel Spacing="0">
+                            <TextBlock Text="STATIONS · 运转" Style="{StaticResource StationCodeTextStyle}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{x:Bind Vm.KpiActiveText, Mode=OneWay}"
+                                       FontFamily="Cascadia Mono, Consolas, Segoe UI"
+                                       FontSize="17" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{x:Bind Vm.KpiActiveSubtext, Mode=OneWay}"
+                                       Style="{StaticResource MicroTagTextStyle}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="1" Style="{StaticResource TelemetryTileStyle}" Padding="12,7,12,7">
+                        <StackPanel Spacing="0">
+                            <TextBlock Text="READY · 得吃" Style="{StaticResource StationCodeTextStyle}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{x:Bind Vm.KpiReadyText, Mode=OneWay}"
+                                       FontFamily="Cascadia Mono, Consolas, Segoe UI"
+                                       FontSize="17" FontWeight="Bold" TextTrimming="CharacterEllipsis"
+                                       Foreground="{ThemeResource RatGoldBrush}" />
+                            <TextBlock Text="{x:Bind Vm.KpiReadySubtext, Mode=OneWay}"
+                                       Style="{StaticResource MicroTagTextStyle}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource TelemetryTileStyle}" Padding="12,7,12,7">
+                        <StackPanel Spacing="0">
+                            <TextBlock Text="SAFE BOX · 待卖" Style="{StaticResource StationCodeTextStyle}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{x:Bind Vm.KpiSafeBoxText, Mode=OneWay}"
+                                       FontFamily="Cascadia Mono, Consolas, Segoe UI"
+                                       FontSize="17" FontWeight="Bold" TextTrimming="CharacterEllipsis"
+                                       Foreground="{ThemeResource RatRubyBrush}" />
+                            <TextBlock Text="{x:Bind Vm.KpiSafeBoxSubtext, Mode=OneWay}"
+                                       Style="{StaticResource MicroTagTextStyle}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="3" Style="{StaticResource TelemetryTileStyle}" Padding="12,7,12,7">
+                        <StackPanel Spacing="0">
+                            <TextBlock Text="TEKNIQ · 时产" Style="{StaticResource StationCodeTextStyle}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{x:Bind Vm.KpiHourlyText, Mode=OneWay}"
+                                       FontFamily="Cascadia Mono, Consolas, Segoe UI"
+                                       FontSize="17" FontWeight="Bold" TextTrimming="CharacterEllipsis"
+                                       Foreground="{ThemeResource RatEmeraldBrush}" />
+                            <TextBlock Text="{x:Bind Vm.KpiHourlySubtext, Mode=OneWay}"
+                                       Style="{StaticResource MicroTagTextStyle}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- 3×3 安全箱持久化待上架断点货架（仅当 PendingSales 非空时显示） -->
                 <Border Style="{StaticResource PendingShelfBorderStyle}"
+                        Padding="12,7,14,7"
                         Visibility="{x:Bind Vm.PendingSalesVisibility, Mode=OneWay}">
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0"
-                                Width="34"
-                                Height="34"
-                                CornerRadius="{StaticResource TokenCornerIconTile}"
-                                Background="{ThemeResource RatGoldSoftBrush}"
-                                VerticalAlignment="Center">
-                            <FontIcon Glyph="&#xE7BF;"
-                                      FontSize="16"
-                                      Foreground="{ThemeResource RatGoldBrush}"
-                                      HorizontalAlignment="Center"
-                                      VerticalAlignment="Center" />
-                        </Border>
-                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="{x:Bind Vm.PendingSalesTitle, Mode=OneWay}"
-                                       Style="{StaticResource CardTitleTextStyle}" />
-                            <TextBlock Text="{x:Bind Vm.PendingSalesDetail, Mode=OneWay}"
-                                       Style="{StaticResource SecondaryTextStyle}" />
+
+                        <controls:SafeBoxBadge Grid.Column="0"
+                                               FilledCount="{x:Bind Vm.PendingSaleCount, Mode=OneWay}" />
+
+                        <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                            <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="4">
+                                <TextBlock Text="{x:Bind Vm.PendingSalesTitle, Mode=OneWay}"
+                                           Style="{StaticResource CardTitleTextStyle}"
+                                           VerticalAlignment="Center" />
+                                <Border Style="{StaticResource RubyChipBorderStyle}"
+                                        Padding="7,1,7,2"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="原子落盘 · 零军需处误卖"
+                                               FontSize="10.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{ThemeResource RatRubyBrush}" />
+                                </Border>
+                            </controls:WrapPanel>
+
+                            <ItemsControl ItemsSource="{x:Bind Vm.PendingSaleChips}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <controls:WrapPanel HorizontalSpacing="6" VerticalSpacing="4" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <Border CornerRadius="8"
+                                                Background="{ThemeResource RatBubbleBackgroundBrush}"
+                                                BorderBrush="{ThemeResource RatGoldBorderBrush}"
+                                                BorderThickness="1"
+                                                Padding="8,2,8,2">
+                                            <TextBlock Text="{x:Bind}"
+                                                       FontFamily="Cascadia Mono, Consolas, Segoe UI"
+                                                       FontSize="11"
+                                                       Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -212,9 +370,9 @@
                                            MaximumRowsOrColumns="2"
                                            ItemsStretch="Fill"
                                            MinItemWidth="372"
-                                           MinItemHeight="164"
-                                           MinColumnSpacing="16"
-                                           MinRowSpacing="16" />
+                                           MinItemHeight="174"
+                                           MinColumnSpacing="12"
+                                           MinRowSpacing="10" />
                     </ItemsRepeater.Layout>
                     <ItemsRepeater.ItemTemplate>
                         <DataTemplate x:DataType="vm:FacilityCardModel">
@@ -223,16 +381,28 @@
                     </ItemsRepeater.ItemTemplate>
                 </ItemsRepeater>
 
-                <!-- 最近动态卡片 -->
-                <Border Style="{StaticResource CardBorderStyle}">
-                    <StackPanel Spacing="10">
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <FontIcon Glyph="&#xE823;" FontSize="15"
-                                      Foreground="{ThemeResource RatGoldBrush}" />
-                            <TextBlock Text="鼠鼠值班动态" Style="{StaticResource CardTitleTextStyle}" />
-                        </StackPanel>
+                <!-- 最近值班动态卡片 -->
+                <Border Style="{StaticResource CardBorderStyle}" Padding="15,9,15,9">
+                    <StackPanel Spacing="4">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <FontIcon Glyph="&#xE823;" FontSize="14"
+                                          Foreground="{ThemeResource RatEmeraldBrush}" />
+                                <TextBlock Text="特勤处值班动态" Style="{StaticResource CardTitleTextStyle}" />
+                                <TextBlock Text="LIVE FEED" Style="{StaticResource StationCodeTextStyle}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <HyperlinkButton Grid.Column="1"
+                                             Content="查看全部日志 →"
+                                             Command="{x:Bind Vm.OpenLogsPageCommand}"
+                                             Padding="6,1,6,1"
+                                             FontSize="12" />
+                        </Grid>
 
-                        <TextBlock Text="鼠鼠刚上岗，还没有新的运行动态。点击上方「识别当前任务」或「开始制造」即可开始值守。"
+                        <TextBlock Text="终端刚上岗，还没有新的运行动态。点击上方「识别当前任务」或「开始制造」即可开始值守。"
                                    Style="{StaticResource SecondaryTextStyle}"
                                    Visibility="{x:Bind Vm.EmptyLogsVisibility, Mode=OneWay}" />
 
@@ -241,7 +411,7 @@
                                 <DataTemplate x:DataType="x:String">
                                     <TextBlock Text="{x:Bind}"
                                                Style="{StaticResource MonoCaptionTextStyle}"
-                                               Margin="0,2,0,2"
+                                               Margin="0,1,0,1"
                                                TextTrimming="CharacterEllipsis" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

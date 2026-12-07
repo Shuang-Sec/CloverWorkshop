@@ -2,6 +2,7 @@ using DeltaCrafter.App.Services;
 using DeltaCrafter.App.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Navigation;
 
 namespace DeltaCrafter.App.Pages;
 
@@ -15,6 +16,12 @@ public sealed partial class PlanPage : Page
     public PlanViewModel Vm { get; } = AppHost.Current.PlanVm;
 
     public PlanPage() => InitializeComponent();
+
+    protected override void OnNavigatedTo(NavigationEventArgs e)
+    {
+        base.OnNavigatedTo(e);
+        Vm.RefreshDoctrineAndBoard();
+    }
 
     /// <summary>DataContext 就绪或变化时用模型值回填显示。挂 DataContextChanged 而非 Loaded:
     /// ItemsRepeater 会复用模板控件,复用瞬间若不回填,上一个设施的残留文本

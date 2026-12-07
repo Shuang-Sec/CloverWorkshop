@@ -12,6 +12,7 @@ public sealed partial class FacilityCardModel : ObservableObject
     public FacilityKey Key { get; }
     public string Name { get; }
     public string RoleTag { get; }
+    public string StationCode { get; }
 
     private readonly Func<FacilityCardModel, Task> _cancel;
     private FacilityPhase _phase = FacilityPhase.Unknown;
@@ -21,12 +22,17 @@ public sealed partial class FacilityCardModel : ObservableObject
     public FacilityPhase Phase => _phase;
 
     [ObservableProperty] private string itemName = "—";
+    [ObservableProperty] private string batchQtyText = "";
+    [ObservableProperty] private Visibility batchQtyVisibility = Visibility.Collapsed;
     [ObservableProperty] private string phaseText = "未观察";
     [ObservableProperty] private StatusLevel badgeLevel = StatusLevel.Neutral;
     [ObservableProperty] private string countdownText = "—";
     [ObservableProperty] private string readyAtText = "等待同步";
     [ObservableProperty] private string planTag = "计划已停用";
+    [ObservableProperty] private string profitHintText = "";
+    [ObservableProperty] private Visibility profitHintVisibility = Visibility.Collapsed;
     [ObservableProperty] private double progressValue;
+    [ObservableProperty] private string progressPercentText = "";
     [ObservableProperty] private Visibility progressVisibility = Visibility.Collapsed;
 
     [ObservableProperty]
@@ -38,6 +44,7 @@ public sealed partial class FacilityCardModel : ObservableObject
         Key = key;
         Name = name;
         RoleTag = DashboardPresentation.GetFacilityVisualMeta(key).RoleTag;
+        StationCode = DashboardPresentation.GetFacilityStationCode(key);
         _cancel = cancel;
     }
 
@@ -47,23 +54,41 @@ public sealed partial class FacilityCardModel : ObservableObject
     [RelayCommand]
     private Task CancelAsync() => _cancel(this);
 
-    public void UpdatePlan(FacilityPlan? plan, bool globalAutoSellEnabled)
+    public void UpdatePlan(FacilityPlan? plan, bool globalAutoSellEnabled, ProfitMarketSnapshot? marketSnapshot = null)
     {
         PlanTag = DashboardPresentation.DescribeFacilityPlanTag(plan, globalAutoSellEnabled);
+        var hint = DashboardPresentation.ResolveFacilityProfitHint(Key, plan, marketSnapshot,
+            ItemName is "—" or "待分配产物" ? null : ItemName);
+        ProfitHintText = hint.HasHint ? hint.ProfitText : "";
+        ProfitHintVisibility = hint.HasHint ? Visibility.Visible : Visibility.Collapsed;
     }
 
     public void Update(FacilityRuntime rt)
     {
+        bool phaseChanged = _phase != rt.Phase;
         _phase = rt.Phase;
         _readyAt = rt.ReadyAt;
         _observedAt = rt.ObservedAt;
         ItemName = string.IsNullOrEmpty(rt.ItemName) ? "待分配产物" : rt.ItemName;
+
+        if (rt.LastAssistantCraftedQuantity is >= 2 and <= 999
+            && rt.Phase is FacilityPhase.Crafting or FacilityPhase.ReadyToCollect)
+        {
+            BatchQtyText = $"×{rt.LastAssistantCraftedQuantity.Value}";
+            BatchQtyVisibility = Visibility.Visible;
+        }
+        else
+        {
+            BatchQtyText = "";
+            BatchQtyVisibility = Visibility.Collapsed;
+        }
+
         CanCancel = rt.Phase == FacilityPhase.Crafting;
 
         (PhaseText, BadgeLevel) = rt.Phase switch
         {
             FacilityPhase.Crafting => ("制造中", StatusLevel.Info),
-            FacilityPhase.ReadyToCollect => ("可领取", StatusLevel.Success),
+            FacilityPhase.ReadyToCollect => ("得吃 · 可领", StatusLevel.Success),
             FacilityPhase.NeedsManual => ("需人工", StatusLevel.Caution),
             FacilityPhase.Idle => ("空闲", StatusLevel.Neutral),
             _ => ("未观察", StatusLevel.Neutral),
@@ -72,7 +97,7 @@ public sealed partial class FacilityCardModel : ObservableObject
         ReadyAtText = rt.Phase switch
         {
             FacilityPhase.Crafting when rt.ReadyAt is { } r => $"预计完成 {r:MM-dd HH:mm}",
-            FacilityPhase.ReadyToCollect => "产物已就绪，等待进仓收取",
+            FacilityPhase.ReadyToCollect => "产物已就绪，等待收取入仓",
             FacilityPhase.NeedsManual when rt.ManualReason is { Length: > 0 } reason => reason,
             FacilityPhase.Idle => "工位空闲，等待下轮排产",
             _ => "尚未同步，可点击「识别当前任务」",
@@ -81,6 +106,9 @@ public sealed partial class FacilityCardModel : ObservableObject
             ? Visibility.Visible
             : Visibility.Collapsed;
         Tick(DateTimeOffset.Now);
+
+        if (phaseChanged)
+            OnPropertyChanged(nameof(Phase));
     }
 
     public void Tick(DateTimeOffset now)
@@ -89,7 +117,7 @@ public sealed partial class FacilityCardModel : ObservableObject
         {
             var left = r - now;
             CountdownText = left <= TimeSpan.Zero
-                ? "已完工 · 待收取"
+                ? "已完工 · 待收"
                 : $"{(int)left.TotalHours:00}:{left.Minutes:00}:{left.Seconds:00}";
         }
         else
@@ -98,5 +126,6 @@ public sealed partial class FacilityCardModel : ObservableObject
         }
 
         ProgressValue = DashboardPresentation.ComputeCountdownProgress(_phase, _observedAt, _readyAt, now);
+        ProgressPercentText = DashboardPresentation.FormatProgressPercent(_phase, ProgressValue);
     }
 }

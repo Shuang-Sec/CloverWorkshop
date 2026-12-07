@@ -313,6 +313,246 @@ public class DashboardPresentationTests
         Assert.Equal(expected, DashboardPresentation.FormatLogCountText(visible, total));
     }
 
+    [Theory]
+    [InlineData(FacilityKey.TechCenter, "TECH-01")]
+    [InlineData(FacilityKey.Workbench, "WORK-02")]
+    [InlineData(FacilityKey.PharmacyLab, "PHARM-03")]
+    [InlineData(FacilityKey.ArmorStation, "ARMOR-04")]
+    [InlineData((FacilityKey)999, "SITE-00")]
+    public void GetFacilityStationCode_returns_stable_tactical_codes(FacilityKey key, string expected)
+    {
+        Assert.Equal(expected, DashboardPresentation.GetFacilityStationCode(key));
+    }
+
+    [Fact]
+    public void RatRadioDispatches_wrap_negative_and_large_indices_without_error()
+    {
+        var all = DashboardPresentation.GetRatRadioDispatches();
+        Assert.True(all.Count >= 8);
+        Assert.All(all, d =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(d.Tag));
+            Assert.False(string.IsNullOrWhiteSpace(d.Text));
+        });
+        Assert.Equal(all[0], DashboardPresentation.GetRatRadioDispatch(0));
+        Assert.Equal(all[0], DashboardPresentation.GetRatRadioDispatch(all.Count));
+        Assert.Equal(all[^1], DashboardPresentation.GetRatRadioDispatch(-1));
+        Assert.Equal(all[^2], DashboardPresentation.GetRatRadioDispatch(-2 - all.Count));
+    }
+
+    [Theory]
+    [InlineData(EngineMode.Idle)]
+    [InlineData(EngineMode.WaitingSchedule)]
+    [InlineData(EngineMode.Running)]
+    [InlineData(EngineMode.Faulted)]
+    public void ResolveRatDialogue_supports_concise_tactical_tone_and_never_emits_negative_sign(EngineMode mode)
+    {
+        var d = DashboardPresentation.ResolveRatDialogue(
+            mode, craftingCount: -1, readyCount: -2, needsManualCount: -3,
+            pendingSaleCount: -4, autoLoopEnabled: true, autoSellEnabled: true, CopyTone.ConciseTactical);
+        Assert.False(string.IsNullOrWhiteSpace(d.StatusTag));
+        Assert.False(string.IsNullOrWhiteSpace(d.BubbleText));
+        Assert.DoesNotContain("-", d.StatusTag);
+        Assert.DoesNotContain("-", d.BubbleText);
+    }
+
+    [Fact]
+    public void ResolveRatDoctrine_classifies_all_playstyles_accurately()
+    {
+        Assert.Equal("STANDBY", DashboardPresentation.ResolveRatDoctrine(null, false, false, 0).Code);
+
+        var standby = CraftPlanConfig.CreateDefault();
+        foreach (var f in standby.Facilities) f.Enabled = false;
+        Assert.Equal("STANDBY", DashboardPresentation.ResolveRatDoctrine(standby, true, true, 1).Code);
+
+        // 全部自留（关闭全局上架）→ 卡战备 · 自给流
+        var selfSupply = CraftPlanConfig.CreateDefault();
+        foreach (var f in selfSupply.Facilities) { f.Enabled = true; f.AutoSell = true; }
+        var dSelf = DashboardPresentation.ResolveRatDoctrine(selfSupply, true, autoSellEnabled: false, 0);
+        Assert.Equal("SELF-SUPPLY", dSelf.Code);
+        Assert.Equal(4, dSelf.SelfKeepCount);
+        Assert.Equal(0, dSelf.AutoSellCount);
+
+        // 卖 3 留 1（制药台自留）→ 哈基蜂 · 均衡流
+        var balanced = CraftPlanConfig.CreateDefault();
+        foreach (var f in balanced.Facilities) { f.Enabled = true; f.AutoSell = f.Key != FacilityKey.PharmacyLab; }
+        var dBal = DashboardPresentation.ResolveRatDoctrine(balanced, true, autoSellEnabled: true, 1);
+        Assert.Equal("BALANCED", dBal.Code);
+        Assert.Equal(3, dBal.AutoSellCount);
+        Assert.Equal(1, dBal.SelfKeepCount);
+
+        // 全部利润榜 + 上架 + 降 0/1 档 → 囤囤鼠 · 印钞流
+        var tycoon = CraftPlanConfig.CreateDefault();
+        foreach (var f in tycoon.Facilities) { f.Enabled = true; f.Mode = CraftMode.HourlyProfit; f.AutoSell = true; }
+        Assert.Equal("TYCOON-RAT", DashboardPresentation.ResolveRatDoctrine(tycoon, true, true, 1).Code);
+
+        // 全部上架 + 压 2–3 档 → 跑刀鼠 · 速出回血
+        Assert.Equal("FAST-EXTRACT", DashboardPresentation.ResolveRatDoctrine(tycoon, true, true, 2).Code);
+        Assert.Equal("FAST-EXTRACT", DashboardPresentation.ResolveRatDoctrine(tycoon, false, true, 9).Code);
+
+        // 自定义 + 全部上架 + 降 0 档 → 倒爷鼠 · 定向出货
+        var specialist = CraftPlanConfig.CreateDefault();
+        foreach (var f in specialist.Facilities) { f.Enabled = true; f.Mode = CraftMode.Custom; f.AutoSell = true; }
+        Assert.Equal("SPECIALIST", DashboardPresentation.ResolveRatDoctrine(specialist, true, true, 0).Code);
+    }
+
+    [Theory]
+    [InlineData(28156.4, true, false, "+28,156/h")]
+    [InlineData(142800.0, false, false, "+142,800")]
+    [InlineData(28240.0, true, true, "+28.2k/h")]
+    [InlineData(1250000.0, false, true, "+1.25M")]
+    [InlineData(0.0, true, false, "0/h")]
+    [InlineData(-4500.0, false, false, "-4,500")]
+    [InlineData(double.NaN, true, false, "—")]
+    [InlineData(double.PositiveInfinity, false, true, "—")]
+    public void FormatHavocCoins_handles_normal_compact_and_non_finite_values(
+        double amount, bool perHour, bool compact, string expected)
+    {
+        Assert.Equal(expected, DashboardPresentation.FormatHavocCoins(amount, perHour, compact));
+    }
+
+    [Fact]
+    public void SummarizeSafeBoxOccupancy_and_chips_handle_boundaries()
+    {
+        Assert.Equal(9, DashboardPresentation.SummarizeSafeBoxOccupancy(-3).Length);
+        Assert.All(DashboardPresentation.SummarizeSafeBoxOccupancy(-3), s => Assert.False(s));
+        Assert.Equal(3, DashboardPresentation.SummarizeSafeBoxOccupancy(3).Count(s => s));
+        Assert.All(DashboardPresentation.SummarizeSafeBoxOccupancy(99), s => Assert.True(s));
+
+        Assert.Empty(DashboardPresentation.SummarizePendingSaleChips(null));
+        var sales = new List<PendingMarketSale>
+        {
+            new() { DisplayName = "物品A", DesiredQuantity = 150 },
+            new() { DisplayName = "物品B", DesiredQuantity = 1 },
+            new() { DisplayName = "物品C", DesiredQuantity = 4 },
+            new() { DisplayName = " ", MatchName = "" },
+        };
+        var chips = DashboardPresentation.SummarizePendingSaleChips(sales, maxVisible: 2);
+        Assert.Equal(["物品A ×150", "物品B ×1", "+1 件"], chips);
+    }
+
+    [Fact]
+    public void ProfitHint_board_rows_and_telemetry_work_with_and_without_snapshot()
+    {
+        var plan = CraftPlanConfig.CreateDefault();
+        plan.For(FacilityKey.TechCenter).Enabled = true;
+        plan.For(FacilityKey.TechCenter).Mode = CraftMode.HourlyProfit;
+        plan.For(FacilityKey.Workbench).Enabled = true;
+        plan.For(FacilityKey.Workbench).Mode = CraftMode.TotalProfit;
+        plan.For(FacilityKey.PharmacyLab).Enabled = true;
+        plan.For(FacilityKey.PharmacyLab).Mode = CraftMode.Custom;
+        plan.For(FacilityKey.PharmacyLab).SetCustomSelection("战地医疗箱", "战地医疗箱");
+        plan.For(FacilityKey.ArmorStation).Enabled = false;
+
+        // 无行情快照：绝不虚构
+        Assert.Empty(DashboardPresentation.BuildProfitBoardRows(null, plan));
+        Assert.False(DashboardPresentation.ResolveFacilityProfitHint(FacilityKey.TechCenter, plan.For(FacilityKey.TechCenter), null).HasHint);
+        var noSnapKpi = DashboardPresentation.ComputeTelemetryMetrics(null, plan, null, pendingSaleCount: -1);
+        Assert.Equal("0 / 4", noSnapKpi.ActiveStationsText);
+        Assert.Equal("0 / 9", noSnapKpi.SafeBoxText);
+        Assert.False(noSnapKpi.HasHourlyEstimate);
+        Assert.Equal("—", noSnapKpi.EstimatedHourlyText);
+
+        var t0 = new DateTimeOffset(2026, 12, 7, 16, 0, 0, TimeSpan.FromHours(8));
+        var snapshot = new ProfitMarketSnapshot(
+            new ProfitRecommendationSet(
+                TotalProfitRecommendations:
+                [
+                    new(FacilityKey.TechCenter, "LA-3C绿色激光镭指", 118000),
+                    new(FacilityKey.Workbench, "4.6×30mm AP SX", 245000),
+                    new(FacilityKey.PharmacyLab, "战地医疗箱", 86000),
+                    new(FacilityKey.ArmorStation, "重型突击背心", 198000),
+                ],
+                HourlyProfitRecommendations:
+                [
+                    new(FacilityKey.TechCenter, "LA-3C绿色激光镭指", 24200),
+                    new(FacilityKey.Workbench, "7.62×39mm AP", 31500),
+                    new(FacilityKey.PharmacyLab, "战地医疗箱", 18400),
+                    new(FacilityKey.ArmorStation, "H09 防暴头盔", 28156),
+                ]),
+            MarketUpdatedAt: t0.AddMinutes(-15),
+            FetchedAt: t0,
+            SourceHost: "market.example.test");
+
+        var rows = DashboardPresentation.BuildProfitBoardRows(snapshot, plan);
+        Assert.Equal(4, rows.Count);
+        Assert.Equal("TECH-01", rows[0].StationCode);
+        Assert.Equal("+24,200/h", rows[0].HourlyProfitText);
+        Assert.Equal("+245,000", rows[1].TotalProfitText);
+
+        var techHint = DashboardPresentation.ResolveFacilityProfitHint(FacilityKey.TechCenter, plan.For(FacilityKey.TechCenter), snapshot);
+        Assert.True(techHint.HasHint);
+        Assert.Contains("+24,200/h", techHint.ProfitText);
+
+        var workHint = DashboardPresentation.ResolveFacilityProfitHint(FacilityKey.Workbench, plan.For(FacilityKey.Workbench), snapshot);
+        Assert.True(workHint.HasHint);
+        Assert.Contains("+245,000", workHint.ProfitText);
+
+        // 自定义模式恰好命中榜首时显示参考利润
+        var pharmaHint = DashboardPresentation.ResolveFacilityProfitHint(FacilityKey.PharmacyLab, plan.For(FacilityKey.PharmacyLab), snapshot);
+        Assert.True(pharmaHint.HasHint);
+        Assert.Equal("榜首参考", pharmaHint.ModeLabel);
+
+        var runtimes = new List<FacilityRuntime>
+        {
+            new() { Key = FacilityKey.TechCenter, Phase = FacilityPhase.Crafting, ItemName = "LA-3C绿色激光镭指" },
+            new() { Key = FacilityKey.Workbench, Phase = FacilityPhase.ReadyToCollect, ItemName = "4.6×30mm AP SX" },
+            new() { Key = FacilityKey.PharmacyLab, Phase = FacilityPhase.Crafting, ItemName = "战地医疗箱" },
+            new() { Key = FacilityKey.ArmorStation, Phase = FacilityPhase.NeedsManual, ManualReason = "缺料" },
+        };
+        var kpi = DashboardPresentation.ComputeTelemetryMetrics(runtimes, plan, snapshot, pendingSaleCount: 2);
+        Assert.Equal("3 / 4", kpi.ActiveStationsText);
+        Assert.Equal("1 工位", kpi.ReadyCountText);
+        Assert.True(kpi.HasReady);
+        Assert.Equal("2 / 9", kpi.SafeBoxText);
+        Assert.True(kpi.HasPending);
+        Assert.True(kpi.HasHourlyEstimate);
+        // TechCenter (24,200) + PharmacyLab 命中榜首 (18,400) = 42,600/h（ArmorStation 已停用不计入）
+        Assert.Equal("+42,600/h", kpi.EstimatedHourlyText);
+    }
+
+    [Theory]
+    [InlineData("", "上架", "上架")]
+    [InlineData("上架", "上架", "")]
+    [InlineData("工作台 上架", "上架", "工作台")]
+    [InlineData("工作台", "OCR", "工作台 OCR")]
+    [InlineData("工作台 ocr", "OCR", "工作台")]
+    [InlineData("  工作台  ", "  ", "工作台")]
+    public void ToggleLogSearchToken_adds_and_removes_tokens_case_insensitively(
+        string current, string token, string expected)
+    {
+        Assert.Equal(expected, DashboardPresentation.ToggleLogSearchToken(current, token));
+    }
+
+    [Theory]
+    [InlineData(FacilityPhase.ReadyToCollect, 0.5, "100%")]
+    [InlineData(FacilityPhase.Crafting, 0.676, "68%")]
+    [InlineData(FacilityPhase.Crafting, double.NaN, "")]
+    [InlineData(FacilityPhase.Idle, 0.5, "")]
+    public void FormatProgressPercent_formats_safely(FacilityPhase phase, double value, string expected)
+    {
+        Assert.Equal(expected, DashboardPresentation.FormatProgressPercent(phase, value));
+    }
+
+    [Fact]
+    public void AppSettings_legacy_json_without_copyTone_defaults_to_RatRadio()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"DeltaCrafter-settings-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            string path = Path.Combine(tempDir, "settings.json");
+            File.WriteAllText(path, """{"gamePath":"","autoLoopEnabled":false,"theme":2}""");
+            var loaded = new JsonStoreBrick().Load<AppSettings>(path);
+            Assert.Equal(ThemeChoice.Dark, loaded.Theme);
+            Assert.Equal(CopyTone.RatRadio, loaded.CopyTone);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
     private sealed class FixedClock(DateTimeOffset now) : IClock
     {
         public DateTimeOffset Now { get; } = now;

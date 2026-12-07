@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using DeltaCrafter.App.Services;
 using DeltaCrafter.Core.L0;
 using DeltaCrafter.Core.L3;
+using Microsoft.UI.Xaml;
 
 namespace DeltaCrafter.App.ViewModels;
 
@@ -13,40 +14,80 @@ public sealed class PlanFacilityModel : ObservableObject
     private readonly Action _save;
     private readonly Func<string, string?> _resolveMatchName;
     private readonly Action<FacilityKey, CraftMode> _modeChanged;
+    private readonly Action _summaryChanged;
 
     public FacilityKey Key { get; }
     public string Name { get; }
     public string RoleTag { get; }
+    public string StationCode { get; }
     public IReadOnlyList<string> Suggestions { get; }
+
+    private string _profitHintText = "";
+    public string ProfitHintText
+    {
+        get => _profitHintText;
+        private set
+        {
+            if (SetProperty(ref _profitHintText, value))
+                OnPropertyChanged(nameof(ProfitHintVisibility));
+        }
+    }
+
+    public Visibility ProfitHintVisibility =>
+        string.IsNullOrEmpty(_profitHintText) ? Visibility.Collapsed : Visibility.Visible;
 
     /// <summary>只有当前设施的自定义模式允许手选物品。</summary>
     public bool ItemEditable => _plan.Mode == CraftMode.Custom;
 
     public PlanFacilityModel(FacilityPlan plan, IReadOnlyList<string> suggestions,
         Func<string, string?> resolveMatchName, Action save,
-        Action<FacilityKey, CraftMode> modeChanged)
+        Action<FacilityKey, CraftMode> modeChanged, Action summaryChanged,
+        ProfitMarketSnapshot? marketSnapshot)
     {
         _plan = plan;
         _save = save;
         _resolveMatchName = resolveMatchName;
         _modeChanged = modeChanged;
+        _summaryChanged = summaryChanged;
         Key = plan.Key;
         Name = FacilityKeys.DisplayName(plan.Key);
         RoleTag = DashboardPresentation.GetFacilityVisualMeta(plan.Key).RoleTag;
+        StationCode = DashboardPresentation.GetFacilityStationCode(plan.Key);
         Suggestions = suggestions;
+        UpdateProfitHint(marketSnapshot);
+    }
+
+    public void UpdateProfitHint(ProfitMarketSnapshot? marketSnapshot)
+    {
+        var hint = DashboardPresentation.ResolveFacilityProfitHint(Key, _plan, marketSnapshot);
+        ProfitHintText = hint.HasHint ? $"{hint.ModeLabel}预估 {hint.ProfitText}" : "";
     }
 
     public bool Enabled
     {
         get => _plan.Enabled;
-        set { if (_plan.Enabled == value) return; _plan.Enabled = value; OnPropertyChanged(); _save(); }
+        set
+        {
+            if (_plan.Enabled == value) return;
+            _plan.Enabled = value;
+            OnPropertyChanged();
+            _save();
+            _summaryChanged();
+        }
     }
 
     /// <summary>总开关开启时，本设施刚领取的非绑定产物是否自动前往交易行上架。</summary>
     public bool AutoSell
     {
         get => _plan.AutoSell;
-        set { if (_plan.AutoSell == value) return; _plan.AutoSell = value; OnPropertyChanged(); _save(); }
+        set
+        {
+            if (_plan.AutoSell == value) return;
+            _plan.AutoSell = value;
+            OnPropertyChanged();
+            _save();
+            _summaryChanged();
+        }
     }
 
     public string ItemName
@@ -54,10 +95,8 @@ public sealed class PlanFacilityModel : ObservableObject
         get => _plan.ItemName;
         set
         {
-            // 切换到利润模式时，搜索框会禁用并可能补发失焦事件；此时不能保存旧文本。
             if (!ItemEditable) return;
             string itemName = value ?? "";
-            // 显示名与匹配名分离:目录里能对上的,写入其 OCR 匹配键;手填目录外名称则留空。
             string matchName = _resolveMatchName(itemName) ?? "";
             if (_plan.ItemName == itemName
                 && _plan.MatchName == matchName
@@ -67,6 +106,7 @@ public sealed class PlanFacilityModel : ObservableObject
             _plan.SetCustomSelection(itemName, matchName);
             OnPropertyChanged();
             _save();
+            _summaryChanged();
         }
     }
 
@@ -76,7 +116,6 @@ public sealed class PlanFacilityModel : ObservableObject
         get => (int)_plan.Mode;
         set
         {
-            // ComboBox 重建数据上下文时可能短暂报告 -1,这不是一个业务模式。
             if (value < 0) return;
             if (!Enum.IsDefined(typeof(CraftMode), value))
                 throw new ArgumentOutOfRangeException(nameof(value), value, "未知制造模式序号。");
@@ -89,12 +128,11 @@ public sealed class PlanFacilityModel : ObservableObject
             OnPropertyChanged(nameof(ItemName));
             _save();
             _modeChanged(_plan.Key, mode);
+            _summaryChanged();
         }
     }
 
-    /// <summary>搜索过滤候选:大小写无关、忽略空白、×/x 等价(输 AP 列出全部 AP 弹)。
-    /// 空查询返回全部。不用 TextMatch.Canonical——其 I/l→1、O→0 折叠面向 OCR 双向比较,
-    /// 对用户键入是不对称的(如输 rip 会配不上 RIP)。</summary>
+    /// <summary>搜索过滤候选:大小写无关、忽略空白、×/x 等价(输 AP 列出全部 AP 弹)。</summary>
     public IReadOnlyList<string> Filter(string? query)
     {
         string q = SearchKey(query ?? "");
@@ -107,22 +145,27 @@ public sealed class PlanFacilityModel : ObservableObject
                        .Select(c => c == '×' ? 'X' : char.ToUpperInvariant(c)));
 }
 
-/// <summary>制造计划页:全局循环/补齐开关 + 四个设施各自的模式与物品配置。</summary>
+/// <summary>制造计划页:流派画像、3h 哈夫币行情速览、全局循环/补齐/上架开关 + 四个设施独立配置。</summary>
 public sealed partial class PlanViewModel : ObservableObject
 {
-    /// <summary>卡片显示顺序 = 游戏特勤处 2×2 排布(左上技术中心、右上工作台、
-    /// 左下制药台、右下防具台)。仅影响本页 UI;运行处理顺序仍是 FacilityKeys.All。</summary>
     private static readonly FacilityKey[] DisplayOrder =
         [FacilityKey.TechCenter, FacilityKey.Workbench, FacilityKey.PharmacyLab, FacilityKey.ArmorStation];
 
     private readonly AppHost _host;
 
     public ObservableCollection<PlanFacilityModel> Facilities { get; } = [];
+    public ObservableCollection<ProfitBoardRow> ProfitBoardRows { get; } = [];
+
+    [ObservableProperty] private string doctrineTitle = "整备待命";
+    [ObservableProperty] private string doctrineSubtitle = "";
+    [ObservableProperty] private string profitBoardCaption = "";
+    [ObservableProperty] private Visibility profitBoardVisibility = Visibility.Collapsed;
 
     public PlanViewModel(AppHost host)
     {
         _host = host;
         RebuildFromCatalog();
+        RefreshDoctrineAndBoard();
     }
 
     /// <summary>按当前目录重建设施行(「扫描配方目录」合并完成后调用,下拉候选即时更新)。</summary>
@@ -131,21 +174,22 @@ public sealed partial class PlanViewModel : ObservableObject
         Facilities.Clear();
         foreach (var key in DisplayOrder)
             Facilities.Add(CreateModel(key));
+        RefreshDoctrineAndBoard();
     }
 
-    /// <summary>利润推荐替换了部分设施的物品后,只重建受影响的卡片:未受影响的卡片
-    /// 保留搜索框输入状态,不因后台自动填充被整页重建打断。</summary>
+    /// <summary>利润推荐替换了部分设施的物品后,只重建受影响的卡片。</summary>
     public void RefreshFacilities(IReadOnlyCollection<FacilityKey> keys)
     {
         for (int i = 0; i < DisplayOrder.Length && i < Facilities.Count; i++)
             if (keys.Contains(DisplayOrder[i]))
                 Facilities[i] = CreateModel(DisplayOrder[i]);
+        RefreshDoctrineAndBoard();
     }
 
     private PlanFacilityModel CreateModel(FacilityKey key) =>
         new(_host.Plan.For(key), _host.CatalogNamesFor(key),
             display => _host.ResolveCatalogMatchKey(key, display), _host.SavePlan,
-            OnFacilityModeChanged);
+            OnFacilityModeChanged, RefreshDoctrineAndBoard, _host.ProfitPlan?.LatestSnapshot);
 
     /// <summary>至少一个设施启用利润模式时显示说明横幅。</summary>
     public bool IsProfitMode =>
@@ -159,26 +203,59 @@ public sealed partial class PlanViewModel : ObservableObject
         {
             string baseText = $"助手每 {ProfitPlanCoordinator.RefreshInterval.TotalHours:0} 小时读取一次行情；"
                 + "切换利润模式时使用已有行情，推荐用于下次制造。";
-            string status = _host.ProfitPlan.LastStatus;
+            string status = _host.ProfitPlan?.LastStatus ?? "";
             return status.Length > 0 ? baseText + "\n" + status : baseText;
         }
     }
 
-    /// <summary>设施卡切换模式后更新横幅,并让利润服务只接管该设施。</summary>
     private void OnFacilityModeChanged(FacilityKey key, CraftMode mode)
     {
-        // AutoSuggestBox 使用事件回填而非 Text 绑定;切回自定义后定点重建卡片,
-        // 才能把恢复的物品名同步显示出来。
         if (mode == CraftMode.Custom)
             RefreshFacilities([key]);
         OnPropertyChanged(nameof(IsProfitMode));
         OnPropertyChanged(nameof(ProfitBannerTitle));
         OnPropertyChanged(nameof(ProfitBannerMessage));
-        _host.ProfitPlan.OnFacilityModeChanged(key, mode);
+        _host.ProfitPlan?.OnFacilityModeChanged(key, mode);
     }
 
-    /// <summary>利润推荐服务每次刷新(成功或失败)后调用,更新横幅里的最近结论。</summary>
-    public void NotifyProfitStatusChanged() => OnPropertyChanged(nameof(ProfitBannerMessage));
+    /// <summary>利润推荐服务每次刷新(成功或失败)后调用,更新横幅与行情速览表。</summary>
+    public void NotifyProfitStatusChanged()
+    {
+        OnPropertyChanged(nameof(ProfitBannerMessage));
+        RefreshDoctrineAndBoard();
+    }
+
+    /// <summary>同步流派徽章、各设施卡预估利润提示与 3h 哈夫币行情对照表（不重建 AutoSuggestBox）。</summary>
+    public void RefreshDoctrineAndBoard()
+    {
+        var doctrine = DashboardPresentation.ResolveRatDoctrine(
+            _host.Plan,
+            _host.Settings.AutoLoopEnabled,
+            _host.Settings.AutoSellCraftedItems,
+            _host.Settings.AutoSellPriceAdjustSteps);
+        DoctrineTitle = doctrine.Title;
+        DoctrineSubtitle = doctrine.Subtitle;
+
+        var snap = _host.ProfitPlan?.LatestSnapshot;
+        foreach (var fm in Facilities)
+            fm.UpdateProfitHint(snap);
+
+        var rows = DashboardPresentation.BuildProfitBoardRows(snap, _host.Plan);
+        ProfitBoardRows.Clear();
+        foreach (var row in rows)
+            ProfitBoardRows.Add(row);
+
+        if (snap is not null && rows.Count > 0)
+        {
+            ProfitBoardVisibility = Visibility.Visible;
+            ProfitBoardCaption = $"来源 {snap.SourceHost} · 上游更新 {snap.MarketUpdatedAt.ToLocalTime():MM-dd HH:mm} · 本机缓存 {snap.FetchedAt.ToLocalTime():HH:mm}";
+        }
+        else
+        {
+            ProfitBoardVisibility = Visibility.Collapsed;
+            ProfitBoardCaption = "";
+        }
+    }
 
     public bool AutoLoopEnabled
     {
@@ -189,6 +266,7 @@ public sealed partial class PlanViewModel : ObservableObject
             _host.Settings.AutoLoopEnabled = value;
             _host.SaveSettings();
             OnPropertyChanged();
+            RefreshDoctrineAndBoard();
             _host.Log.Information(value ? "自动循环已开启。" : "自动循环已关闭。");
         }
     }
@@ -227,6 +305,7 @@ public sealed partial class PlanViewModel : ObservableObject
             _host.Settings.AutoSellCraftedItems = value;
             _host.SaveSettings();
             OnPropertyChanged();
+            RefreshDoctrineAndBoard();
             _host.Log.Information(value
                 ? "已开启领取后自动上架交易行(仅上架刚领取且勾选自动上架设施的非绑定产物,降价 {Steps} 档)。"
                 : "已关闭领取后自动上架交易行。",
@@ -245,6 +324,7 @@ public sealed partial class PlanViewModel : ObservableObject
             _host.Settings.AutoSellPriceAdjustSteps = clamped;
             _host.SaveSettings();
             OnPropertyChanged();
+            RefreshDoctrineAndBoard();
             _host.Log.Information("自动上架交易行降价档位已设置为 {Steps} 档。", clamped);
         }
     }

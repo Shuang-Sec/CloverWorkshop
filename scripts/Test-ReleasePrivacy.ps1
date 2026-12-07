@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [ValidateSet('Source', 'Package')]
     [string]$Mode = 'Source',
@@ -10,7 +10,7 @@ $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 if ([string]::IsNullOrEmpty($Path)) { $Path = $root }
 $target = (Resolve-Path -LiteralPath $Path).Path
 $sourceRoots = @('src', 'tests', 'docs', 'scripts', 'licenses')
-$sourceFiles = @('.editorconfig', '.gitattributes', '.gitignore', 'CHANGELOG.md', 'CONTRIBUTING.md', 'DeltaCrafter.sln', 'Directory.Build.props', 'global.json', 'LICENSE', 'nuget.config', 'README.md', 'SECURITY.md', 'THIRD-PARTY-NOTICES.md')
+$sourceFiles = @('.editorconfig', '.gitattributes', '.gitignore', 'CHANGELOG.md', 'CONTRIBUTING.md', 'DeltaCrafter.sln', 'Directory.Build.props', 'global.json', 'LICENSE', 'nuget.config', 'README.md', 'README.en.md', 'SECURITY.md', 'THIRD-PARTY-NOTICES.md')
 if ($Mode -eq 'Source') {
     if ($target -ne $root) { throw '源码扫描必须针对当前仓库。' }
     $files = @(

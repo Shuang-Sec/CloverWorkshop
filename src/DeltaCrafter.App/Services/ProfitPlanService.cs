@@ -19,6 +19,9 @@ public sealed class ProfitPlanService
 
     public string LastStatus { get; private set; } = "";
 
+    /// <summary>最近一次已落盘验证的 3h 公共利润行情快照（只读内存引用，不触发网络请求）。</summary>
+    public ProfitMarketSnapshot? LatestSnapshot => _coordinator.State.Latest;
+
     public ProfitPlanService(AppHost host, ProfitPlanCoordinator coordinator, ILogger log)
     {
         _host = host;
@@ -167,5 +170,6 @@ public sealed class ProfitPlanService
     {
         LastStatus = status;
         _host.PlanVm.NotifyProfitStatusChanged();
+        _host.OverviewVm.RefreshState();
     }
 }

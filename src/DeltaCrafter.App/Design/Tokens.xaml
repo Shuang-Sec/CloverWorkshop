@@ -2,119 +2,171 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- ============ 洲鼠工坊 · DeltaRat Forge 双主题语义配色令牌 ============ -->
-    <!-- 全部自定义色值统一走 ThemeDictionaries，确保浅色 / 深色 / 高对比度切换即时刷新。 -->
+    <!-- ============ 洲鼠工坊 · DeltaRat Forge G.T.I. Black Site 三主题语义配色令牌 ============ -->
+    <!-- 全部自定义色值统一走 ThemeDictionaries，确保深色 / 浅色 / 高对比度三字典键名 100% 对等、实时刷新。 -->
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
-            <!-- 战术暗金 × 鼠鼠夜视仪绿（深色主题） -->
-            <Color x:Key="RatGoldColor">#F5B942</Color>
-            <Color x:Key="RatEmeraldColor">#34D399</Color>
-            <SolidColorBrush x:Key="RatGoldBrush" Color="#F5B942" />
-            <SolidColorBrush x:Key="RatGoldSoftBrush" Color="#24F5B942" />
-            <SolidColorBrush x:Key="RatGoldBorderBrush" Color="#55F5B942" />
-            <SolidColorBrush x:Key="RatEmeraldBrush" Color="#34D399" />
-            <SolidColorBrush x:Key="RatEmeraldSoftBrush" Color="#2034D399" />
-            <SolidColorBrush x:Key="RatEmeraldBorderBrush" Color="#4D34D399" />
+            <!-- G.T.I. 信号翠绿 × 哈夫币鎏金 × 大红稀有色（黑夜战术深色主题） -->
+            <Color x:Key="RatGoldColor">#F2B94B</Color>
+            <Color x:Key="RatEmeraldColor">#10D98D</Color>
+            <Color x:Key="RatRubyColor">#EF4455</Color>
+            <SolidColorBrush x:Key="RatGoldBrush" Color="#F2B94B" />
+            <SolidColorBrush x:Key="RatGoldSoftBrush" Color="#24F2B94B" />
+            <SolidColorBrush x:Key="RatGoldBorderBrush" Color="#59F2B94B" />
+            <SolidColorBrush x:Key="RatEmeraldBrush" Color="#10D98D" />
+            <SolidColorBrush x:Key="RatEmeraldSoftBrush" Color="#2010D98D" />
+            <SolidColorBrush x:Key="RatEmeraldBorderBrush" Color="#5210D98D" />
+            <SolidColorBrush x:Key="RatRubyBrush" Color="#FB7185" />
+            <SolidColorBrush x:Key="RatRubySoftBrush" Color="#24EF4455" />
+            <SolidColorBrush x:Key="RatRubyBorderBrush" Color="#59EF4455" />
 
-            <!-- 英雄横幅卡片与鼠鼠对话气泡 -->
+            <!-- 英雄指挥台卡片与电台播报气泡 -->
             <LinearGradientBrush x:Key="RatHeroBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#20F5B942" Offset="0" />
-                <GradientStop Color="#1410B981" Offset="0.52" />
-                <GradientStop Color="#1A38BDF8" Offset="1" />
+                <GradientStop Color="#1C10D98D" Offset="0" />
+                <GradientStop Color="#16F2B94B" Offset="0.52" />
+                <GradientStop Color="#180EA5E9" Offset="1" />
             </LinearGradientBrush>
-            <SolidColorBrush x:Key="RatHeroBorderBrush" Color="#40F5B942" />
-            <SolidColorBrush x:Key="RatBubbleBackgroundBrush" Color="#1CFFFFFF" />
-            <SolidColorBrush x:Key="RatBubbleBorderBrush" Color="#28FFFFFF" />
+            <SolidColorBrush x:Key="RatHeroBorderBrush" Color="#4410D98D" />
+            <SolidColorBrush x:Key="RatBubbleBackgroundBrush" Color="#22080E15" />
+            <SolidColorBrush x:Key="RatBubbleBorderBrush" Color="#2EFFFFFF" />
             <SolidColorBrush x:Key="RatChipBackgroundBrush" Color="#16FFFFFF" />
-            <SolidColorBrush x:Key="RatChipBorderBrush" Color="#24FFFFFF" />
-            <SolidColorBrush x:Key="RatDividerBrush" Color="#18FFFFFF" />
-            <SolidColorBrush x:Key="RatProgressTrackBrush" Color="#22FFFFFF" />
+            <SolidColorBrush x:Key="RatChipBorderBrush" Color="#26FFFFFF" />
+            <SolidColorBrush x:Key="RatDividerBrush" Color="#1CFFFFFF" />
+            <SolidColorBrush x:Key="RatProgressTrackBrush" Color="#24FFFFFF" />
 
-            <!-- 待上架断点货架（暖琥珀） -->
-            <SolidColorBrush x:Key="RatPendingBackgroundBrush" Color="#20F59E0B" />
-            <SolidColorBrush x:Key="RatPendingBorderBrush" Color="#55F59E0B" />
+            <!-- 遥测 KPI 磁贴 -->
+            <SolidColorBrush x:Key="TelemetryTileBackgroundBrush" Color="#12FFFFFF" />
+            <SolidColorBrush x:Key="TelemetryTileBorderBrush" Color="#22FFFFFF" />
 
-            <!-- 四工位专属视觉色标 -->
+            <!-- 3×3 安全箱待上架断点货架（暖金 × 大红信号） -->
+            <LinearGradientBrush x:Key="RatPendingBackgroundBrush" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#22EF4455" Offset="0" />
+                <GradientStop Color="#20F2B94B" Offset="0.45" />
+                <GradientStop Color="#14F2B94B" Offset="1" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="RatPendingBorderBrush" Color="#66F2B94B" />
+            <SolidColorBrush x:Key="SafeBoxCellEmptyBrush" Color="#20000000" />
+            <SolidColorBrush x:Key="SafeBoxCellFilledBrush" Color="#F2B94B" />
+            <SolidColorBrush x:Key="SafeBoxCellHotBrush" Color="#EF4455" />
+            <SolidColorBrush x:Key="SafeBoxCellBorderBrush" Color="#44FFFFFF" />
+
+            <!-- 1·1·3 鼠鼠暗号信号点 -->
+            <SolidColorBrush x:Key="SignalDotPrimaryBrush" Color="#10D98D" />
+            <SolidColorBrush x:Key="SignalDotSecondaryBrush" Color="#F2B94B" />
+            <SolidColorBrush x:Key="SignalDotAccentBrush" Color="#EF4455" />
+            <SolidColorBrush x:Key="SignalDotIdleBrush" Color="#44FFFFFF" />
+
+            <!-- 四工位专属视觉色标 + 可领取/需人工高亮边框 -->
             <SolidColorBrush x:Key="FacilityTechBrush" Color="#38BDF8" />
             <SolidColorBrush x:Key="FacilityTechSoftBrush" Color="#2438BDF8" />
-            <SolidColorBrush x:Key="FacilityWorkBrush" Color="#FBBF24" />
-            <SolidColorBrush x:Key="FacilityWorkSoftBrush" Color="#24FBBF24" />
-            <SolidColorBrush x:Key="FacilityPharmaBrush" Color="#34D399" />
-            <SolidColorBrush x:Key="FacilityPharmaSoftBrush" Color="#2434D399" />
+            <SolidColorBrush x:Key="FacilityWorkBrush" Color="#F2B94B" />
+            <SolidColorBrush x:Key="FacilityWorkSoftBrush" Color="#24F2B94B" />
+            <SolidColorBrush x:Key="FacilityPharmaBrush" Color="#10D98D" />
+            <SolidColorBrush x:Key="FacilityPharmaSoftBrush" Color="#2410D98D" />
             <SolidColorBrush x:Key="FacilityArmorBrush" Color="#A78BFA" />
             <SolidColorBrush x:Key="FacilityArmorSoftBrush" Color="#24A78BFA" />
+            <SolidColorBrush x:Key="FacilityReadyBorderBrush" Color="#99F2B94B" />
+            <SolidColorBrush x:Key="FacilityReadyBackgroundBrush" Color="#16F2B94B" />
+            <SolidColorBrush x:Key="FacilityManualBorderBrush" Color="#88EF4455" />
 
-            <!-- 战术鼠鼠矢量伴宠配色 -->
-            <SolidColorBrush x:Key="MascotBackdropBrush" Color="#1D2736" />
-            <SolidColorBrush x:Key="MascotRingIdleBrush" Color="#66F5B942" />
-            <SolidColorBrush x:Key="MascotRingWorkingBrush" Color="#CC34D399" />
-            <SolidColorBrush x:Key="MascotRingLootBrush" Color="#E6FBBF24" />
-            <SolidColorBrush x:Key="MascotRingAlertBrush" Color="#CCF87171" />
-            <SolidColorBrush x:Key="MascotNvgIdleBrush" Color="#52657A" />
-            <SolidColorBrush x:Key="MascotNvgWatchBrush" Color="#38BDF8" />
-            <SolidColorBrush x:Key="MascotNvgWorkBrush" Color="#22FF88" />
-            <SolidColorBrush x:Key="MascotNvgLootBrush" Color="#FCD34D" />
-            <SolidColorBrush x:Key="MascotNvgAlertBrush" Color="#F87171" />
+            <!-- 战术潜行鼠徽章配色（GPNVG-18 四目夜视仪） -->
+            <SolidColorBrush x:Key="MascotBackdropBrush" Color="#0E1722" />
+            <SolidColorBrush x:Key="MascotRingIdleBrush" Color="#77F2B94B" />
+            <SolidColorBrush x:Key="MascotRingWorkingBrush" Color="#DD10D98D" />
+            <SolidColorBrush x:Key="MascotRingLootBrush" Color="#F0F2B94B" />
+            <SolidColorBrush x:Key="MascotRingAlertBrush" Color="#DDEF4455" />
+            <SolidColorBrush x:Key="MascotNvgIdleBrush" Color="#38BDF8" />
+            <SolidColorBrush x:Key="MascotNvgWatchBrush" Color="#10D98D" />
+            <SolidColorBrush x:Key="MascotNvgWorkBrush" Color="#24FFA6" />
+            <SolidColorBrush x:Key="MascotNvgLootBrush" Color="#FDE047" />
+            <SolidColorBrush x:Key="MascotNvgAlertBrush" Color="#FB7185" />
+            <SolidColorBrush x:Key="MascotReticleBrush" Color="#6610D98D" />
 
-            <!-- 战术暗金主按钮 CTA（与英雄指挥台视觉统一） -->
-            <Color x:Key="RatCtaBackgroundColor">#F5B942</Color>
-            <Color x:Key="RatCtaBackgroundPointerOverColor">#FAC961</Color>
-            <Color x:Key="RatCtaBackgroundPressedColor">#DDA028</Color>
-            <Color x:Key="RatCtaForegroundColor">#1A1306</Color>
-            <Color x:Key="RatCtaBorderColor">#77FFE4A0</Color>
-            <SolidColorBrush x:Key="RatCtaBackgroundBrush" Color="#F5B942" />
-            <SolidColorBrush x:Key="RatCtaForegroundBrush" Color="#1A1306" />
-            <SolidColorBrush x:Key="RatCtaBorderBrush" Color="#77FFE4A0" />
+            <!-- 战术暗金主按钮 CTA -->
+            <Color x:Key="RatCtaBackgroundColor">#F2B94B</Color>
+            <Color x:Key="RatCtaBackgroundPointerOverColor">#F7C96B</Color>
+            <Color x:Key="RatCtaBackgroundPressedColor">#D99E2B</Color>
+            <Color x:Key="RatCtaForegroundColor">#140F05</Color>
+            <Color x:Key="RatCtaBorderColor">#88FDE68A</Color>
+            <SolidColorBrush x:Key="RatCtaBackgroundBrush" Color="#F2B94B" />
+            <SolidColorBrush x:Key="RatCtaForegroundBrush" Color="#140F05" />
+            <SolidColorBrush x:Key="RatCtaBorderBrush" Color="#88FDE68A" />
+
+            <!-- 日志行分割与快捷胶囊 -->
+            <SolidColorBrush x:Key="LogRowSeparatorBrush" Color="#12FFFFFF" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Light">
-            <!-- 战术暖金 × 翡翠绿（浅色主题，柔和耐看） -->
+            <!-- 白昼简报浅色主题（AA+ 高对比度） -->
             <Color x:Key="RatGoldColor">#B45309</Color>
-            <Color x:Key="RatEmeraldColor">#059669</Color>
-            <SolidColorBrush x:Key="RatGoldBrush" Color="#B45309" />
-            <SolidColorBrush x:Key="RatGoldSoftBrush" Color="#1AF59E0B" />
-            <SolidColorBrush x:Key="RatGoldBorderBrush" Color="#45D97706" />
+            <Color x:Key="RatEmeraldColor">#047857</Color>
+            <Color x:Key="RatRubyColor">#BE123C</Color>
+            <SolidColorBrush x:Key="RatGoldBrush" Color="#9A4506" />
+            <SolidColorBrush x:Key="RatGoldSoftBrush" Color="#1EEAB308" />
+            <SolidColorBrush x:Key="RatGoldBorderBrush" Color="#55CA8A04" />
             <SolidColorBrush x:Key="RatEmeraldBrush" Color="#047857" />
-            <SolidColorBrush x:Key="RatEmeraldSoftBrush" Color="#1810B981" />
-            <SolidColorBrush x:Key="RatEmeraldBorderBrush" Color="#4010B981" />
+            <SolidColorBrush x:Key="RatEmeraldSoftBrush" Color="#1A059669" />
+            <SolidColorBrush x:Key="RatEmeraldBorderBrush" Color="#48059669" />
+            <SolidColorBrush x:Key="RatRubyBrush" Color="#BE123C" />
+            <SolidColorBrush x:Key="RatRubySoftBrush" Color="#1AE11D48" />
+            <SolidColorBrush x:Key="RatRubyBorderBrush" Color="#48E11D48" />
 
             <LinearGradientBrush x:Key="RatHeroBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#1AF59E0B" Offset="0" />
-                <GradientStop Color="#1210B981" Offset="0.52" />
-                <GradientStop Color="#140284C7" Offset="1" />
+                <GradientStop Color="#14059669" Offset="0" />
+                <GradientStop Color="#16D97706" Offset="0.52" />
+                <GradientStop Color="#120284C7" Offset="1" />
             </LinearGradientBrush>
-            <SolidColorBrush x:Key="RatHeroBorderBrush" Color="#38D97706" />
-            <SolidColorBrush x:Key="RatBubbleBackgroundBrush" Color="#B8FFFFFF" />
-            <SolidColorBrush x:Key="RatBubbleBorderBrush" Color="#22000000" />
-            <SolidColorBrush x:Key="RatChipBackgroundBrush" Color="#99FFFFFF" />
-            <SolidColorBrush x:Key="RatChipBorderBrush" Color="#1A000000" />
-            <SolidColorBrush x:Key="RatDividerBrush" Color="#14000000" />
-            <SolidColorBrush x:Key="RatProgressTrackBrush" Color="#16000000" />
+            <SolidColorBrush x:Key="RatHeroBorderBrush" Color="#3D059669" />
+            <SolidColorBrush x:Key="RatBubbleBackgroundBrush" Color="#CCFFFFFF" />
+            <SolidColorBrush x:Key="RatBubbleBorderBrush" Color="#20000000" />
+            <SolidColorBrush x:Key="RatChipBackgroundBrush" Color="#A6FFFFFF" />
+            <SolidColorBrush x:Key="RatChipBorderBrush" Color="#1C000000" />
+            <SolidColorBrush x:Key="RatDividerBrush" Color="#15000000" />
+            <SolidColorBrush x:Key="RatProgressTrackBrush" Color="#18000000" />
 
-            <SolidColorBrush x:Key="RatPendingBackgroundBrush" Color="#1AF59E0B" />
-            <SolidColorBrush x:Key="RatPendingBorderBrush" Color="#48D97706" />
+            <SolidColorBrush x:Key="TelemetryTileBackgroundBrush" Color="#C2FFFFFF" />
+            <SolidColorBrush x:Key="TelemetryTileBorderBrush" Color="#1A000000" />
+
+            <LinearGradientBrush x:Key="RatPendingBackgroundBrush" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#16E11D48" Offset="0" />
+                <GradientStop Color="#1CD97706" Offset="0.45" />
+                <GradientStop Color="#10D97706" Offset="1" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="RatPendingBorderBrush" Color="#55D97706" />
+            <SolidColorBrush x:Key="SafeBoxCellEmptyBrush" Color="#16000000" />
+            <SolidColorBrush x:Key="SafeBoxCellFilledBrush" Color="#D97706" />
+            <SolidColorBrush x:Key="SafeBoxCellHotBrush" Color="#E11D48" />
+            <SolidColorBrush x:Key="SafeBoxCellBorderBrush" Color="#26000000" />
+
+            <SolidColorBrush x:Key="SignalDotPrimaryBrush" Color="#059669" />
+            <SolidColorBrush x:Key="SignalDotSecondaryBrush" Color="#D97706" />
+            <SolidColorBrush x:Key="SignalDotAccentBrush" Color="#E11D48" />
+            <SolidColorBrush x:Key="SignalDotIdleBrush" Color="#28000000" />
 
             <SolidColorBrush x:Key="FacilityTechBrush" Color="#0369A1" />
-            <SolidColorBrush x:Key="FacilityTechSoftBrush" Color="#1C0284C7" />
+            <SolidColorBrush x:Key="FacilityTechSoftBrush" Color="#1A0284C7" />
             <SolidColorBrush x:Key="FacilityWorkBrush" Color="#B45309" />
             <SolidColorBrush x:Key="FacilityWorkSoftBrush" Color="#1CD97706" />
             <SolidColorBrush x:Key="FacilityPharmaBrush" Color="#047857" />
-            <SolidColorBrush x:Key="FacilityPharmaSoftBrush" Color="#1C059669" />
+            <SolidColorBrush x:Key="FacilityPharmaSoftBrush" Color="#1A059669" />
             <SolidColorBrush x:Key="FacilityArmorBrush" Color="#4F46E5" />
-            <SolidColorBrush x:Key="FacilityArmorSoftBrush" Color="#1C6366F1" />
+            <SolidColorBrush x:Key="FacilityArmorSoftBrush" Color="#1A6366F1" />
+            <SolidColorBrush x:Key="FacilityReadyBorderBrush" Color="#88D97706" />
+            <SolidColorBrush x:Key="FacilityReadyBackgroundBrush" Color="#12F59E0B" />
+            <SolidColorBrush x:Key="FacilityManualBorderBrush" Color="#77E11D48" />
 
-            <SolidColorBrush x:Key="MascotBackdropBrush" Color="#FFF7E6" />
-            <SolidColorBrush x:Key="MascotRingIdleBrush" Color="#80D97706" />
-            <SolidColorBrush x:Key="MascotRingWorkingBrush" Color="#CC059669" />
-            <SolidColorBrush x:Key="MascotRingLootBrush" Color="#E6D97706" />
-            <SolidColorBrush x:Key="MascotRingAlertBrush" Color="#CCDC2626" />
-            <SolidColorBrush x:Key="MascotNvgIdleBrush" Color="#64748B" />
-            <SolidColorBrush x:Key="MascotNvgWatchBrush" Color="#0284C7" />
-            <SolidColorBrush x:Key="MascotNvgWorkBrush" Color="#10B981" />
-            <SolidColorBrush x:Key="MascotNvgLootBrush" Color="#F59E0B" />
-            <SolidColorBrush x:Key="MascotNvgAlertBrush" Color="#EF4444" />
+            <SolidColorBrush x:Key="MascotBackdropBrush" Color="#111C28" />
+            <SolidColorBrush x:Key="MascotRingIdleBrush" Color="#99B45309" />
+            <SolidColorBrush x:Key="MascotRingWorkingBrush" Color="#DD059669" />
+            <SolidColorBrush x:Key="MascotRingLootBrush" Color="#EED97706" />
+            <SolidColorBrush x:Key="MascotRingAlertBrush" Color="#DDDC2626" />
+            <SolidColorBrush x:Key="MascotNvgIdleBrush" Color="#38BDF8" />
+            <SolidColorBrush x:Key="MascotNvgWatchBrush" Color="#10D98D" />
+            <SolidColorBrush x:Key="MascotNvgWorkBrush" Color="#24FFA6" />
+            <SolidColorBrush x:Key="MascotNvgLootBrush" Color="#FBBF24" />
+            <SolidColorBrush x:Key="MascotNvgAlertBrush" Color="#F87171" />
+            <SolidColorBrush x:Key="MascotReticleBrush" Color="#8810D98D" />
 
-            <!-- 战术暖金主按钮 CTA（浅色主题保持 AA+ 高对比度） -->
             <Color x:Key="RatCtaBackgroundColor">#B45309</Color>
             <Color x:Key="RatCtaBackgroundPointerOverColor">#92400E</Color>
             <Color x:Key="RatCtaBackgroundPressedColor">#78350F</Color>
@@ -123,17 +175,23 @@
             <SolidColorBrush x:Key="RatCtaBackgroundBrush" Color="#B45309" />
             <SolidColorBrush x:Key="RatCtaForegroundBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="RatCtaBorderBrush" Color="#4478350F" />
+
+            <SolidColorBrush x:Key="LogRowSeparatorBrush" Color="#0E000000" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="HighContrast">
             <Color x:Key="RatGoldColor">#FFFF00</Color>
             <Color x:Key="RatEmeraldColor">#00FF00</Color>
+            <Color x:Key="RatRubyColor">#FF4444</Color>
             <SolidColorBrush x:Key="RatGoldBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="RatGoldSoftBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="RatGoldBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="RatEmeraldBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="RatEmeraldSoftBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="RatEmeraldBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="RatRubyBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="RatRubySoftBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="RatRubyBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
 
             <SolidColorBrush x:Key="RatHeroBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="RatHeroBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
@@ -144,8 +202,20 @@
             <SolidColorBrush x:Key="RatDividerBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="RatProgressTrackBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
 
+            <SolidColorBrush x:Key="TelemetryTileBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="TelemetryTileBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+
             <SolidColorBrush x:Key="RatPendingBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="RatPendingBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="SafeBoxCellEmptyBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="SafeBoxCellFilledBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="SafeBoxCellHotBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="SafeBoxCellBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+
+            <SolidColorBrush x:Key="SignalDotPrimaryBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="SignalDotSecondaryBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="SignalDotAccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="SignalDotIdleBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
 
             <SolidColorBrush x:Key="FacilityTechBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="FacilityTechSoftBrush" Color="{ThemeResource SystemColorWindowColor}" />
@@ -155,6 +225,9 @@
             <SolidColorBrush x:Key="FacilityPharmaSoftBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="FacilityArmorBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="FacilityArmorSoftBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="FacilityReadyBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="FacilityReadyBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="FacilityManualBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
 
             <SolidColorBrush x:Key="MascotBackdropBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="MascotRingIdleBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
@@ -166,6 +239,7 @@
             <SolidColorBrush x:Key="MascotNvgWorkBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="MascotNvgLootBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="MascotNvgAlertBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="MascotReticleBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
 
             <Color x:Key="RatCtaBackgroundColor">#FFFF00</Color>
             <Color x:Key="RatCtaBackgroundPointerOverColor">#FFFF00</Color>
@@ -175,34 +249,35 @@
             <SolidColorBrush x:Key="RatCtaBackgroundBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="RatCtaForegroundBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
             <SolidColorBrush x:Key="RatCtaBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+
+            <SolidColorBrush x:Key="LogRowSeparatorBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
     <!-- ============ 圆角令牌(全局唯一定义;页面/控件禁止写死尖角) ============ -->
-    <!-- 覆写系统键:所有原生控件(按钮/输入框/弹窗/菜单)统一走这两个值,全程无尖角。 -->
     <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
     <CornerRadius x:Key="OverlayCornerRadius">12</CornerRadius>
-    <!-- 应用自有层级 -->
     <CornerRadius x:Key="TokenCornerCard">12</CornerRadius>
     <CornerRadius x:Key="TokenCornerHero">14</CornerRadius>
-    <CornerRadius x:Key="TokenCornerBadge">12</CornerRadius>
+    <CornerRadius x:Key="TokenCornerBadge">10</CornerRadius>
     <CornerRadius x:Key="TokenCornerPill">14</CornerRadius>
     <CornerRadius x:Key="TokenCornerIconTile">10</CornerRadius>
     <CornerRadius x:Key="TokenCornerBar">4</CornerRadius>
+    <CornerRadius x:Key="TokenCornerMicro">3</CornerRadius>
 
     <!-- ============ 间距令牌 ============ -->
-    <Thickness x:Key="TokenPagePadding">32,20,32,28</Thickness>
-    <Thickness x:Key="TokenCardPadding">20,16,20,16</Thickness>
-    <Thickness x:Key="TokenHeroPadding">22,18,22,18</Thickness>
+    <Thickness x:Key="TokenPagePadding">28,16,28,24</Thickness>
+    <Thickness x:Key="TokenCardPadding">18,14,18,14</Thickness>
+    <Thickness x:Key="TokenHeroPadding">20,14,20,14</Thickness>
     <x:Double x:Key="TokenGapXS">4</x:Double>
     <x:Double x:Key="TokenGapS">8</x:Double>
     <x:Double x:Key="TokenGapM">12</x:Double>
-    <x:Double x:Key="TokenGapL">18</x:Double>
-    <x:Double x:Key="TokenGapXL">26</x:Double>
+    <x:Double x:Key="TokenGapL">16</x:Double>
+    <x:Double x:Key="TokenGapXL">22</x:Double>
 
     <!-- ============ 尺寸令牌 ============ -->
-    <x:Double x:Key="TokenContentMaxWidth">1080</x:Double>
+    <x:Double x:Key="TokenContentMaxWidth">1120</x:Double>
     <x:Double x:Key="TokenFacilityCardWidth">252</x:Double>
-    <x:Double x:Key="TokenFacilityCardHeight">166</x:Double>
+    <x:Double x:Key="TokenFacilityCardHeight">172</x:Double>
 
 </ResourceDictionary>

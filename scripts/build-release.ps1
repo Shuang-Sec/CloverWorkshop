@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [ValidatePattern('^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$')]
     [string]$Version
@@ -28,7 +28,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw '回归测试失败。' }
     dotnet publish src/DeltaCrafter.App/DeltaCrafter.App.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64 -p:Version=$Version --no-restore -o $publishDir
     if ($LASTEXITCODE -ne 0) { throw '自包含发布失败。' }
-    Copy-Item -LiteralPath README.md, LICENSE, THIRD-PARTY-NOTICES.md -Destination $publishDir
+    Copy-Item -LiteralPath README.md, README.en.md, LICENSE, THIRD-PARTY-NOTICES.md -Destination $publishDir
     Copy-Item -LiteralPath licenses -Destination $publishDir -Recurse
     Copy-Item -LiteralPath docs -Destination $publishDir -Recurse
     & (Join-Path $PSScriptRoot 'Test-ReleasePrivacy.ps1') -Mode Package -Path $publishDir

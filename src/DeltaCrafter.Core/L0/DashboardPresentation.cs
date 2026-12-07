@@ -1,6 +1,8 @@
+using System.Globalization;
+
 namespace DeltaCrafter.Core.L0;
 
-/// <summary>界面战术鼠鼠伴宠的情绪状态，由当前调度器模式与四工位实况推导。</summary>
+/// <summary>界面战术鼠鼠徽章的情绪状态，由当前调度器模式与四工位实况推导。</summary>
 public enum RatMood
 {
     CozyIdle,
@@ -10,10 +12,10 @@ public enum RatMood
     Alert,
 }
 
-/// <summary>鼠鼠伴宠的状态标签与对话气泡文案。</summary>
+/// <summary>战术鼠鼠徽章的状态标签与电台播报文案。</summary>
 public sealed record RatDialogue(RatMood Mood, string StatusTag, string BubbleText);
 
-/// <summary>持久化待上架队列（断点续卖）的界面展示摘要。</summary>
+/// <summary>持久化待上架队列（3×3 安全箱断点续卖）的界面展示摘要。</summary>
 public sealed record PendingSalesSummary(
     bool HasItems,
     int Count,
@@ -23,6 +25,52 @@ public sealed record PendingSalesSummary(
 
 /// <summary>各特勤处设施的视觉角色标签与图标字形（供总览与制造计划复用）。</summary>
 public sealed record FacilityVisualMeta(FacilityKey Key, string RoleTag, string IconGlyph);
+
+/// <summary>根据玩家真实四工位排产与上架开关推导的后勤鼠鼠流派画像。</summary>
+public sealed record RatDoctrine(
+    string Code,
+    string Title,
+    string Subtitle,
+    int EnabledCount,
+    int AutoSellCount,
+    int SelfKeepCount,
+    int ProfitModeCount);
+
+/// <summary>单工位基于本地 3h 行情缓存的预估利润提示（无缓存时 HasHint=false，绝不虚构数值）。</summary>
+public sealed record FacilityProfitHint(
+    bool HasHint,
+    string ProfitText,
+    string ReferenceItemName,
+    string ModeLabel);
+
+/// <summary>制造计划页「特勤处哈夫币行情速览」单行数据。</summary>
+public sealed record ProfitBoardRow(
+    FacilityKey Key,
+    string StationCode,
+    string FacilityName,
+    string HourlyItem,
+    string HourlyProfitText,
+    string TotalItem,
+    string TotalProfitText,
+    CraftMode ActiveMode,
+    bool IsEnabled);
+
+/// <summary>总览页顶部四联 G.T.I. 特勤处遥测 KPI 摘要。</summary>
+public sealed record BlackSiteTelemetry(
+    string ActiveStationsText,
+    string ActiveStationsSubtext,
+    string ReadyCountText,
+    string ReadySubtext,
+    bool HasReady,
+    string SafeBoxText,
+    string SafeBoxSubtext,
+    bool HasPending,
+    string EstimatedHourlyText,
+    string EstimatedHourlySubtext,
+    bool HasHourlyEstimate);
+
+/// <summary>阿萨拉后勤鼠鼠电台单条播报（兼具三角洲社区鼠鼠文化与特勤处实用技巧）。</summary>
+public sealed record RatRadioDispatch(string Tag, string Text);
 
 /// <summary>
 /// 洲鼠工坊（DeltaRat Forge）界面展示纯函数。
@@ -34,7 +82,24 @@ public static class DashboardPresentation
     public static readonly IReadOnlyList<FacilityKey> SpecOpsGridOrder =
         [FacilityKey.TechCenter, FacilityKey.Workbench, FacilityKey.PharmacyLab, FacilityKey.ArmorStation];
 
+    /// <summary>3×3 顶级安全箱格数常量。</summary>
+    public const int SafeBoxSlotCount = 9;
+
     private const double FallbackCraftingWindowHours = 8.0;
+
+    private static readonly IReadOnlyList<RatRadioDispatch> RadioDispatches =
+    [
+        new("暗号 1·1·3", "局内遇同行对「哒 · 哒 · 哒哒哒」，局外开同帧护栏与双票共识——绝不乱点、绝不误伤。"),
+        new("3×3 安全箱", "已领取待卖成品会随检查点原子落盘，就像塞进 3×3 安全箱：断网重启也不丢、下轮断点续卖。"),
+        new("囤囤鼠经", "深夜材料往往偏低、晚高峰改枪配件更抢手；善用 3h 利润榜「时利润 / 总利润」双口径切换。"),
+        new("哈基蜂守则", "医疗针剂与急救箱取消勾选自动上架可留仓自用，金弹与全新护甲自动挂行回血，续航赚钱两不误。"),
+        new("拒卖军需处", "自动上架直入交易行「出售」页并硬拒含「军需处 / 回收 / 绑定」文案的弹窗，守住每枚哈夫币。"),
+        new("卡战备哲学", "不跟六套猛攻队硬刚，也别去航天桥头陪乌鲁鲁喝茶；特勤处四台印钞机 24h 闷声稳产更安心。"),
+        new("随机防抖", "倒计时结束后按设施与完成分钟推导 1–5 分钟随机收取窗口，不卡死整秒、对局运行中绝不打扰。"),
+        new("大金守护", "交易行只放行预设或近 5 轮推荐且未压暗的全新产物；手造大金、磨损护甲与绑定格一律跳过留仓。"),
+        new("麦小鼠提醒", "首次开启交易行自动上架前，建议在开发者模式先跑一次「只看不卖」核验，稳妥得吃再放手。"),
+        new("单站隔离", "遇交易行缺料价格变动「(已售罄)」会自动 ESC 优雅退回并隔离单工位，其余三台照常收菜上架。"),
+    ];
 
     /// <summary>返回四个特勤处设施的战术定位标签与 Segoe Fluent/MDL2 通用图标字形。</summary>
     public static FacilityVisualMeta GetFacilityVisualMeta(FacilityKey key) => key switch
@@ -46,7 +111,28 @@ public static class DashboardPresentation
         _ => new(key, "特勤处工位", "\uE950"),
     };
 
-    /// <summary>根据引擎模式、四工位实况与开关状态生成鼠鼠伴宠的情绪与状态提示。</summary>
+    /// <summary>返回设施对应的 G.T.I. 特勤处等宽战术编号（如 TECH-01）。</summary>
+    public static string GetFacilityStationCode(FacilityKey key) => key switch
+    {
+        FacilityKey.TechCenter => "TECH-01",
+        FacilityKey.Workbench => "WORK-02",
+        FacilityKey.PharmacyLab => "PHARM-03",
+        FacilityKey.ArmorStation => "ARMOR-04",
+        _ => "SITE-00",
+    };
+
+    /// <summary>返回阿萨拉后勤电台全部播报条目。</summary>
+    public static IReadOnlyList<RatRadioDispatch> GetRatRadioDispatches() => RadioDispatches;
+
+    /// <summary>按任意整数索引安全循环取一条阿萨拉后勤电台播报（支持负数与越界回绕）。</summary>
+    public static RatRadioDispatch GetRatRadioDispatch(int index)
+    {
+        int count = RadioDispatches.Count;
+        int normalized = ((index % count) + count) % count;
+        return RadioDispatches[normalized];
+    }
+
+    /// <summary>根据引擎模式、四工位实况与开关状态生成战术鼠鼠情绪与默认鼠鼠电台文案。</summary>
     public static RatDialogue ResolveRatDialogue(
         EngineMode mode,
         int craftingCount,
@@ -54,98 +140,138 @@ public static class DashboardPresentation
         int needsManualCount,
         int pendingSaleCount,
         bool autoLoopEnabled,
-        bool autoSellEnabled)
+        bool autoSellEnabled) =>
+        ResolveRatDialogue(mode, craftingCount, readyCount, needsManualCount,
+            pendingSaleCount, autoLoopEnabled, autoSellEnabled, CopyTone.RatRadio);
+
+    /// <summary>
+    /// 根据引擎模式、四工位实况、开关与文案风格生成状态标签与播报内容。
+    /// 注意：状态标签与文案中避免使用 ASCII 连字符，以保证负值钳制检测清晰且排版统一。
+    /// </summary>
+    public static RatDialogue ResolveRatDialogue(
+        EngineMode mode,
+        int craftingCount,
+        int readyCount,
+        int needsManualCount,
+        int pendingSaleCount,
+        bool autoLoopEnabled,
+        bool autoSellEnabled,
+        CopyTone tone)
     {
         int crafting = Math.Max(0, craftingCount);
         int ready = Math.Max(0, readyCount);
         int manual = Math.Max(0, needsManualCount);
         int pending = Math.Max(0, pendingSaleCount);
+        bool concise = tone == CopyTone.ConciseTactical;
 
         if (mode == EngineMode.Faulted)
         {
+            if (concise)
+            {
+                string cHint = pending > 0
+                    ? $"上轮执行异常已安全中止，{pending} 件成品保留在待上架队列中，请查阅运行日志与现场截图。"
+                    : "上轮执行异常已安全中止并暂停操作，请查阅运行日志与现场截图。";
+                return new(RatMood.Alert, "异常撤回", cHint);
+            }
+
             string hint = pending > 0
-                ? $"刚遇到点状况已安全撤回，{pending} 件成品已妥善存入待上架队列，点开运行日志看看现场截图吧。"
-                : "刚遇到点状况已安全撤回，已暂停避免误操作，点开运行日志看看现场截图吧。";
+                ? $"遇伏已安全撤回不白给！{pending} 件成品已锁进 3×3 安全箱待上架队列，去运行日志看看现场留证吧。"
+                : "刚遇到点异常已按安全红线撤回暂停，避免任何误点，去运行日志看看现场截图吧。";
             return new(RatMood.Alert, "安全撤回", hint);
         }
 
         if (mode == EngineMode.Running)
         {
+            if (concise)
+            {
+                string cActive = autoSellEnabled
+                    ? "正在执行特勤处收取、续造与交易行安全上架流程，期间请勿移动鼠标或切换窗口。"
+                    : "正在执行特勤处收取与续造流程，期间请勿移动鼠标或切换窗口。";
+                return new(RatMood.Working, "自动执行中", cActive);
+            }
+
             string activeHint = autoSellEnabled
-                ? "夜视仪已点亮！鼠鼠正在特勤处收菜续造并准备上架交易行，执行期间请先别移动鼠标哦。"
-                : "夜视仪已点亮！鼠鼠正在特勤处全速收菜续造，执行期间请先别移动鼠标哦。";
-            return new(RatMood.Working, "全速搓货中", activeHint);
+                ? "暗号 1·1·3 已确认！四目夜视仪上线，正在特勤处静默收菜续造并前往交易行变现，请暂勿动鼠标。"
+                : "暗号 1·1·3 已确认！四目夜视仪上线，正在特勤处全速收菜续造，期间请暂勿动鼠标。";
+            return new(RatMood.Working, "潜行收菜中", activeHint);
         }
 
         if (mode == EngineMode.WaitingSchedule)
         {
             if (pending > 0)
             {
-                return new(
-                    RatMood.Watching,
-                    $"蹲点中 · {pending} 件待卖",
-                    $"已盯紧下轮收菜时间，货架上还有 {pending} 件成品等待下轮自动上架交易行。");
+                return concise
+                    ? new(RatMood.Watching, $"等待调度 · {pending} 件待卖",
+                        $"已锁定下次执行时间，待上架队列暂存 {pending} 件成品，下轮自动前往交易行处理。")
+                    : new(RatMood.Watching, $"蹲点撤离 · {pending} 件在箱",
+                        $"已盯紧随机收菜窗口，3×3 安全箱货架锁存着 {pending} 件成品，下轮直入交易行安全变现。");
             }
 
             if (ready > 0)
             {
-                return new(
-                    RatMood.HappyLoot,
-                    $"{ready} 工位已出货",
-                    $"发现 {ready} 个工位已经完工啦！到点鼠鼠立刻进特勤处抱回仓库并续造。");
+                return concise
+                    ? new(RatMood.HappyLoot, $"{ready} 工位可领取",
+                        $"检测到 {ready} 个工位已完工，到达随机窗口后将自动收取并续造。")
+                    : new(RatMood.HappyLoot, $"{ready} 工位得吃就绪",
+                        $"出货啦！{ready} 个工位已完工待领，到点立刻进特勤处抱回仓库并续造下一轮。");
             }
 
             if (crafting > 0)
             {
-                return new(
-                    RatMood.Watching,
-                    $"{crafting} 工位运转中",
-                    $"{crafting} 台工位稳稳生产中，鼠鼠抱表随机守点、不打扰对局，安心去摸金吧。");
+                return concise
+                    ? new(RatMood.Watching, $"{crafting} 工位制造中",
+                        $"{crafting} 个工位运行中，调度器将在完工后随机窗口内自动巡检，不打扰运行中游戏。")
+                    : new(RatMood.Watching, $"{crafting} 工位稳产中",
+                        $"{crafting} 台印钞机静默运转中，随机窗口守点、绝不打扰对局，放心去零号大坝或航天摸金吧。");
             }
 
-            return new(
-                RatMood.Watching,
-                "蹲点守候中",
-                "自动循环已就位，到点后鼠鼠会自动进特勤处巡检四工位。");
+            return concise
+                ? new(RatMood.Watching, "等待巡检", "自动循环已开启，到点后将自动巡检特勤处四工位。")
+                : new(RatMood.Watching, "蹲点守候中", "自动循环已就位，暗号正常，到点自动进特勤处巡检四工位。");
         }
 
         // EngineMode.Idle
         if (manual > 0)
         {
-            return new(
-                RatMood.Alert,
-                $"{manual} 工位需处理",
-                $"有 {manual} 个工位需要指挥官查看（缺料或未解锁），处理好就能继续闷声赚哈夫币。");
+            return concise
+                ? new(RatMood.Alert, $"{manual} 工位需人工",
+                    $"有 {manual} 个工位标记为需人工处理（缺料或未解锁），处理后可恢复自动排产。")
+                : new(RatMood.Alert, $"{manual} 工位需处理",
+                    $"有 {manual} 个工位缺料或暂未解锁，等指挥官补齐整备后继续闷声攒哈夫币。");
         }
 
         if (ready > 0)
         {
-            return new(
-                RatMood.HappyLoot,
-                $"{ready} 工位可领取",
-                $"特勤处有 {ready} 个工位已经出货！点「开始制造」让鼠鼠一键收菜续造。");
+            return concise
+                ? new(RatMood.HappyLoot, $"{ready} 工位可领取",
+                    $"当前有 {ready} 个工位产物就绪，点击「开始制造」可立即收取并续造。")
+                : new(RatMood.HappyLoot, $"{ready} 工位可领取",
+                    $"特勤处有 {ready} 个工位出货得吃！点「开始制造」一键收取续造，稳稳落袋哈夫币。");
         }
 
         if (pending > 0)
         {
-            return new(
-                RatMood.Watching,
-                $"{pending} 件待上架",
-                $"待上架货架里存着 {pending} 件已领取成品，下轮执行时会自动前往交易行补卖。");
+            return concise
+                ? new(RatMood.Watching, $"{pending} 件待上架",
+                    $"待上架队列存有 {pending} 件已领取成品，下轮执行时将自动前往交易行补卖。")
+                : new(RatMood.Watching, $"安全箱 · {pending} 件待卖",
+                    $"3×3 安全箱货架锁存着 {pending} 件已领取成品，下轮执行自动直入交易行补卖变现。");
         }
 
         if (autoLoopEnabled)
         {
-            return new(
-                RatMood.CozyIdle,
-                "待命巡检",
-                "自动循环已开启，点「识别当前任务」同步特勤处进度，鼠鼠即可按计划自动值守。");
+            return concise
+                ? new(RatMood.CozyIdle, "待命同步",
+                    "自动循环已开启，点击「识别当前任务」同步特勤处状态后即可自动值守。")
+                : new(RatMood.CozyIdle, "待命巡检",
+                    "自动循环已开启，先点「识别当前任务」同步四工位倒计时，鼠鼠立刻接班值守。");
         }
 
-        return new(
-            RatMood.CozyIdle,
-            "摸鱼待命中",
-            "四台工位安静待命。配好制造计划并开启自动循环，就能 24h 离线稳稳攒哈夫币啦。");
+        return concise
+            ? new(RatMood.CozyIdle, "空闲待命",
+                "四工位待命中。完成制造计划配置并开启自动循环即可按时自动收取与续造。")
+            : new(RatMood.CozyIdle, "蹲坑待命中",
+                "不跟六套猛攻队硬刚！配好制造计划并开启自动循环，局外 24h 稳稳攒哈夫币。");
     }
 
     /// <summary>
@@ -186,33 +312,21 @@ public static class DashboardPresentation
         return Math.Clamp(raw, 0.08, 0.98);
     }
 
-    /// <summary>汇总持久化待上架队列，供总览页状态胶囊与「待上架货架」提示卡展示。</summary>
+    /// <summary>格式化进度条右侧紧凑百分比文案。</summary>
+    public static string FormatProgressPercent(FacilityPhase phase, double progressValue)
+    {
+        if (phase == FacilityPhase.ReadyToCollect)
+            return "100%";
+        if (phase != FacilityPhase.Crafting || !double.IsFinite(progressValue))
+            return "";
+        int pct = (int)Math.Round(Math.Clamp(progressValue, 0.0, 1.0) * 100.0);
+        return $"{pct}%";
+    }
+
+    /// <summary>汇总持久化待上架队列，供总览页状态胶囊与「3×3 安全箱待上架货架」提示卡展示。</summary>
     public static PendingSalesSummary SummarizePendingSales(IReadOnlyList<PendingMarketSale>? items)
     {
-        if (items is null || items.Count == 0)
-        {
-            return new(
-                HasItems: false,
-                Count: 0,
-                BadgeText: "待上架：已清空",
-                BannerTitle: "",
-                BannerDetail: "");
-        }
-
-        var labels = new List<string>(items.Count);
-        foreach (var item in items)
-        {
-            if (item is null) continue;
-            string name = !string.IsNullOrWhiteSpace(item.DisplayName)
-                ? item.DisplayName.Trim()
-                : (item.MatchName ?? "").Trim();
-            if (name.Length == 0) continue;
-
-            labels.Add(item.DesiredQuantity is >= 1 and <= 999
-                ? $"{name} ×{item.DesiredQuantity.Value}"
-                : name);
-        }
-
+        var labels = ExtractPendingSaleLabels(items);
         if (labels.Count == 0)
         {
             return new(
@@ -232,8 +346,271 @@ public static class DashboardPresentation
             HasItems: true,
             Count: count,
             BadgeText: $"待上架：{count} 件",
-            BannerTitle: $"鼠鼠待上架货架（断点续卖 · {count} 件）",
-            BannerDetail: $"{preview} —— 已随领取检查点原子落盘，下轮自动前往交易行安全上架，绝不重复出售。");
+            BannerTitle: $"3×3 安全箱待上架货架（断点续卖 · {count} 件）",
+            BannerDetail: $"{preview} —— 已随领取检查点原子落盘，下轮直入交易行安全上架，绝不卖军需处、绝不重复出售。");
+    }
+
+    /// <summary>将待上架队列转为逐件展示的紧凑物品胶囊文本，超出 maxVisible 时追加「+N 件」。</summary>
+    public static IReadOnlyList<string> SummarizePendingSaleChips(
+        IReadOnlyList<PendingMarketSale>? items,
+        int maxVisible = 6)
+    {
+        var labels = ExtractPendingSaleLabels(items);
+        if (labels.Count == 0) return [];
+        int cap = Math.Max(1, maxVisible);
+        if (labels.Count <= cap) return labels;
+
+        var result = new List<string>(cap + 1);
+        result.AddRange(labels.Take(cap));
+        result.Add($"+{labels.Count - cap} 件");
+        return result;
+    }
+
+    /// <summary>将待上架件数映射为 3×3 安全箱 9 格占用状态（安全钳制负值与溢出）。</summary>
+    public static bool[] SummarizeSafeBoxOccupancy(int pendingCount)
+    {
+        int filled = Math.Clamp(pendingCount, 0, SafeBoxSlotCount);
+        var slots = new bool[SafeBoxSlotCount];
+        for (int i = 0; i < filled; i++)
+            slots[i] = true;
+        return slots;
+    }
+
+    private static List<string> ExtractPendingSaleLabels(IReadOnlyList<PendingMarketSale>? items)
+    {
+        var labels = new List<string>();
+        if (items is null || items.Count == 0) return labels;
+
+        foreach (var item in items)
+        {
+            if (item is null) continue;
+            string name = !string.IsNullOrWhiteSpace(item.DisplayName)
+                ? item.DisplayName.Trim()
+                : (item.MatchName ?? "").Trim();
+            if (name.Length == 0) continue;
+
+            labels.Add(item.DesiredQuantity is >= 1 and <= 999
+                ? $"{name} ×{item.DesiredQuantity.Value}"
+                : name);
+        }
+        return labels;
+    }
+
+    /// <summary>根据玩家实际四工位配置推导当前《三角洲行动》后勤鼠鼠流派徽章。</summary>
+    public static RatDoctrine ResolveRatDoctrine(
+        CraftPlanConfig? plan,
+        bool autoLoopEnabled,
+        bool autoSellEnabled,
+        int priceAdjustSteps)
+    {
+        if (plan is null)
+            return new("STANDBY", "整备待命", "尚未加载制造计划", 0, 0, 0, 0);
+
+        int enabled = 0, sell = 0, keep = 0, profit = 0;
+        foreach (var key in SpecOpsGridOrder)
+        {
+            var fp = plan.Facilities?.FirstOrDefault(f => f is not null && f.Key == key);
+            if (fp is null || !fp.Enabled) continue;
+            enabled++;
+            if (fp.Mode != CraftMode.Custom) profit++;
+            if (autoSellEnabled && fp.AutoSell) sell++;
+            else keep++;
+        }
+
+        if (enabled == 0)
+            return new("STANDBY", "整备待命", "四工位均已停用 · 暂未排产", 0, 0, 0, 0);
+
+        int steps = Math.Clamp(priceAdjustSteps, 0, 3);
+        string loopSuffix = autoLoopEnabled ? "24h 自动值守" : "手动触发";
+
+        if (!autoSellEnabled || sell == 0)
+            return new("SELF-SUPPLY", "卡战备 · 自给流", $"{enabled} 台自产留仓 · {loopSuffix}", enabled, sell, keep, profit);
+
+        if (sell > 0 && keep > 0)
+            return new("BALANCED", "哈基蜂 · 均衡流", $"{sell} 卖 {keep} 留 · {loopSuffix}", enabled, sell, keep, profit);
+
+        // 全部启用工位均开启自动上架
+        if (steps >= 2)
+            return new("FAST-EXTRACT", "跑刀鼠 · 速出回血", $"{sell} 台压 {steps} 档快出 · {loopSuffix}", enabled, sell, keep, profit);
+
+        if (profit == enabled)
+            return new("TYCOON-RAT", "囤囤鼠 · 印钞流", $"{enabled} 台利润榜全自动 · {loopSuffix}", enabled, sell, keep, profit);
+
+        return new("SPECIALIST", "倒爷鼠 · 定向出货", $"{sell} 台定点挂行 · {loopSuffix}", enabled, sell, keep, profit);
+    }
+
+    /// <summary>格式化哈夫币（Tekniq Alloy）预估收益，自动防御 NaN/Infinity。</summary>
+    public static string FormatHavocCoins(double amount, bool perHour = false, bool compact = false)
+    {
+        if (!double.IsFinite(amount))
+            return "—";
+
+        string suffix = perHour ? "/h" : "";
+        double abs = Math.Abs(amount);
+        string sign = amount > 0 ? "+" : (amount < 0 ? "-" : "");
+
+        if (compact)
+        {
+            if (abs >= 1_000_000)
+                return $"{sign}{(abs / 1_000_000.0).ToString("0.00", CultureInfo.InvariantCulture)}M{suffix}";
+            if (abs >= 10_000)
+                return $"{sign}{(abs / 1_000.0).ToString("0.0", CultureInfo.InvariantCulture)}k{suffix}";
+        }
+
+        long rounded = (long)Math.Round(abs, MidpointRounding.AwayFromZero);
+        return rounded == 0
+            ? $"0{suffix}"
+            : $"{sign}{rounded.ToString("N0", CultureInfo.InvariantCulture)}{suffix}";
+    }
+
+    /// <summary>
+    /// 按本地 3h 行情缓存推导单工位预估利润提示。
+    /// 利润模式显示对应口径推荐利润；自定义模式仅在所选/在制物品恰好命中缓存榜首时显示参考利润，绝不虚构。
+    /// </summary>
+    public static FacilityProfitHint ResolveFacilityProfitHint(
+        FacilityKey key,
+        FacilityPlan? plan,
+        ProfitMarketSnapshot? snapshot,
+        string? runningItemName = null)
+    {
+        if (snapshot?.Recommendations is not { } recs)
+            return new(false, "", "", "");
+
+        var hourly = recs.HourlyProfitRecommendations?.FirstOrDefault(r => r is not null && r.Facility == key);
+        var total = recs.TotalProfitRecommendations?.FirstOrDefault(r => r is not null && r.Facility == key);
+
+        if (plan is { Enabled: true, Mode: CraftMode.HourlyProfit } && hourly is not null && double.IsFinite(hourly.Profit))
+        {
+            return new(true, $"{FormatHavocCoins(hourly.Profit, perHour: true)} 哈夫币", hourly.ItemName, "时利润榜");
+        }
+
+        if (plan is { Enabled: true, Mode: CraftMode.TotalProfit } && total is not null && double.IsFinite(total.Profit))
+        {
+            return new(true, $"{FormatHavocCoins(total.Profit)} 哈夫币/轮", total.ItemName, "总利润榜");
+        }
+
+        string probeName = !string.IsNullOrWhiteSpace(runningItemName)
+            ? runningItemName
+            : (plan?.ItemName ?? "");
+        if (!string.IsNullOrWhiteSpace(probeName))
+        {
+            string canon = TextMatch.Canonical(probeName);
+            if (hourly is not null && double.IsFinite(hourly.Profit) && TextMatch.Canonical(hourly.ItemName) == canon)
+                return new(true, $"{FormatHavocCoins(hourly.Profit, perHour: true)} 哈夫币", hourly.ItemName, "榜首参考");
+            if (total is not null && double.IsFinite(total.Profit) && TextMatch.Canonical(total.ItemName) == canon)
+                return new(true, $"{FormatHavocCoins(total.Profit)} 哈夫币/轮", total.ItemName, "榜首参考");
+        }
+
+        return new(false, "", "", "");
+    }
+
+    /// <summary>生成制造计划页「特勤处哈夫币行情速览」四工位对照行。</summary>
+    public static IReadOnlyList<ProfitBoardRow> BuildProfitBoardRows(
+        ProfitMarketSnapshot? snapshot,
+        CraftPlanConfig? plan)
+    {
+        if (snapshot?.Recommendations is not { } recs)
+            return [];
+
+        var rows = new List<ProfitBoardRow>(SpecOpsGridOrder.Count);
+        foreach (var key in SpecOpsGridOrder)
+        {
+            var h = recs.HourlyProfitRecommendations?.FirstOrDefault(r => r is not null && r.Facility == key);
+            var t = recs.TotalProfitRecommendations?.FirstOrDefault(r => r is not null && r.Facility == key);
+            var fp = plan?.Facilities?.FirstOrDefault(f => f is not null && f.Key == key);
+            rows.Add(new(
+                Key: key,
+                StationCode: GetFacilityStationCode(key),
+                FacilityName: FacilityKeys.DisplayName(key),
+                HourlyItem: !string.IsNullOrWhiteSpace(h?.ItemName) ? h!.ItemName : "—",
+                HourlyProfitText: h is not null && double.IsFinite(h.Profit) ? FormatHavocCoins(h.Profit, perHour: true) : "—",
+                TotalItem: !string.IsNullOrWhiteSpace(t?.ItemName) ? t!.ItemName : "—",
+                TotalProfitText: t is not null && double.IsFinite(t.Profit) ? FormatHavocCoins(t.Profit) : "—",
+                ActiveMode: fp?.Mode ?? CraftMode.Custom,
+                IsEnabled: fp?.Enabled ?? false));
+        }
+        return rows;
+    }
+
+    /// <summary>汇总总览页四联 G.T.I. 特勤处遥测 KPI。</summary>
+    public static BlackSiteTelemetry ComputeTelemetryMetrics(
+        IReadOnlyList<FacilityRuntime>? runtimes,
+        CraftPlanConfig? plan,
+        ProfitMarketSnapshot? snapshot,
+        int pendingSaleCount)
+    {
+        int totalStations = SpecOpsGridOrder.Count;
+        int crafting = 0, ready = 0, manual = 0;
+        if (runtimes is not null)
+        {
+            foreach (var key in SpecOpsGridOrder)
+            {
+                var rt = runtimes.FirstOrDefault(r => r is not null && r.Key == key);
+                if (rt is null) continue;
+                switch (rt.Phase)
+                {
+                    case FacilityPhase.Crafting: crafting++; break;
+                    case FacilityPhase.ReadyToCollect: ready++; break;
+                    case FacilityPhase.NeedsManual: manual++; break;
+                }
+            }
+        }
+
+        int active = crafting + ready;
+        string activeSub = manual > 0
+            ? $"{crafting} 在制 · {manual} 需人工"
+            : ready > 0 ? $"{crafting} 在制 · {ready} 待领" : "特勤处实时工位";
+
+        int pending = Math.Max(0, pendingSaleCount);
+        string safeBoxText = pending <= SafeBoxSlotCount
+            ? $"{pending} / {SafeBoxSlotCount}"
+            : $"{pending} 件";
+        string safeBoxSub = pending > 0
+            ? "原子检查点已锁存"
+            : "安全箱货架已清空";
+
+        // 仅汇总已启用且处于「每小时利润最高」模式（或匹配时利润榜首）且行情有效的工位，绝不虚构
+        double hourlySum = 0;
+        int hourlyMatched = 0;
+        if (snapshot?.Recommendations?.HourlyProfitRecommendations is { } hourlyList)
+        {
+            foreach (var key in SpecOpsGridOrder)
+            {
+                var fp = plan?.Facilities?.FirstOrDefault(f => f is not null && f.Key == key);
+                if (fp is null || !fp.Enabled) continue;
+                var h = hourlyList.FirstOrDefault(r => r is not null && r.Facility == key);
+                if (h is null || !double.IsFinite(h.Profit) || h.Profit <= 0) continue;
+
+                var rt = runtimes?.FirstOrDefault(r => r is not null && r.Key == key);
+                bool matchesHourly = fp.Mode == CraftMode.HourlyProfit
+                    || (!string.IsNullOrWhiteSpace(rt?.ItemName) && TextMatch.Canonical(rt!.ItemName) == TextMatch.Canonical(h.ItemName))
+                    || (!string.IsNullOrWhiteSpace(fp.ItemName) && TextMatch.Canonical(fp.ItemName) == TextMatch.Canonical(h.ItemName));
+                if (matchesHourly)
+                {
+                    hourlySum += h.Profit;
+                    hourlyMatched++;
+                }
+            }
+        }
+
+        bool hasHourly = hourlyMatched > 0;
+        string hourlyText = hasHourly ? FormatHavocCoins(hourlySum, perHour: true) : "—";
+        string hourlySub = hasHourly
+            ? $"哈夫币 · 计入 {hourlyMatched} 台榜首"
+            : snapshot is null ? "等待 3h 行情缓存" : "自定义 / 总利润排产";
+
+        return new(
+            ActiveStationsText: $"{active} / {totalStations}",
+            ActiveStationsSubtext: activeSub,
+            ReadyCountText: ready > 0 ? $"{ready} 工位" : "0 工位",
+            ReadySubtext: ready > 0 ? "出货得吃 · 等待收取" : "暂无完工产物",
+            HasReady: ready > 0,
+            SafeBoxText: safeBoxText,
+            SafeBoxSubtext: safeBoxSub,
+            HasPending: pending > 0,
+            EstimatedHourlyText: hourlyText,
+            EstimatedHourlySubtext: hourlySub,
+            HasHourlyEstimate: hasHourly);
     }
 
     /// <summary>生成总览页设施卡底部的计划模式与自动上架微标签。</summary>
@@ -277,6 +654,26 @@ public static class DashboardPresentation
             if (!hit) return false;
         }
         return true;
+    }
+
+    /// <summary>切换日志搜索框中的单个快捷筛选关键词（已包含则移除，未包含则追加）。</summary>
+    public static string ToggleLogSearchToken(string? currentQuery, string token)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+            return (currentQuery ?? "").Trim();
+
+        string cleanToken = token.Trim();
+        var parts = (currentQuery ?? "")
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .ToList();
+
+        int existing = parts.FindIndex(p => string.Equals(p, cleanToken, StringComparison.OrdinalIgnoreCase));
+        if (existing >= 0)
+            parts.RemoveAt(existing);
+        else
+            parts.Add(cleanToken);
+
+        return string.Join(' ', parts);
     }
 
     /// <summary>

@@ -4,46 +4,77 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:DeltaCrafter.App.Controls">
 
-    <!-- 总览页 2×2 工位卡片：按工位专属色标、制造进度条与策略微标签一体化展示 -->
-    <Border Style="{StaticResource CardBorderStyle}"
-            Padding="18,14,18,14"
+    <!-- 总览页 2×2 工位卡片：顶部战术信号色条 + 等宽编号 + 批量/哈夫币预估收益 + 进度百分比 + 可领取高亮边框 -->
+    <Border x:Name="CardRoot"
+            Style="{StaticResource CardBorderStyle}"
+            Padding="15,9,15,10"
             HorizontalAlignment="Stretch"
             MinHeight="{StaticResource TokenFacilityCardHeight}">
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="FacilityTintStates">
                 <VisualState x:Name="TechCenter">
                     <VisualState.Setters>
+                        <Setter Target="AccentStrip.Background" Value="{ThemeResource FacilityTechBrush}" />
                         <Setter Target="CraftProgressBar.Foreground" Value="{ThemeResource FacilityTechBrush}" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="Workbench">
                     <VisualState.Setters>
+                        <Setter Target="AccentStrip.Background" Value="{ThemeResource FacilityWorkBrush}" />
                         <Setter Target="CraftProgressBar.Foreground" Value="{ThemeResource FacilityWorkBrush}" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="PharmacyLab">
                     <VisualState.Setters>
+                        <Setter Target="AccentStrip.Background" Value="{ThemeResource FacilityPharmaBrush}" />
                         <Setter Target="CraftProgressBar.Foreground" Value="{ThemeResource FacilityPharmaBrush}" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="ArmorStation">
                     <VisualState.Setters>
+                        <Setter Target="AccentStrip.Background" Value="{ThemeResource FacilityArmorBrush}" />
                         <Setter Target="CraftProgressBar.Foreground" Value="{ThemeResource FacilityArmorBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="PhaseStates">
+                <VisualState x:Name="PhaseNormal" />
+                <VisualState x:Name="PhaseReady">
+                    <VisualState.Setters>
+                        <Setter Target="CardRoot.BorderBrush" Value="{ThemeResource FacilityReadyBorderBrush}" />
+                        <Setter Target="CardRoot.Background" Value="{ThemeResource FacilityReadyBackgroundBrush}" />
+                        <Setter Target="CountdownLabel.Foreground" Value="{ThemeResource RatGoldBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="PhaseManual">
+                    <VisualState.Setters>
+                        <Setter Target="CardRoot.BorderBrush" Value="{ThemeResource FacilityManualBorderBrush}" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
-        <Grid RowSpacing="12">
+        <Grid RowSpacing="6">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!-- 顶栏：工位图标 + 名称/定位 + 状态胶囊 -->
-            <Grid Grid.Row="0" ColumnSpacing="10">
+            <!-- 顶部圆角战术信号色条 -->
+            <Border x:Name="AccentStrip"
+                    Grid.Row="0"
+                    Height="3"
+                    Width="56"
+                    HorizontalAlignment="Left"
+                    CornerRadius="2"
+                    Background="{ThemeResource FacilityTechBrush}"
+                    Opacity="0.92" />
+
+            <!-- 顶栏：工位图标 + 名称/战术编号/定位 + 状态胶囊 -->
+            <Grid Grid.Row="1" ColumnSpacing="10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -54,8 +85,20 @@
                                             FacilityKey="{x:Bind Model.Key, Mode=OneWay}" />
 
                 <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
-                    <TextBlock Text="{x:Bind Model.Name, Mode=OneWay}"
-                               Style="{StaticResource CardTitleTextStyle}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <TextBlock Text="{x:Bind Model.Name, Mode=OneWay}"
+                                   Style="{StaticResource CardTitleTextStyle}"
+                                   VerticalAlignment="Center" />
+                        <Border CornerRadius="6"
+                                Background="{ThemeResource RatChipBackgroundBrush}"
+                                BorderBrush="{ThemeResource RatChipBorderBrush}"
+                                BorderThickness="1"
+                                Padding="5,1,5,1"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="{x:Bind Model.StationCode, Mode=OneWay}"
+                                       Style="{StaticResource StationCodeTextStyle}" />
+                        </Border>
+                    </StackPanel>
                     <TextBlock Text="{x:Bind Model.RoleTag, Mode=OneWay}"
                                Style="{StaticResource MicroTagTextStyle}" />
                 </StackPanel>
@@ -66,40 +109,81 @@
                                       VerticalAlignment="Center" />
             </Grid>
 
-            <!-- 中栏：产物名 + 等宽倒计时 -->
-            <Grid Grid.Row="1" ColumnSpacing="12">
+            <!-- 中栏：产物名 (+批量胶囊) + 等宽倒计时 -->
+            <Grid Grid.Row="2" ColumnSpacing="10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <TextBlock Grid.Column="0"
-                           Text="{x:Bind Model.ItemName, Mode=OneWay}"
-                           Style="{StaticResource BodyStrongTextBlockStyle}"
-                           VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis"
-                           ToolTipService.ToolTip="{x:Bind Model.ItemName, Mode=OneWay}" />
+                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                    <Grid HorizontalAlignment="Left" ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0"
+                                   Text="{x:Bind Model.ItemName, Mode=OneWay}"
+                                   Style="{StaticResource BodyStrongTextBlockStyle}"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTipService.ToolTip="{x:Bind Model.ItemName, Mode=OneWay}" />
+                        <Border Grid.Column="1"
+                                CornerRadius="6"
+                                Background="{ThemeResource RatGoldSoftBrush}"
+                                BorderBrush="{ThemeResource RatGoldBorderBrush}"
+                                BorderThickness="1"
+                                Padding="5,0,5,1"
+                                VerticalAlignment="Center"
+                                Visibility="{x:Bind Model.BatchQtyVisibility, Mode=OneWay}">
+                            <TextBlock Text="{x:Bind Model.BatchQtyText, Mode=OneWay}"
+                                       FontFamily="Cascadia Mono, Consolas, Segoe UI"
+                                       FontSize="10.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{ThemeResource RatGoldBrush}" />
+                        </Border>
+                    </Grid>
+                    <TextBlock Text="{x:Bind Model.ProfitHintText, Mode=OneWay}"
+                               FontFamily="Cascadia Mono, Consolas, Segoe UI"
+                               FontSize="11"
+                               Foreground="{ThemeResource RatEmeraldBrush}"
+                               Visibility="{x:Bind Model.ProfitHintVisibility, Mode=OneWay}"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
 
-                <TextBlock Grid.Column="1"
+                <TextBlock x:Name="CountdownLabel"
+                           Grid.Column="1"
                            Text="{x:Bind Model.CountdownText, Mode=OneWay}"
                            Style="{StaticResource NumericTextStyle}"
+                           FontWeight="SemiBold"
                            VerticalAlignment="Center" />
             </Grid>
 
-            <!-- 进度条（仅制造中/可领取可见） -->
-            <ProgressBar x:Name="CraftProgressBar"
-                         Grid.Row="2"
-                         Minimum="0"
-                         Maximum="1"
-                         Value="{x:Bind Model.ProgressValue, Mode=OneWay}"
-                         Visibility="{x:Bind Model.ProgressVisibility, Mode=OneWay}"
-                         Height="6"
-                         CornerRadius="{StaticResource TokenCornerBar}"
-                         Background="{ThemeResource RatProgressTrackBrush}"
-                         Foreground="{ThemeResource FacilityTechBrush}" />
+            <!-- 进度条 + 百分比（仅制造中/可领取可见） -->
+            <Grid Grid.Row="3" ColumnSpacing="8"
+                  Visibility="{x:Bind Model.ProgressVisibility, Mode=OneWay}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ProgressBar x:Name="CraftProgressBar"
+                             Grid.Column="0"
+                             Minimum="0"
+                             Maximum="1"
+                             Value="{x:Bind Model.ProgressValue, Mode=OneWay}"
+                             Height="6"
+                             VerticalAlignment="Center"
+                             CornerRadius="{StaticResource TokenCornerBar}"
+                             Background="{ThemeResource RatProgressTrackBrush}"
+                             Foreground="{ThemeResource FacilityTechBrush}" />
+                <TextBlock Grid.Column="1"
+                           Text="{x:Bind Model.ProgressPercentText, Mode=OneWay}"
+                           Style="{StaticResource StationCodeTextStyle}"
+                           VerticalAlignment="Center" />
+            </Grid>
 
             <!-- 底栏：预计完成/提示 + 策略胶囊 + 取消制造 -->
-            <Grid Grid.Row="3" ColumnSpacing="6" VerticalAlignment="Bottom">
+            <Grid Grid.Row="4" ColumnSpacing="6" Margin="0,2,0,0" VerticalAlignment="Center">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -115,10 +199,11 @@
 
                 <Border Grid.Column="1"
                         Style="{StaticResource SoftChipBorderStyle}"
-                        Padding="7,2,7,3"
+                        Padding="8,3,8,3"
                         VerticalAlignment="Center">
                     <TextBlock Text="{x:Bind Model.PlanTag, Mode=OneWay}"
-                               Style="{StaticResource MicroTagTextStyle}" />
+                               Style="{StaticResource MicroTagTextStyle}"
+                               VerticalAlignment="Center" />
                 </Border>
 
                 <!-- 仅"制造中"显示;取消=游戏内点「中止」,销毁性操作,点击前二次确认 -->
@@ -126,7 +211,10 @@
                         Content="取消制造"
                         Command="{x:Bind Model.CancelCommand}"
                         Visibility="{x:Bind Model.CancelVisibility, Mode=OneWay}"
-                        Padding="10,3,10,4">
+                        Padding="10,3,10,4"
+                        MinHeight="26"
+                        FontSize="11.5"
+                        VerticalAlignment="Center">
                     <Button.Resources>
                         <ResourceDictionary>
                             <SolidColorBrush x:Key="ButtonForeground"

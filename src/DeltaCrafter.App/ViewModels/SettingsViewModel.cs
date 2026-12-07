@@ -157,7 +157,34 @@ public sealed partial class SettingsViewModel : ObservableObject
     public int ThemeIndex
     {
         get => (int)S.Theme;
-        set { S.Theme = (ThemeChoice)value; Save(); _theme.Apply(S.Theme); OnPropertyChanged(); }
+        set
+        {
+            if (value < 0 || !Enum.IsDefined(typeof(ThemeChoice), value)) return;
+            var choice = (ThemeChoice)value;
+            if (S.Theme == choice) return;
+            S.Theme = choice;
+            Save();
+            _theme.Apply(S.Theme);
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>侧边栏一键切换主题后同步下拉框选中态。</summary>
+    public void NotifyThemeChanged() => OnPropertyChanged(nameof(ThemeIndex));
+
+    /// <summary>电台文案风格：0=鼠鼠电台（三角洲黑话与理财播报），1=精简战术（纯状态直述）。</summary>
+    public int CopyToneIndex
+    {
+        get => (int)S.CopyTone;
+        set
+        {
+            if (value < 0 || !Enum.IsDefined(typeof(CopyTone), value)) return;
+            var tone = (CopyTone)value;
+            if (S.CopyTone == tone) return;
+            S.CopyTone = tone;
+            Save();
+            OnPropertyChanged();
+        }
     }
 
     public bool AutostartEnabled

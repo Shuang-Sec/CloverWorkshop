@@ -115,6 +115,19 @@ public sealed partial class LogViewModel : ObservableObject
         new(line.At.ToString("HH:mm:ss"), FormatLevelText(line.Level), line.Message, line.Level, seq);
 
     [RelayCommand]
+    private void ToggleQuickToken(string? token)
+    {
+        if (string.IsNullOrWhiteSpace(token)) return;
+        SearchQuery = DashboardPresentation.ToggleLogSearchToken(SearchQuery, token);
+    }
+
+    [RelayCommand]
+    private void FilterWarningsOnly()
+    {
+        LevelFilterIndex = LevelFilterIndex == 2 ? 1 : 2;
+    }
+
+    [RelayCommand]
     private void ResetFilter()
     {
         SearchQuery = "";
