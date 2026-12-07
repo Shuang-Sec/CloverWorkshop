@@ -278,4 +278,37 @@ public static class DashboardPresentation
         }
         return true;
     }
+
+    /// <summary>
+    /// 将期望的逻辑 DIP 窗口尺寸按窗口实际 DPI 换算为 WinUI AppWindow.Resize 所需的物理像素，
+    /// 并夹紧在当前显示器工作区（扣除任务栏与安全留白）内，确保 100%/125%/150%/200% DPI 均不缩成窄窗也不越界。
+    /// </summary>
+    public static (int Width, int Height) ComputeInitialWindowPhysicalSize(
+        int targetLogicalWidth,
+        int targetLogicalHeight,
+        uint dpi,
+        int workAreaWidth,
+        int workAreaHeight,
+        int marginPx = 32)
+    {
+        double scale = (dpi >= 96 ? dpi : 96u) / 96.0;
+        int desiredW = Math.Max(320, (int)Math.Round(Math.Max(320, targetLogicalWidth) * scale));
+        int desiredH = Math.Max(240, (int)Math.Round(Math.Max(240, targetLogicalHeight) * scale));
+
+        int safeMargin = Math.Max(0, marginPx);
+        int maxW = workAreaWidth > safeMargin * 2 ? workAreaWidth - safeMargin : workAreaWidth;
+        int maxH = workAreaHeight > safeMargin * 2 ? workAreaHeight - safeMargin : workAreaHeight;
+
+        int finalW = maxW > 0 ? Math.Min(desiredW, maxW) : desiredW;
+        int finalH = maxH > 0 ? Math.Min(desiredH, maxH) : desiredH;
+        return (Math.Max(1, finalW), Math.Max(1, finalH));
+    }
+
+    /// <summary>生成运行日志页的可见条数胶囊文案，自动收敛负值并保证显示数不超过总数。</summary>
+    public static string FormatLogCountText(int visibleCount, int totalCount)
+    {
+        int total = Math.Max(0, totalCount);
+        int visible = Math.Clamp(visibleCount, 0, total);
+        return visible == total ? $"共 {total} 条" : $"显示 {visible} / {total} 条";
+    }
 }

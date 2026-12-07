@@ -30,18 +30,33 @@ public sealed class AppDataBrick
             if (string.IsNullOrWhiteSpace(arg)) continue;
             if (string.Equals(arg, "--data-dir", StringComparison.OrdinalIgnoreCase))
             {
-                if (i + 1 < args.Length && !string.IsNullOrWhiteSpace(args[i + 1]))
-                    return Path.GetFullPath(args[i + 1].Trim());
-                return null;
+                if (i + 1 >= args.Length) return null;
+                string next = args[i + 1]?.Trim() ?? "";
+                if (next.Length == 0 || next.StartsWith("--", StringComparison.Ordinal))
+                    return null;
+                return NormalizeDataDirPath(next);
             }
             const string prefix = "--data-dir=";
             if (arg.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             {
                 string val = arg[prefix.Length..].Trim();
-                return val.Length > 0 ? Path.GetFullPath(val) : null;
+                return val.Length > 0 ? NormalizeDataDirPath(val) : null;
             }
         }
         return null;
+    }
+
+    private static string NormalizeDataDirPath(string raw)
+    {
+        string trimmed = raw.Trim();
+        if (trimmed.Length >= 2 && trimmed[0] == '"' && trimmed[^1] == '"')
+            trimmed = trimmed[1..^1].Trim();
+        if (trimmed.Length == 0)
+            throw new ArgumentException("命令行参数 --data-dir 不能为空路径。");
+        if (trimmed.IndexOfAny(Path.GetInvalidPathChars()) >= 0
+            || trimmed.IndexOfAny(['*', '?', '<', '>', '|']) >= 0)
+            throw new ArgumentException($"命令行参数 --data-dir 包含非法路径字符：{trimmed}");
+        return Path.GetFullPath(trimmed);
     }
 
     /// <summary>根据数据目录返回单实例互斥键；默认目录严格保持 DeltaCrafterFixed-Main 不变。</summary>

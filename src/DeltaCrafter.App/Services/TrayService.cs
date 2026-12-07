@@ -21,40 +21,54 @@ public sealed class TrayService : IDisposable
 
     public TrayService(MainWindow window, Action runNow, Action exit, ILogger? log = null)
     {
+        if (TryCreate(window, runNow, exit, ContextMenuMode.SecondWindow, out var icon, out var firstError))
+        {
+            _icon = icon;
+            return;
+        }
+
+        if (firstError is NotImplementedException)
+        {
+            log?.Warning(firstError, "托盘菜单 SecondWindow 模式在当前系统环境不受支持，自动回退 PopupMenu。");
+            if (TryCreate(window, runNow, exit, ContextMenuMode.PopupMenu, out icon, out var fallbackError))
+            {
+                _icon = icon;
+                return;
+            }
+            firstError = fallbackError;
+        }
+
+        log?.Warning(firstError, "系统托盘图标创建失败，将保持主窗口运行（关闭窗口时直接退出）。");
+        _icon = null;
+    }
+
+    private static bool TryCreate(
+        MainWindow window, Action runNow, Action exit, ContextMenuMode mode,
+        out TaskbarIcon? created, out Exception? error)
+    {
+        TaskbarIcon? icon = null;
         try
         {
-            var icon = CreateIcon(window, runNow, exit, ContextMenuMode.SecondWindow, log);
+            icon = new TaskbarIcon
+            {
+                ToolTipText = "洲鼠工坊 · DeltaRat Forge",
+                IconSource = new BitmapImage(new Uri("ms-appx:///Assets/AppIcon.ico")),
+                ContextMenuMode = mode,
+                LeftClickCommand = new RelayCommand(window.RestoreFromTray),
+                NoLeftClickDelay = true,
+            };
+            icon.ContextFlyout = BuildFlyout(window, runNow, exit);
             icon.ForceCreate();
-            _icon = icon;
+            created = icon;
+            error = null;
+            return true;
         }
         catch (Exception ex)
         {
-            log?.Warning(ex, "系统托盘图标创建失败，将保持主窗口运行（关闭窗口时直接退出）。");
-            _icon = null;
-        }
-    }
-
-    private static TaskbarIcon CreateIcon(
-        MainWindow window, Action runNow, Action exit, ContextMenuMode mode, ILogger? log)
-    {
-        var icon = new TaskbarIcon
-        {
-            ToolTipText = "洲鼠工坊 · DeltaRat Forge",
-            IconSource = new BitmapImage(new Uri("ms-appx:///Assets/AppIcon.ico")),
-            ContextMenuMode = mode,
-            LeftClickCommand = new RelayCommand(window.RestoreFromTray),
-            NoLeftClickDelay = true,
-        };
-        try
-        {
-            icon.ContextFlyout = BuildFlyout(window, runNow, exit);
-            return icon;
-        }
-        catch (NotImplementedException ex) when (mode == ContextMenuMode.SecondWindow)
-        {
-            log?.Warning(ex, "托盘菜单 SecondWindow 模式在当前系统环境不受支持，自动回退 PopupMenu。");
-            icon.Dispose();
-            return CreateIcon(window, runNow, exit, ContextMenuMode.PopupMenu, log);
+            try { icon?.Dispose(); } catch { /* 清理失败不覆盖根因异常 */ }
+            created = null;
+            error = ex;
+            return false;
         }
     }
 

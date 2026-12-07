@@ -1,11 +1,14 @@
+using System.Runtime.InteropServices;
 using DeltaCrafter.App.Pages;
 using DeltaCrafter.App.Services;
 using DeltaCrafter.App.ViewModels;
+using DeltaCrafter.Core.L0;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
+using WinRT.Interop;
 
 namespace DeltaCrafter.App;
 
@@ -37,8 +40,9 @@ public sealed partial class MainWindow : Window
         SetTitleBar(AppTitleBar);
 
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
-        // 1180×710 兼顾 2×2 卡片舒展度与 1080p @ 150% DPI（逻辑高 720px）完整可见。
-        AppWindow.Resize(new SizeInt32(1180, 710));
+        // AppWindow.Resize 接收物理像素而非逻辑 DIP：按当前窗口实际 DPI 换算并夹紧在显示器工作区内，
+        // 避免 125%/150% DPI 下窗口被缩成窄框，同时在 100% DPI 下一次完整展现 2×2 四工位卡片。
+        ApplyDpiAwareInitialSize();
         AppWindow.Closing += OnClosing;
 
         if (Content is FrameworkElement root)
@@ -86,4 +90,21 @@ public sealed partial class MainWindow : Window
         if (page is not null && ContentFrame.CurrentSourcePageType != page)
             ContentFrame.Navigate(page);
     }
+
+    private void ApplyDpiAwareInitialSize()
+    {
+        nint hwnd = WindowNative.GetWindowHandle(this);
+        uint dpi = hwnd != 0 ? GetDpiForWindow(hwnd) : 96u;
+        var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
+        var (w, h) = DashboardPresentation.ComputeInitialWindowPhysicalSize(
+            targetLogicalWidth: 1180,
+            targetLogicalHeight: 780,
+            dpi: dpi,
+            workAreaWidth: area?.WorkArea.Width ?? 0,
+            workAreaHeight: area?.WorkArea.Height ?? 0);
+        AppWindow.Resize(new SizeInt32(w, h));
+    }
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(nint hwnd);
 }

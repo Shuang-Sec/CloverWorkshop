@@ -6,6 +6,7 @@
 
     <!-- 总览页 2×2 工位卡片：按工位专属色标、制造进度条与策略微标签一体化展示 -->
     <Border Style="{StaticResource CardBorderStyle}"
+            Padding="18,14,18,14"
             HorizontalAlignment="Stretch"
             MinHeight="{StaticResource TokenFacilityCardHeight}">
         <VisualStateManager.VisualStateGroups>
@@ -98,7 +99,7 @@
                          Foreground="{ThemeResource FacilityTechBrush}" />
 
             <!-- 底栏：预计完成/提示 + 策略胶囊 + 取消制造 -->
-            <Grid Grid.Row="3" ColumnSpacing="8" VerticalAlignment="Bottom">
+            <Grid Grid.Row="3" ColumnSpacing="6" VerticalAlignment="Bottom">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -114,7 +115,7 @@
 
                 <Border Grid.Column="1"
                         Style="{StaticResource SoftChipBorderStyle}"
-                        Padding="8,2,8,3"
+                        Padding="7,2,7,3"
                         VerticalAlignment="Center">
                     <TextBlock Text="{x:Bind Model.PlanTag, Mode=OneWay}"
                                Style="{StaticResource MicroTagTextStyle}" />

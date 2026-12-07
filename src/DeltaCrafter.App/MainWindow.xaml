@@ -33,8 +33,10 @@
         <!-- 内置 Settings 项文案跟随系统语言(英文系统显示「Settings」),
              故禁用内置项,底部放自定义中文「设置」项保证文案恒为中文。 -->
         <NavigationView x:Name="Nav" Grid.Row="1"
-                        PaneDisplayMode="Left"
+                        PaneDisplayMode="Auto"
                         OpenPaneLength="204"
+                        ExpandedModeThresholdWidth="860"
+                        CompactModeThresholdWidth="520"
                         IsBackButtonVisible="Collapsed"
                         IsSettingsVisible="False"
                         SelectionChanged="OnNavSelectionChanged">

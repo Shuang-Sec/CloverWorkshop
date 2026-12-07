@@ -10,10 +10,10 @@
 
 **DeltaCrafter-Fixed** —— 《三角洲行动》特勤处 24h 本地自动制造、利润榜动态选品与交易行安全上架助手
 
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square&logo=windows)](#环境要求与快速上手)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square)](#环境要求与快速上手)
 [![Framework](https://img.shields.io/badge/.NET%208.0-WinUI%203%20Fluent-512BD4?style=flat-square&logo=dotnet)](#源码构建与测试)
 [![OCR](https://img.shields.io/badge/OCR-PP--OCRv5%20ONNX%20Offline-059669?style=flat-square)](#核心特性一览)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-1109%20Passed-2EA043?style=flat-square)](#源码构建与测试)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-1122%20Passed-2EA043?style=flat-square)](#源码构建与测试)
 [![Release](https://img.shields.io/badge/Release-v0.4.0--fix.1-D97706?style=flat-square)](https://github.com/Shuang-Sec/DeltaCrafter-Fixed/releases)
 [![License](https://img.shields.io/badge/License-MIT-3B82F6?style=flat-square)](LICENSE)
 
@@ -39,7 +39,7 @@
 | 渠道 | 版本 / 状态 | 说明 |
 | --- | --- | --- |
 | **GitHub Releases** | [`v0.4.0-fix.1`](https://github.com/Shuang-Sec/DeltaCrafter-Fixed/releases)（2026-10-24） | 首个预发布自包含运行包，包含手电匹配键、长标题 ROI 扩展、全角点倒计时与 `%LocalAppData%\DeltaCrafterFixed` 数据隔离。 |
-| **`main` 分支源码** | 持续演进（最新同步至 2026-12-07） | 已升级至 **「洲鼠工坊 · DeltaRat Forge」WinUI 3 战术鼠鼠全新界面**、内置 **PP-OCRv5 ONNX 深度学习双引擎**、**领取后自动上架交易行（含持久化断点续卖队列与全批量数量闭环）**、**全链路 CJK 繁异体/新字体转简体与零宽清洗**、**价格变动提醒 `(已售罄)` 四分辨率优雅退回与单设施失败隔离**、**临近完工自然补位与大厅 ESC 抽屉安全恢复**（**1109** 项单元测试全通过）；尚未重新打包新的 Release ZIP，如需体验最新特性请按下方[源码构建与测试](#源码构建与测试)本地编译发布。 |
+| **`main` 分支源码** | 持续演进（最新同步至 2026-12-07） | 已升级至 **「洲鼠工坊 · DeltaRat Forge」WinUI 3 战术鼠鼠全新界面**、内置 **PP-OCRv5 ONNX 深度学习双引擎**、**领取后自动上架交易行（含持久化断点续卖队列与全批量数量闭环）**、**全链路 CJK 繁异体/新字体转简体与零宽清洗**、**价格变动提醒 `(已售罄)` 四分辨率优雅退回与单设施失败隔离**、**临近完工自然补位与大厅 ESC 抽屉安全恢复**（**1122** 项单元测试全通过）；尚未重新打包新的 Release ZIP，如需体验最新特性请按下方[源码构建与测试](#源码构建与测试)本地编译发布。 |
 
 ---
 
@@ -71,7 +71,7 @@
 | **交易行压暗不可售格过滤** | **亮格误杀 0 / 160** · **暗格 39 / 39（100%）跳过** | 6 张实机交易行出售页共 199 格回放 |
 | **价格变动提醒 `(已售罄)` 识别** | **1440p / 1080p / 900p / 720p 全 100% 零误点** | PP-OCRv5 & Windows OCR 双引擎夹具回放 |
 | **大厅 ESC 抽屉 & 制药台配方回放** | **ESC 抽屉 13 / 13 命中** · **制药台 8 / 8 命中** | 真实失败现场原图 + 对局/好友页负例零误判 |
-| **自动化回归测试套件** | **1109 通过 · 0 失败 · 0 跳过**（Release x64 零警告） | `DeltaCrafter.Core.Tests` + 实机 ONNX 集成用例 |
+| **自动化回归测试套件** | **1122 通过 · 0 失败 · 0 跳过**（Release x64 零警告） | `DeltaCrafter.Core.Tests` + 实机 ONNX 集成用例 |
 
 ---
 
@@ -87,9 +87,9 @@
 
 ### 1. 🐭 全新「洲鼠工坊 · DeltaRat Forge」战术鼠鼠 Fluent 界面
 
-- **原创战术鼠鼠视觉与多态情绪伴宠**：全新定制圆角战术鼠鼠应用图标（多分辨率 `16px–256px` ICO/PNG）与矢量伴宠组件 `RatMascotView`——随引擎状态（摸鱼待命 / 蹲点守候 / 全速搓货 / 出货收菜 / 安全撤回）实时切换头盔夜视仪光效、表情与贴心气泡提示，完整支持 **深色战术暗金 / 浅色暖金 / 高对比度 / Win11 Mica 云母材质**。
+- **原创战术鼠鼠视觉与多态情绪伴宠**：全新定制圆角战术鼠鼠应用图标（多分辨率 `16px–256px` ICO/PNG）与矢量伴宠组件 `RatMascotView`——随引擎状态（摸鱼待命 / 蹲点守候 / 全速搓货 / 出货收菜 / 安全撤回）实时切换头盔夜视仪光效、表情与贴心气泡提示；搭配战术暗金主操作按钮、DPI 自适应初始窗口缩放与全页自适应换行布局（`WrapPanel`），完整支持 **深色战术暗金 / 浅色暖金 / 高对比度 / Win11 Mica 云母材质** 及 680px 窄窗零裁切。
 - **2×2 镜像特勤处工坊指挥台**：总览页与制造计划页统一按游戏真实 2×2 布局（左上技术中心、右上工作台、左下制药台、右下防具台）排布；四工位配备专属色彩图标徽章、实时制造进度条、等宽防抖倒计时与策略微标签，顶部一眼可见 **PP-OCRv5 引擎状态 / 自动循环 / 交易行上架档位 / 待上架断点队列** 四大能力胶囊。
-- **「鼠鼠待上架货架」与日志实时排查**：当存在已领取待上架成品时，总览页自动亮出暖琥珀断点续卖横幅；运行日志页新增多关键字空格 AND 实时搜索框、可见条数胶囊与语义等级徽章。
+- **「鼠鼠待上架货架」与日志实时排查**：当存在已领取待上架成品时，总览页自动亮出暖琥珀断点续卖横幅；运行日志页新增多关键字空格 AND 实时搜索框、实时可见条数胶囊、语义等级徽章及零匹配一键重置筛选空态。
 
 ### 2. 🧠 本地深度学习双引擎 OCR（PP-OCRv5 ONNX + CJK 全链路规整）
 
@@ -213,13 +213,13 @@ DeltaCrafter-Fixed/
 │   │   └── L3/                    # 跨流程总编排（AutomationCoordinator、ProfitPlanCoordinator、UpdateCoordinator）
 │   └── DeltaCrafter.App/          # 「洲鼠工坊」WinUI 3 Fluent 桌面端（unpackaged 自包含 win-x64）
 │       ├── Assets/                # 原创战术鼠鼠应用图标（AppIcon.png + 7 尺寸 AppIcon.ico）
-│       ├── Controls/              # RatMascotView、FacilityIconBadge、FacilityCard、StatusBadge、SettingCard 等
+│       ├── Controls/              # RatMascotView、FacilityIconBadge、FacilityCard、StatusBadge、WrapPanel 等
 │       ├── Design/                # 双主题战术暗金/暖金令牌与卡片样式（Tokens.xaml / Cards.xaml）
 │       ├── Pages/                 # 工坊总览、制造计划、运行日志、工坊设置
 │       ├── ViewModels/            # MVVM 状态模型
 │       └── Services/              # 组合根 AppHost、托盘、主题、通知与利润行情应用服务
 ├── tests/
-│   └── DeltaCrafter.Core.Tests/   # xUnit 全量回归测试套件（1109 项用例 + PP-OCRv5 实机模型集成测试）
+│   └── DeltaCrafter.Core.Tests/   # xUnit 全量回归测试套件（1122 项用例 + PP-OCRv5 实机模型集成测试）
 ├── scripts/
 │   ├── build-release.ps1          # 锁定依赖还原、Release 构建、全量测试、自包含打包与 SHA-256 生成
 │   └── Test-ReleasePrivacy.ps1    # 源码（Source）与发布包（Package）双模式隐私脱敏扫描
@@ -247,7 +247,7 @@ dotnet test tests/DeltaCrafter.Core.Tests/DeltaCrafter.Core.Tests.csproj -c Rele
 pwsh -File scripts/build-release.ps1
 ```
 
-脚本依次执行源码隐私扫描、锁定版本依赖还原、Release/x64 全量构建、全部 **1109** 项单元测试、自包含 `win-x64` 发布（确定性编译、路径映射 `/_/`、无 PDB）、发布包隐私扫描，最终输出 ZIP 与 `.sha256` 至 `artifacts/`。
+脚本依次执行源码隐私扫描、锁定版本依赖还原、Release/x64 全量构建、全部 **1122** 项单元测试、自包含 `win-x64` 发布（确定性编译、路径映射 `/_/`、无 PDB）、发布包隐私扫描，最终输出 ZIP 与 `.sha256` 至 `artifacts/`。
 
 ### 3. 提交与发布前隐私脱敏扫描
 
@@ -275,7 +275,7 @@ pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Package -Path artifacts/DeltaCr
 
 ## 验证边界、安全与许可
 
-- **验证边界**：公开测试套件（**1109** 项）使用构造文本、默认模板与脱敏样本，不包含任何个人账号、原始日志或私密截图；虽已完成多项实机回放与通宵自动巡检冒烟（详见 [验证记录](docs/验证记录.md)），仍不对所有分辨率/DPI 组合、游戏 UI 改版、第三方行情接口波动或游戏风控提供稳定性承诺。
+- **验证边界**：公开测试套件（**1122** 项）使用构造文本、默认模板与脱敏样本，不包含任何个人账号、原始日志或私密截图；虽已完成多项实机回放与通宵自动巡检冒烟（详见 [验证记录](docs/验证记录.md)），仍不对所有分辨率/DPI 组合、游戏 UI 改版、第三方行情接口波动或游戏风控提供稳定性承诺。
 - **代码签名提示**：本项目预发布包未进行商业代码签名，Windows SmartScreen 可能提示未知发布者；核对 SHA-256 仅校验文件完整性，不代表商业签名，请自行审查源码，不要关闭系统安全防护。
 - **使用风险**：游戏自动化可能违反游戏服务条款或触发反作弊、封号及虚拟资产损失风险；本项目不提供任何绕过反作弊的功能，不承诺安全或收益，使用前请充分评估相关规则。
 - **开源许可**：本项目源码沿用 [MIT License](LICENSE)，第三方许可详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 与 `licenses/`。

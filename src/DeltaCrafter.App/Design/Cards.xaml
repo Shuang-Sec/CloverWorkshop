@@ -105,4 +105,15 @@
         <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
     </Style>
 
+    <!-- 洲鼠工坊战术暗金主按钮 CTA（配合 Button.Resources 覆盖悬停/按下态） -->
+    <Style x:Key="RatPrimaryButtonStyle" TargetType="Button"
+           BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="Background" Value="{ThemeResource RatCtaBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource RatCtaForegroundBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource RatCtaBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
 </ResourceDictionary>

@@ -55,6 +55,16 @@
             <SolidColorBrush x:Key="MascotNvgWorkBrush" Color="#22FF88" />
             <SolidColorBrush x:Key="MascotNvgLootBrush" Color="#FCD34D" />
             <SolidColorBrush x:Key="MascotNvgAlertBrush" Color="#F87171" />
+
+            <!-- 战术暗金主按钮 CTA（与英雄指挥台视觉统一） -->
+            <Color x:Key="RatCtaBackgroundColor">#F5B942</Color>
+            <Color x:Key="RatCtaBackgroundPointerOverColor">#FAC961</Color>
+            <Color x:Key="RatCtaBackgroundPressedColor">#DDA028</Color>
+            <Color x:Key="RatCtaForegroundColor">#1A1306</Color>
+            <Color x:Key="RatCtaBorderColor">#77FFE4A0</Color>
+            <SolidColorBrush x:Key="RatCtaBackgroundBrush" Color="#F5B942" />
+            <SolidColorBrush x:Key="RatCtaForegroundBrush" Color="#1A1306" />
+            <SolidColorBrush x:Key="RatCtaBorderBrush" Color="#77FFE4A0" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Light">
@@ -103,6 +113,16 @@
             <SolidColorBrush x:Key="MascotNvgWorkBrush" Color="#10B981" />
             <SolidColorBrush x:Key="MascotNvgLootBrush" Color="#F59E0B" />
             <SolidColorBrush x:Key="MascotNvgAlertBrush" Color="#EF4444" />
+
+            <!-- 战术暖金主按钮 CTA（浅色主题保持 AA+ 高对比度） -->
+            <Color x:Key="RatCtaBackgroundColor">#B45309</Color>
+            <Color x:Key="RatCtaBackgroundPointerOverColor">#92400E</Color>
+            <Color x:Key="RatCtaBackgroundPressedColor">#78350F</Color>
+            <Color x:Key="RatCtaForegroundColor">#FFFFFF</Color>
+            <Color x:Key="RatCtaBorderColor">#4478350F</Color>
+            <SolidColorBrush x:Key="RatCtaBackgroundBrush" Color="#B45309" />
+            <SolidColorBrush x:Key="RatCtaForegroundBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="RatCtaBorderBrush" Color="#4478350F" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="HighContrast">
@@ -146,6 +166,15 @@
             <SolidColorBrush x:Key="MascotNvgWorkBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="MascotNvgLootBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="MascotNvgAlertBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+
+            <Color x:Key="RatCtaBackgroundColor">#FFFF00</Color>
+            <Color x:Key="RatCtaBackgroundPointerOverColor">#FFFF00</Color>
+            <Color x:Key="RatCtaBackgroundPressedColor">#FFFF00</Color>
+            <Color x:Key="RatCtaForegroundColor">#000000</Color>
+            <Color x:Key="RatCtaBorderColor">#FFFFFF</Color>
+            <SolidColorBrush x:Key="RatCtaBackgroundBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="RatCtaForegroundBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="RatCtaBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 

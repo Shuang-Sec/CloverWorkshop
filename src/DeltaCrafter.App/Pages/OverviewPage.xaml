@@ -68,18 +68,28 @@
                             </StackPanel>
                         </Grid>
 
-                        <!-- Row 1：左侧主操作按钮栏 + 右侧下次执行等宽时钟 -->
-                        <Grid ColumnSpacing="16">
+                        <!-- Row 1：左侧自适应换行操作按钮栏 + 右侧下次执行等宽时钟 -->
+                        <Grid ColumnSpacing="14">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8"
-                                        VerticalAlignment="Center">
-                                <Button Style="{StaticResource AccentButtonStyle}"
+                            <controls:WrapPanel Grid.Column="0" HorizontalSpacing="8" VerticalSpacing="8"
+                                                VerticalAlignment="Center">
+                                <Button Style="{StaticResource RatPrimaryButtonStyle}"
                                         Command="{x:Bind Vm.RunNowCommand}"
                                         IsEnabled="{x:Bind Vm.IsRunning, Mode=OneWay, Converter={StaticResource InvertBool}}">
+                                    <Button.Resources>
+                                        <ResourceDictionary>
+                                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{ThemeResource RatCtaBackgroundPointerOverColor}" />
+                                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{ThemeResource RatCtaBackgroundPressedColor}" />
+                                            <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="{ThemeResource RatCtaForegroundColor}" />
+                                            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="{ThemeResource RatCtaForegroundColor}" />
+                                            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="{ThemeResource RatCtaBorderColor}" />
+                                            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="{ThemeResource RatCtaBorderColor}" />
+                                        </ResourceDictionary>
+                                    </Button.Resources>
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <FontIcon Glyph="&#xE768;" FontSize="13" />
                                         <TextBlock Text="开始制造" />
@@ -117,7 +127,7 @@
                                         </MenuFlyout>
                                     </Button.Flyout>
                                 </Button>
-                            </StackPanel>
+                            </controls:WrapPanel>
 
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
                                         HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -131,8 +141,8 @@
 
                         <Border Height="1" Background="{ThemeResource RatDividerBrush}" CornerRadius="1" />
 
-                        <!-- Row 2：四大实时能力胶囊 + 上次执行摘要 -->
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                        <!-- Row 2：四大实时能力胶囊（自动换行，窄窗零裁切） + 上次执行摘要 -->
+                        <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
                             <controls:StatusBadge Text="{x:Bind Vm.OcrEngineBadgeText, Mode=OneWay}"
                                                   Level="{x:Bind Vm.OcrEngineBadgeLevel, Mode=OneWay}" />
                             <controls:StatusBadge Text="{x:Bind Vm.AutoLoopBadgeText, Mode=OneWay}"
@@ -141,7 +151,7 @@
                                                   Level="{x:Bind Vm.AutoSellBadgeLevel, Mode=OneWay}" />
                             <controls:StatusBadge Text="{x:Bind Vm.PendingSalesBadgeText, Mode=OneWay}"
                                                   Level="{x:Bind Vm.PendingSalesBadgeLevel, Mode=OneWay}" />
-                        </StackPanel>
+                        </controls:WrapPanel>
 
                         <Grid ColumnSpacing="8"
                               Visibility="{x:Bind Vm.LastRunSuccessVisibility, Mode=OneWay}">
@@ -201,8 +211,8 @@
                         <UniformGridLayout Orientation="Horizontal"
                                            MaximumRowsOrColumns="2"
                                            ItemsStretch="Fill"
-                                           MinItemWidth="360"
-                                           MinItemHeight="166"
+                                           MinItemWidth="372"
+                                           MinItemHeight="164"
                                            MinColumnSpacing="16"
                                            MinRowSpacing="16" />
                     </ItemsRepeater.Layout>

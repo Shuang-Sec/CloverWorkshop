@@ -270,8 +270,12 @@ public class DashboardPresentationTests
         string custom = Path.Combine(Path.GetTempPath(), "deltarat-sandbox-test");
         Assert.Equal(Path.GetFullPath(custom), AppDataBrick.ParseDataDirArg(["--data-dir", custom]));
         Assert.Equal(Path.GetFullPath(custom), AppDataBrick.ParseDataDirArg([$"--data-dir={custom}"]));
+        Assert.Equal(Path.GetFullPath(custom), AppDataBrick.ParseDataDirArg([$"--data-dir=\"{custom}\""]));
         Assert.Null(AppDataBrick.ParseDataDirArg(["--data-dir"]));
+        Assert.Null(AppDataBrick.ParseDataDirArg(["--data-dir", "--minimized"]));
         Assert.Null(AppDataBrick.ParseDataDirArg(["--minimized"]));
+        Assert.Throws<ArgumentException>(() => AppDataBrick.ParseDataDirArg(["--data-dir", "bad|path"]));
+        Assert.Throws<ArgumentException>(() => AppDataBrick.ParseDataDirArg(["--data-dir=\"\""]));
 
         var isolated = new AppDataBrick(custom);
         Assert.Equal(Path.GetFullPath(custom), isolated.Root);
@@ -279,6 +283,34 @@ public class DashboardPresentationTests
         string key2 = AppDataBrick.ResolveSingleInstanceKey(custom + Path.DirectorySeparatorChar);
         Assert.NotEqual(AppDataBrick.DefaultSingleInstanceKey, key1);
         Assert.Equal(key1, key2);
+    }
+
+    [Theory]
+    [InlineData(1180, 780, 96u, 2560, 1400, 1180, 780)]
+    [InlineData(1180, 780, 96u, 1920, 1040, 1180, 780)]
+    [InlineData(1180, 780, 120u, 1920, 1030, 1475, 975)]
+    [InlineData(1180, 780, 144u, 1920, 1020, 1770, 988)]
+    [InlineData(1180, 780, 144u, 2560, 1380, 1770, 1170)]
+    [InlineData(1180, 780, 96u, 1280, 680, 1180, 648)]
+    [InlineData(1180, 780, 0u, 2560, 1400, 1180, 780)]
+    public void ComputeInitialWindowPhysicalSize_scales_by_dpi_and_clamps_to_work_area(
+        int logicalW, int logicalH, uint dpi, int workW, int workH, int expectedW, int expectedH)
+    {
+        var (w, h) = DashboardPresentation.ComputeInitialWindowPhysicalSize(logicalW, logicalH, dpi, workW, workH);
+        Assert.Equal(expectedW, w);
+        Assert.Equal(expectedH, h);
+    }
+
+    [Theory]
+    [InlineData(0, 0, "共 0 条")]
+    [InlineData(12, 12, "共 12 条")]
+    [InlineData(0, 18, "显示 0 / 18 条")]
+    [InlineData(5, 18, "显示 5 / 18 条")]
+    [InlineData(25, 18, "共 18 条")]
+    [InlineData(-2, 10, "显示 0 / 10 条")]
+    public void FormatLogCountText_formats_visible_and_total_safely(int visible, int total, string expected)
+    {
+        Assert.Equal(expected, DashboardPresentation.FormatLogCountText(visible, total));
     }
 
     private sealed class FixedClock(DateTimeOffset now) : IClock

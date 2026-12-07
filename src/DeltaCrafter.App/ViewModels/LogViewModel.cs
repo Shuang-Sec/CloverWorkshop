@@ -5,19 +5,22 @@ using CommunityToolkit.Mvvm.Input;
 using DeltaCrafter.App.Services;
 using DeltaCrafter.Core.L0;
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
 using Serilog.Events;
 
 namespace DeltaCrafter.App.ViewModels;
 
 /// <summary>日志行。Level 交由 XAML 转换器在绑定时解析颜色,VM 不持有 Brush。</summary>
-public sealed record LogRow(string TimeText, string LevelText, string Message, LogEventLevel Level);
+public sealed record LogRow(string TimeText, string LevelText, string Message, LogEventLevel Level, long Seq);
 
 /// <summary>运行日志页:内存环形缓冲的过滤与关键字搜索视图。完整历史在日志文件里,这里只管快速浏览。</summary>
 public sealed partial class LogViewModel : ObservableObject
 {
+    private const int Capacity = 2000;
     private readonly AppHost _host;
     private readonly DispatcherQueue _dq = DispatcherQueue.GetForCurrentThread();
-    private readonly List<UiLogLine> _all = [];
+    private readonly List<(long Seq, UiLogLine Line)> _all = [];
+    private long _nextSeq;
 
     public ObservableCollection<LogRow> Rows { get; } = [];
 
@@ -28,6 +31,9 @@ public sealed partial class LogViewModel : ObservableObject
     [ObservableProperty] private string searchQuery = "";
 
     [ObservableProperty] private string visibleCountText = "共 0 条";
+    [ObservableProperty] private Visibility emptyStateVisibility = Visibility.Visible;
+    [ObservableProperty] private string emptyStateText = "";
+    [ObservableProperty] private Visibility resetFilterVisibility = Visibility.Collapsed;
 
     partial void OnLevelFilterIndexChanged(int value) => Rebuild();
     partial void OnSearchQueryChanged(string value) => Rebuild();
@@ -35,17 +41,23 @@ public sealed partial class LogViewModel : ObservableObject
     public LogViewModel(AppHost host)
     {
         _host = host;
-        _all.AddRange(host.UiSink.Snapshot());
+        foreach (var line in host.UiSink.Snapshot())
+            _all.Add((++_nextSeq, line));
         host.UiSink.Emitted += line => _dq.TryEnqueue(() =>
         {
-            _all.Add(line);
-            if (_all.Count > 2000) _all.RemoveAt(0);
-            if (Passes(line))
+            long seq = ++_nextSeq;
+            _all.Add((seq, line));
+            if (_all.Count > Capacity)
             {
-                Rows.Add(ToRow(line));
-                if (Rows.Count > 2000) Rows.RemoveAt(0);
-                UpdateVisibleCount();
+                long evictedSeq = _all[0].Seq;
+                _all.RemoveAt(0);
+                if (Rows.Count > 0 && Rows[0].Seq == evictedSeq)
+                    Rows.RemoveAt(0);
             }
+            if (Passes(line))
+                Rows.Add(ToRow(seq, line));
+            // 无论新日志是否命中当前筛选条件，总数都已变化，必须无条件刷新计数与空态。
+            UpdateVisibleCount();
         });
         Rebuild();
     }
@@ -53,14 +65,25 @@ public sealed partial class LogViewModel : ObservableObject
     private void Rebuild()
     {
         Rows.Clear();
-        foreach (var line in _all.Where(Passes)) Rows.Add(ToRow(line));
+        foreach (var (seq, line) in _all)
+        {
+            if (Passes(line))
+                Rows.Add(ToRow(seq, line));
+        }
         UpdateVisibleCount();
     }
 
-    private void UpdateVisibleCount() =>
-        VisibleCountText = Rows.Count == _all.Count
-            ? $"共 {Rows.Count} 条"
-            : $"显示 {Rows.Count} / {_all.Count} 条";
+    private void UpdateVisibleCount()
+    {
+        VisibleCountText = DashboardPresentation.FormatLogCountText(Rows.Count, _all.Count);
+        bool isEmpty = Rows.Count == 0;
+        EmptyStateVisibility = isEmpty ? Visibility.Visible : Visibility.Collapsed;
+        bool filteredToEmpty = isEmpty && _all.Count > 0;
+        ResetFilterVisibility = filteredToEmpty ? Visibility.Visible : Visibility.Collapsed;
+        EmptyStateText = filteredToEmpty
+            ? "当前筛选条件下没有匹配的日志记录，试试清空关键字或放宽日志等级。"
+            : "鼠鼠值班日志为空，执行制造或识别任务后动态会实时出现在这里。";
+    }
 
     private bool Passes(UiLogLine line)
     {
@@ -88,8 +111,15 @@ public sealed partial class LogViewModel : ObservableObject
         _ => "调试",
     };
 
-    private static LogRow ToRow(UiLogLine line) =>
-        new(line.At.ToString("HH:mm:ss"), FormatLevelText(line.Level), line.Message, line.Level);
+    private static LogRow ToRow(long seq, UiLogLine line) =>
+        new(line.At.ToString("HH:mm:ss"), FormatLevelText(line.Level), line.Message, line.Level, seq);
+
+    [RelayCommand]
+    private void ResetFilter()
+    {
+        SearchQuery = "";
+        LevelFilterIndex = 0;
+    }
 
     [RelayCommand]
     private void OpenLogsFolder() =>

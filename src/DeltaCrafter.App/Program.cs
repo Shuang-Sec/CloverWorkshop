@@ -1,3 +1,4 @@
+using DeltaCrafter.App.Services;
 using DeltaCrafter.Core.L1;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -16,7 +17,16 @@ public static class Program
     {
         WinRT.ComWrappersSupport.InitializeComWrappers();
 
-        string? dataDir = AppDataBrick.ParseDataDirArg(args);
+        string? dataDir;
+        try
+        {
+            dataDir = AppDataBrick.ParseDataDirArg(args);
+        }
+        catch (Exception ex)
+        {
+            Win32Dialogs.FatalError("洲鼠工坊 (DeltaCrafter-Fixed) 参数无效", ex.Message);
+            return 1;
+        }
         string instanceKey = AppDataBrick.ResolveSingleInstanceKey(dataDir);
         var mainInstance = AppInstance.FindOrRegisterForKey(instanceKey);
         if (!mainInstance.IsCurrent)
