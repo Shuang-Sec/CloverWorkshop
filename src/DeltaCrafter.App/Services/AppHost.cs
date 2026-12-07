@@ -39,6 +39,7 @@ public sealed class AppHost : ICatalogSink, ICatalogLookup, IAppWindowGuard
     public PlanViewModel PlanVm { get; }
     public LogViewModel LogVm { get; }
     public SettingsViewModel SettingsVm { get; private set; } = null!;
+    public bool IsTrayAvailable => _tray?.IsAvailable == true;
 
     private readonly CancellationTokenSource _appStop = new();
     private TrayService? _tray;
@@ -50,7 +51,8 @@ public sealed class AppHost : ICatalogSink, ICatalogLookup, IAppWindowGuard
 
     private AppHost()
     {
-        Paths = new AppDataBrick();
+        string? dataDirOverride = AppDataBrick.ParseDataDirArg(Environment.GetCommandLineArgs());
+        Paths = new AppDataBrick(dataDirOverride);
         Paths.EnsureInitialized(Path.Combine(AppContext.BaseDirectory, "Data"));
 
         UiSink = new UiLogSink();
@@ -273,10 +275,15 @@ public sealed class AppHost : ICatalogSink, ICatalogLookup, IAppWindowGuard
         SettingsVm = new SettingsViewModel(this, _theme);
         _tray = new TrayService(window,
             runNow: () => _ = Task.Run(() => Coordinator.RunOnceAsync("托盘触发", CancellationToken.None)),
-            exit: window.RequestExit);
+            exit: window.RequestExit,
+            log: Log);
     }
 
-    public void SaveSettings() => Store.Save(Paths.SettingsPath, Settings);
+    public void SaveSettings()
+    {
+        Store.Save(Paths.SettingsPath, Settings);
+        OverviewVm?.RefreshState();
+    }
 
     public void SavePlan()
     {
@@ -288,6 +295,7 @@ public sealed class AppHost : ICatalogSink, ICatalogLookup, IAppWindowGuard
                 + $"{(f.Enabled ? "启用" : "停用")}/"
                 + $"{(f.AutoSell ? "可上架" : "自留")}]"
                 + $"{(f.ItemName.Length > 0 ? " " + f.ItemName : " 未选物品")}")));
+        OverviewVm?.RefreshState();
     }
 
     private static string DescribeCraftMode(CraftMode mode) => mode switch

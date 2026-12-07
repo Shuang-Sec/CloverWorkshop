@@ -15,11 +15,12 @@
             <StackPanel Grid.Column="1" Padding="{StaticResource TokenPagePadding}"
                         Spacing="{StaticResource TokenGapM}">
 
-                <controls:PageHeader Title="设置" />
+                <controls:PageHeader Title="工坊设置"
+                                     Subtitle="绑定游戏窗口、调度防打扰策略、外观主题与本地数据目录。" />
 
+                <!-- 品牌关于英雄卡（置于醒目位置或底部？保留设置高效流，先游戏/运行/应用再关于，但让关于卡焕然一新！） -->
                 <!-- 游戏 -->
-                <TextBlock Text="游戏" Style="{StaticResource BodyStrongTextBlockStyle}"
-                           Margin="0,8,0,0" />
+                <TextBlock Text="游戏绑定" Style="{StaticResource SectionHeadingTextStyle}" />
                 <controls:SettingCard Glyph="&#xE7FC;" Header="游戏路径"
                                       Description="{x:Bind Vm.GamePath, Mode=OneWay}">
                     <controls:SettingCard.Slot>
@@ -37,7 +38,7 @@
                     </controls:SettingCard.Slot>
                 </controls:SettingCard>
 
-                <controls:SettingCard Glyph="&#xE916;" Header="启动超时(秒)"
+                <controls:SettingCard Glyph="&#xE916;" Header="启动超时（秒）"
                                       Description="启动后等待游戏窗口出现的上限。">
                     <controls:SettingCard.Slot>
                         <NumberBox Width="140" SpinButtonPlacementMode="Inline"
@@ -46,7 +47,7 @@
                     </controls:SettingCard.Slot>
                 </controls:SettingCard>
 
-                <controls:SettingCard Glyph="&#xE916;" Header="进入大厅超时(秒)"
+                <controls:SettingCard Glyph="&#xE916;" Header="进入大厅超时（秒）"
                                       Description="窗口出现后等待登录、加载与公告弹窗完成的上限。">
                     <controls:SettingCard.Slot>
                         <NumberBox Width="140" SpinButtonPlacementMode="Inline"
@@ -56,10 +57,10 @@
                 </controls:SettingCard>
 
                 <!-- 运行 -->
-                <TextBlock Text="运行" Style="{StaticResource BodyStrongTextBlockStyle}"
-                           Margin="0,12,0,0" />
+                <TextBlock Text="运行与防打扰" Style="{StaticResource SectionHeadingTextStyle}"
+                           Margin="2,10,0,0" />
                 <controls:SettingCard Glyph="&#xE7E8;" Header="收取后行为"
-                                      Description="每轮收取并续造完成后如何处置游戏:关闭省资源;最小化后台挂机;或回到大厅留在前台。">
+                                      Description="每轮收取并续造完成后如何处置游戏：关闭省资源；最小化后台挂机；或回到大厅留在前台。">
                     <controls:SettingCard.Slot>
                         <ComboBox SelectedIndex="{x:Bind Vm.AfterRunIndex, Mode=TwoWay}" MinWidth="180">
                             <ComboBoxItem Content="收完即关闭" />
@@ -69,8 +70,8 @@
                     </controls:SettingCard.Slot>
                 </controls:SettingCard>
 
-                <controls:SettingCard Glyph="&#xE945;" Header="失败重试间隔(分钟)"
-                                      Description="某一轮失败后,间隔多久才会再次自动尝试。">
+                <controls:SettingCard Glyph="&#xE945;" Header="失败重试间隔（分钟）"
+                                      Description="某一轮失败后，间隔多久才会再次自动尝试。">
                     <controls:SettingCard.Slot>
                         <NumberBox Width="140" SpinButtonPlacementMode="Inline"
                                    Minimum="1" Maximum="720" SmallChange="5"
@@ -79,17 +80,17 @@
                 </controls:SettingCard>
 
                 <controls:SettingCard Glyph="&#xEC32;" Header="等待期间阻止睡眠"
-                                      Description="仅阻止系统进入睡眠,不改变熄屏。电脑需保持通电唤醒。">
+                                      Description="仅阻止系统进入睡眠，不改变熄屏。电脑需保持通电唤醒。">
                     <controls:SettingCard.Slot>
                         <ToggleSwitch IsOn="{x:Bind Vm.PreventSleep, Mode=TwoWay}" />
                     </controls:SettingCard.Slot>
                 </controls:SettingCard>
 
                 <!-- 应用 -->
-                <TextBlock Text="应用" Style="{StaticResource BodyStrongTextBlockStyle}"
-                           Margin="0,12,0,0" />
+                <TextBlock Text="应用与外观" Style="{StaticResource SectionHeadingTextStyle}"
+                           Margin="2,10,0,0" />
                 <controls:SettingCard Glyph="&#xE7B5;" Header="开机自启"
-                                      Description="以计划任务在登录时静默启动(最高权限,不弹 UAC)。">
+                                      Description="以计划任务在登录时静默启动（最高权限，不弹 UAC）。">
                     <controls:SettingCard.Slot>
                         <ToggleSwitch IsOn="{x:Bind Vm.AutostartEnabled, Mode=TwoWay}" />
                     </controls:SettingCard.Slot>
@@ -101,14 +102,14 @@
                          Message="{x:Bind Vm.AutostartError, Mode=OneWay}" />
 
                 <controls:SettingCard Glyph="&#xE756;" Header="关闭按钮行为"
-                                      Description="开启后点关闭最小化到托盘,后台继续按计划运行。">
+                                      Description="开启后点关闭最小化到托盘，后台继续按计划运行。">
                     <controls:SettingCard.Slot>
                         <ToggleSwitch IsOn="{x:Bind Vm.CloseToTray, Mode=TwoWay}" />
                     </controls:SettingCard.Slot>
                 </controls:SettingCard>
 
-                <controls:SettingCard Glyph="&#xE771;" Header="主题"
-                                      Description="深色 / 浅色 / 跟随系统。">
+                <controls:SettingCard Glyph="&#xE771;" Header="外观主题"
+                                      Description="深色战术暗金 / 浅色暖金 / 跟随 Windows 系统主题。">
                     <controls:SettingCard.Slot>
                         <ComboBox SelectedIndex="{x:Bind Vm.ThemeIndex, Mode=TwoWay}" MinWidth="150">
                             <ComboBoxItem Content="跟随系统" />
@@ -130,27 +131,54 @@
                     </controls:SettingCard.Slot>
                 </controls:SettingCard>
 
-                <!-- 关于 -->
-                <Border Style="{StaticResource CardBorderStyle}" Margin="0,12,0,0">
-                    <StackPanel Spacing="6">
-                        <!-- 标题/版本在左,检查更新按钮在最右;更新过程与结论走下方 InfoBar。 -->
-                        <Grid ColumnSpacing="12">
+                <!-- 开发者 -->
+                <TextBlock Text="开发者工具" Style="{StaticResource SectionHeadingTextStyle}"
+                           Margin="2,10,0,0" />
+                <controls:SettingCard Glyph="&#xEC7A;" Header="开发者模式"
+                                      Description="显示总览页的「单步调试」工具（分段执行、画面诊断、配方目录扫描、交易行只读核验）。">
+                    <controls:SettingCard.Slot>
+                        <ToggleSwitch IsOn="{x:Bind Vm.DeveloperMode, Mode=TwoWay}" />
+                    </controls:SettingCard.Slot>
+                </controls:SettingCard>
+
+                <!-- 关于洲鼠工坊英雄卡 -->
+                <Border Style="{StaticResource HeroCardBorderStyle}" Margin="0,10,0,0">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Spacing="6">
-                                <TextBlock Text="关于" Style="{StaticResource CardTitleTextStyle}" />
-                                <TextBlock Style="{StaticResource SecondaryTextStyle}">
-                                    <Run Text="三角洲特勤助手" />
-                                    <Run Text="{x:Bind Vm.VersionText}" />
-                                </TextBlock>
+
+                            <Image Grid.Column="0"
+                                   Source="ms-appx:///Assets/AppIcon.png"
+                                   Width="60"
+                                   Height="60"
+                                   VerticalAlignment="Center" />
+
+                            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <TextBlock Text="洲鼠工坊 · DeltaRat Forge"
+                                               Style="{StaticResource SubtitleTextBlockStyle}"
+                                               VerticalAlignment="Center" />
+                                    <Border Style="{StaticResource GoldChipBorderStyle}" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind Vm.VersionText}"
+                                                   Style="{StaticResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource RatGoldBrush}"
+                                                   FontWeight="SemiBold" />
+                                    </Border>
+                                    <controls:StatusBadge Text="{x:Bind Vm.OcrEngineBadgeText}"
+                                                          Level="{x:Bind Vm.OcrEngineBadgeLevel}"
+                                                          VerticalAlignment="Center" />
+                                </StackPanel>
                                 <TextBlock Text="{x:Bind Vm.OcrEngineStatusText}"
                                            Style="{StaticResource SecondaryTextStyle}" />
-                                <TextBlock Text="通过画面识别与模拟操作自动收取并续造特勤处物资。请在游戏设置中使用 16:9 无边框窗口,并以管理员身份运行本程序。"
+                                <TextBlock Text="DeltaCrafter-Fixed 社区维护分支 · 100% 本地离线推理与模拟操作，请在游戏设置中使用 16:9 无边框窗口并以管理员身份运行。"
                                            Style="{StaticResource SecondaryTextStyle}" />
                             </StackPanel>
-                            <Button Grid.Column="1" VerticalAlignment="Top"
+
+                            <Button Grid.Column="2" VerticalAlignment="Top"
                                     Command="{x:Bind Vm.CheckUpdateCommand}">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <ProgressRing Width="16" Height="16"
@@ -160,22 +188,21 @@
                                 </StackPanel>
                             </Button>
                         </Grid>
+
                         <InfoBar IsOpen="{x:Bind Vm.HasUpdateStatus, Mode=OneWay}"
                                  Severity="{x:Bind Vm.UpdateSeverity, Mode=OneWay}" IsClosable="False"
                                  Message="{x:Bind Vm.UpdateStatus, Mode=OneWay}" />
-                        <HyperlinkButton Content="打开数据与配置文件夹"
-                                         Command="{x:Bind Vm.OpenDataFolderCommand}"
-                                         Padding="0,4,0,0" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <HyperlinkButton Content="打开数据与配置文件夹"
+                                             Command="{x:Bind Vm.OpenDataFolderCommand}"
+                                             Padding="0,2,0,2" />
+                            <HyperlinkButton Content="访问 GitHub 项目主页"
+                                             Command="{x:Bind Vm.OpenRepositoryCommand}"
+                                             Padding="0,2,0,2" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
-
-                <!-- 开发者 -->
-                <controls:SettingCard Glyph="&#xEC7A;" Header="开发者模式"
-                                      Description="显示总览页的「单步调试」工具(分段执行、画面诊断、扫描配方目录)。">
-                    <controls:SettingCard.Slot>
-                        <ToggleSwitch IsOn="{x:Bind Vm.DeveloperMode, Mode=TwoWay}" />
-                    </controls:SettingCard.Slot>
-                </controls:SettingCard>
 
             </StackPanel>
         </Grid>

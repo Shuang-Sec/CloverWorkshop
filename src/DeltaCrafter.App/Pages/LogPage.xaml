@@ -12,67 +12,95 @@
             <ColumnDefinition Width="999*" MaxWidth="{StaticResource TokenContentMaxWidth}" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-    <Grid Grid.Column="1" Padding="{StaticResource TokenPagePadding}"
-          RowSpacing="{StaticResource TokenGapL}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+        <Grid Grid.Column="1" Padding="{StaticResource TokenPagePadding}"
+              RowSpacing="{StaticResource TokenGapM}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-        <controls:PageHeader Grid.Row="0" Title="运行日志"
-                             Subtitle="实时运行记录;失败时的截图与识别文本会保存到诊断文件夹。" />
+            <controls:PageHeader Grid.Row="0" Title="运行日志"
+                                 Subtitle="实时值守记录与关键字排查；异常现场截图与 OCR 文本会自动留证到诊断目录。" />
 
-        <!-- 工具条:等级筛选 + 打开文件夹 -->
-        <Grid Grid.Row="1">
-            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <TextBlock Text="等级" VerticalAlignment="Center"
-                           Style="{StaticResource SecondaryTextStyle}" />
-                <ComboBox SelectedIndex="{x:Bind Vm.LevelFilterIndex, Mode=TwoWay}" MinWidth="120">
-                    <ComboBoxItem Content="全部" />
-                    <ComboBoxItem Content="信息及以上" />
-                    <ComboBoxItem Content="警告及以上" />
-                    <ComboBoxItem Content="仅错误" />
-                </ComboBox>
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                <Button Content="打开日志文件夹" Command="{x:Bind Vm.OpenLogsFolderCommand}" />
-                <Button Content="打开截图文件夹" Command="{x:Bind Vm.OpenShotsFolderCommand}" />
-                <Button Content="清空视图" Command="{x:Bind Vm.ClearViewCommand}" />
-            </StackPanel>
+            <!-- 工具条:等级筛选 + 关键字搜索 + 条数胶囊 + 快捷目录 -->
+            <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Padding="16,12,16,12">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <ComboBox SelectedIndex="{x:Bind Vm.LevelFilterIndex, Mode=TwoWay}" MinWidth="124"
+                                  AutomationProperties.Name="日志等级筛选">
+                            <ComboBoxItem Content="全部等级" />
+                            <ComboBoxItem Content="信息及以上" />
+                            <ComboBoxItem Content="警告及以上" />
+                            <ComboBoxItem Content="仅错误" />
+                        </ComboBox>
+                        <TextBox Width="220"
+                                 PlaceholderText="搜索关键字（如 上架 / OCR）"
+                                 Text="{x:Bind Vm.SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <Border Style="{StaticResource SoftChipBorderStyle}" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Bind Vm.VisibleCountText, Mode=OneWay}"
+                                       Style="{StaticResource MicroTagTextStyle}" />
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Content="打开日志目录" Command="{x:Bind Vm.OpenLogsFolderCommand}" />
+                        <Button Content="打开截图目录" Command="{x:Bind Vm.OpenShotsFolderCommand}" />
+                        <Button Content="清空视图" Command="{x:Bind Vm.ClearViewCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 虚拟化日志列表 -->
+            <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Padding="0">
+                <ListView ItemsSource="{x:Bind Vm.Rows}"
+                          SelectionMode="None"
+                          ScrollViewer.HorizontalScrollMode="Enabled"
+                          ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="Padding" Value="14,6" />
+                            <Setter Property="MinHeight" Value="0" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LogRow">
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="70" />
+                                    <ColumnDefinition Width="52" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0"
+                                           Text="{x:Bind TimeText}"
+                                           Style="{StaticResource MonoCaptionTextStyle}"
+                                           VerticalAlignment="Center" />
+                                <Border Grid.Column="1"
+                                        CornerRadius="8"
+                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                        Padding="6,2,6,2"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="{x:Bind LevelText}"
+                                               Style="{StaticResource CaptionTextBlockStyle}"
+                                               FontWeight="SemiBold"
+                                               Foreground="{x:Bind Level, Converter={StaticResource LogLevelBrush}}" />
+                                </Border>
+                                <TextBlock Grid.Column="2"
+                                           Text="{x:Bind Message}"
+                                           TextWrapping="Wrap"
+                                           VerticalAlignment="Center"
+                                           IsTextSelectionEnabled="True" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Border>
         </Grid>
-
-        <!-- 虚拟化日志列表 -->
-        <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Padding="0">
-            <ListView ItemsSource="{x:Bind Vm.Rows}"
-                      SelectionMode="None"
-                      ScrollViewer.HorizontalScrollMode="Enabled"
-                      ScrollViewer.HorizontalScrollBarVisibility="Auto">
-                <ListView.ItemContainerStyle>
-                    <Style TargetType="ListViewItem">
-                        <Setter Property="Padding" Value="12,6" />
-                        <Setter Property="MinHeight" Value="0" />
-                    </Style>
-                </ListView.ItemContainerStyle>
-                <ListView.ItemTemplate>
-                    <DataTemplate x:DataType="vm:LogRow">
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="72" />
-                                <ColumnDefinition Width="48" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="{x:Bind TimeText}"
-                                       Style="{StaticResource SecondaryTextStyle}" />
-                            <TextBlock Grid.Column="1" Text="{x:Bind LevelText}"
-                                       Foreground="{x:Bind Level, Converter={StaticResource LogLevelBrush}}" />
-                            <TextBlock Grid.Column="2" Text="{x:Bind Message}"
-                                       TextWrapping="Wrap" IsTextSelectionEnabled="True" />
-                        </Grid>
-                    </DataTemplate>
-                </ListView.ItemTemplate>
-            </ListView>
-        </Border>
-    </Grid>
     </Grid>
 </Page>

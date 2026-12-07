@@ -2,6 +2,7 @@ using DeltaCrafter.App.Services;
 using DeltaCrafter.App.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Navigation;
 
 namespace DeltaCrafter.App.Pages;
 
@@ -14,6 +15,13 @@ public sealed partial class OverviewPage : Page
         InitializeComponent();
         // 取消制造的二次确认由页面提供(需要 XamlRoot 弹 ContentDialog)。
         Vm.ConfirmCancelAsync = ConfirmCancelAsync;
+    }
+
+    protected override void OnNavigatedTo(NavigationEventArgs e)
+    {
+        base.OnNavigatedTo(e);
+        // 切回总览页时同步计划开关、待上架断点队列与工位微标签。
+        Vm.RefreshState();
     }
 
     private async Task<bool> ConfirmCancelAsync(FacilityCardModel model)

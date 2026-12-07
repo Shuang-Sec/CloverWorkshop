@@ -1,3 +1,4 @@
+using DeltaCrafter.Core.L1;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
@@ -15,7 +16,9 @@ public static class Program
     {
         WinRT.ComWrappersSupport.InitializeComWrappers();
 
-        var mainInstance = AppInstance.FindOrRegisterForKey("DeltaCrafterFixed-Main");
+        string? dataDir = AppDataBrick.ParseDataDirArg(args);
+        string instanceKey = AppDataBrick.ResolveSingleInstanceKey(dataDir);
+        var mainInstance = AppInstance.FindOrRegisterForKey(instanceKey);
         if (!mainInstance.IsCurrent)
         {
             var activationArgs = AppInstance.GetCurrent().GetActivatedEventArgs();

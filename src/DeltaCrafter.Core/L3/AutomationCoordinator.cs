@@ -84,6 +84,18 @@ public sealed partial class AutomationCoordinator : IDisposable
         return snapshot;
     }
 
+    /// <summary>UI 读取的持久化待上架队列快照（线程安全拷贝并规范化展示名，防御损坏枚举值）。</summary>
+    public IReadOnlyList<PendingMarketSale> PendingSalesSnapshot()
+    {
+        var snapshot = _engine.SnapshotPendingSales();
+        foreach (var item in snapshot)
+        {
+            if (Enum.IsDefined(item.Facility) && !string.IsNullOrWhiteSpace(item.DisplayName))
+                item.DisplayName = DisplayItem(item.Facility, item.DisplayName);
+        }
+        return snapshot;
+    }
+
     public (DateTimeOffset? LastRunAt, string? Summary, bool Failed) LastRunInfo() =>
         _engine.SnapshotLastRunInfo();
 

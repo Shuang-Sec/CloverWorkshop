@@ -16,8 +16,8 @@
             <StackPanel Grid.Column="1" Padding="{StaticResource TokenPagePadding}"
                         Spacing="{StaticResource TokenGapL}">
 
-                <controls:PageHeader Title="制造计划"
-                                     Subtitle="分别设置每个设施的制造模式与物品。所有修改即时自动保存。" />
+                <controls:PageHeader Title="制造计划与出货策略"
+                                     Subtitle="为四个工位分配制造模式与交易行上架规则，所有改动即改即存，鼠鼠绝不漏记。" />
 
                 <!-- 利润模式横幅:亮明哪些卡片会被自动接管及最近一次推荐结论(含失败原因)。 -->
                 <InfoBar IsOpen="{x:Bind Vm.IsProfitMode, Mode=OneWay}"
@@ -25,61 +25,131 @@
                          Title="{x:Bind Vm.ProfitBannerTitle, Mode=OneWay}"
                          Message="{x:Bind Vm.ProfitBannerMessage, Mode=OneWay}" />
 
-                <!-- 全局循环设置 -->
+                <!-- 卡片 1：调度与补料策略 -->
                 <Border Style="{StaticResource CardBorderStyle}">
-                    <StackPanel Spacing="16">
-                        <Grid>
+                    <StackPanel Spacing="14">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon Glyph="&#xE823;" FontSize="15" Foreground="{ThemeResource FacilityTechBrush}" />
+                            <TextBlock Text="调度与补料策略" Style="{StaticResource CardTitleTextStyle}" />
+                        </StackPanel>
+
+                        <Border Height="1" Background="{ThemeResource RatDividerBrush}" CornerRadius="1" />
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Spacing="2">
                                 <TextBlock Text="自动循环" Style="{StaticResource CardTitleTextStyle}" />
-                                <TextBlock Text="开启后,到达计划时间自动上号收取并续造。"
+                                <TextBlock Text="开启后，在倒计时结束后 1–5 分钟随机窗口内自动上号收取并续造，运行中不打扰对局。"
                                            Style="{StaticResource SecondaryTextStyle}" />
                             </StackPanel>
-                            <ToggleSwitch HorizontalAlignment="Right"
+                            <ToggleSwitch Grid.Column="1"
+                                          HorizontalAlignment="Right"
+                                          VerticalAlignment="Center"
                                           IsOn="{x:Bind Vm.AutoLoopEnabled, Mode=TwoWay}" />
                         </Grid>
-                        <Grid>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Spacing="2">
                                 <TextBlock Text="材料不足时自动一键补齐" Style="{StaticResource CardTitleTextStyle}" />
-                                <TextBlock Text="自动购买缺料后开工(消耗游戏币,金额随交易行波动)。关闭则缺料设施标记需人工。"
+                                <TextBlock Text="自动购买缺料后开工（消耗游戏币，金额随交易行波动；遇价格变动已售罄会自动优雅退回不卡死）。关闭则缺料工位标记需人工。"
                                            Style="{StaticResource SecondaryTextStyle}" />
                             </StackPanel>
-                            <ToggleSwitch HorizontalAlignment="Right"
+                            <ToggleSwitch Grid.Column="1"
+                                          HorizontalAlignment="Right"
+                                          VerticalAlignment="Center"
                                           IsOn="{x:Bind Vm.AutoReplenishMaterials, Mode=TwoWay}" />
                         </Grid>
-                        <Grid>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Spacing="2">
-                                <TextBlock Text="领取后自动上架交易行" Style="{StaticResource CardTitleTextStyle}" />
-                                <TextBlock Text="仅从交易行「出售」页上架与当前制造计划预设完全一致的非绑定产物；手动造的其他物品、绑定物品或满售位将自动跳过保护，绝不卖给军需处。"
+                                <TextBlock Text="执行缓冲（秒）" Style="{StaticResource CardTitleTextStyle}" />
+                                <TextBlock Text="在游戏显示的完成时刻之后追加的基础等待，吸收识别与结算误差。"
                                            Style="{StaticResource SecondaryTextStyle}" />
                             </StackPanel>
-                            <ToggleSwitch HorizontalAlignment="Right"
-                                          IsOn="{x:Bind Vm.AutoSellCraftedItems, Mode=TwoWay}" />
-                        </Grid>
-                        <Grid>
-                            <StackPanel Grid.Column="0" Spacing="2">
-                                <TextBlock Text="自动上架降价档位" Style="{StaticResource CardTitleTextStyle}" />
-                                <TextBlock Text="从系统默认填入的「在售最低价」起点击价格「-」按钮的次数(0 = 原最低价,1–3 = 压价加速出手)。"
-                                           Style="{StaticResource SecondaryTextStyle}" />
-                            </StackPanel>
-                            <NumberBox HorizontalAlignment="Right" Width="140"
-                                       SpinButtonPlacementMode="Inline"
-                                       Minimum="0" Maximum="3" SmallChange="1"
-                                       IsEnabled="{x:Bind Vm.AutoSellCraftedItems, Mode=OneWay}"
-                                       Value="{x:Bind Vm.AutoSellPriceAdjustSteps, Mode=TwoWay}" />
-                        </Grid>
-                        <Grid>
-                            <StackPanel Grid.Column="0" Spacing="2">
-                                <TextBlock Text="执行缓冲(秒)" Style="{StaticResource CardTitleTextStyle}" />
-                                <TextBlock Text="在游戏显示的完成时刻之后追加的等待,吸收识别与结算误差。"
-                                           Style="{StaticResource SecondaryTextStyle}" />
-                            </StackPanel>
-                            <NumberBox HorizontalAlignment="Right" Width="140"
+                            <NumberBox Grid.Column="1"
+                                       HorizontalAlignment="Right" Width="140"
+                                       VerticalAlignment="Center"
                                        SpinButtonPlacementMode="Inline"
                                        Minimum="0" Maximum="3600" SmallChange="15"
                                        Value="{x:Bind Vm.RunBufferSeconds, Mode=TwoWay}" />
                         </Grid>
                     </StackPanel>
                 </Border>
+
+                <!-- 卡片 2：交易行自动上架防坑护栏 -->
+                <Border Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon Grid.Column="0" Glyph="&#xE7BF;" FontSize="15"
+                                      Foreground="{ThemeResource RatGoldBrush}"
+                                      VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="交易行自动上架"
+                                       Style="{StaticResource CardTitleTextStyle}"
+                                       VerticalAlignment="Center" />
+                            <Border Grid.Column="2" Style="{StaticResource GoldChipBorderStyle}" VerticalAlignment="Center">
+                                <TextBlock Text="零军需处误卖 · 双保险非绑定 · 断点续卖"
+                                           Style="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource RatGoldBrush}" />
+                            </Border>
+                        </Grid>
+
+                        <Border Height="1" Background="{ThemeResource RatDividerBrush}" CornerRadius="1" />
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Text="领取后自动上架交易行" Style="{StaticResource CardTitleTextStyle}" />
+                                <TextBlock Text="直入交易行「出售」页上架与预设或近 5 轮推荐一致的非绑定全新产物；手动造的其他贵重品、绑定物品或满售位一律留仓保护，绝不卖给军需处。"
+                                           Style="{StaticResource SecondaryTextStyle}" />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1"
+                                          HorizontalAlignment="Right"
+                                          VerticalAlignment="Center"
+                                          IsOn="{x:Bind Vm.AutoSellCraftedItems, Mode=TwoWay}" />
+                        </Grid>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Text="自动上架降价档位" Style="{StaticResource CardTitleTextStyle}" />
+                                <TextBlock Text="从系统默认填入的「在售最低价」起点击价格「-」按钮的次数（0 = 原最低价，1–3 = 压价加速出手）。"
+                                           Style="{StaticResource SecondaryTextStyle}" />
+                            </StackPanel>
+                            <NumberBox Grid.Column="1"
+                                       HorizontalAlignment="Right" Width="140"
+                                       VerticalAlignment="Center"
+                                       SpinButtonPlacementMode="Inline"
+                                       Minimum="0" Maximum="3" SmallChange="1"
+                                       IsEnabled="{x:Bind Vm.AutoSellCraftedItems, Mode=OneWay}"
+                                       Value="{x:Bind Vm.AutoSellPriceAdjustSteps, Mode=TwoWay}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 四工位区块头 -->
+                <TextBlock Text="特勤处四工位配置（镜像游戏 2×2 布局）" Style="{StaticResource SectionHeadingTextStyle}" />
 
                 <!-- 各设施配置:2×2 网格,顺序与游戏特勤处一致(左上技术中心、右上工作台、
                      左下制药台、右下防具台,由 PlanViewModel.DisplayOrder 保证)。 -->
@@ -98,36 +168,58 @@
                         <DataTemplate>
                             <Border Style="{StaticResource CardBorderStyle}">
                                 <StackPanel Spacing="12">
+                                    <Grid ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <controls:FacilityIconBadge Grid.Column="0"
+                                                                    FacilityKey="{Binding Key}" />
+
+                                        <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}"
+                                                       Style="{StaticResource CardTitleTextStyle}" />
+                                            <TextBlock Text="{Binding RoleTag}"
+                                                       Style="{StaticResource MicroTagTextStyle}" />
+                                        </StackPanel>
+
+                                        <ToggleSwitch Grid.Column="2"
+                                                      HorizontalAlignment="Right"
+                                                      VerticalAlignment="Center"
+                                                      MinWidth="0"
+                                                      OnContent="启用" OffContent="停用"
+                                                      IsOn="{Binding Enabled, Mode=TwoWay}" />
+                                    </Grid>
+
                                     <Grid ColumnSpacing="12">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Name}"
-                                                   Style="{StaticResource CardTitleTextStyle}"
+                                        <TextBlock Grid.Column="0"
+                                                   Text="选品模式"
+                                                   Style="{StaticResource SecondaryTextStyle}"
                                                    VerticalAlignment="Center" />
-                                        <!-- 模式紧邻启用开关且位于其左侧,保持每张设施卡的控制归属清楚。 -->
                                         <ComboBox Grid.Column="1"
-                                                  MinWidth="150"
+                                                  MinWidth="168"
                                                   HorizontalAlignment="Right"
+                                                  VerticalAlignment="Center"
                                                   SelectedIndex="{Binding ModeIndex, Mode=TwoWay}"
                                                   AutomationProperties.Name="制造模式">
                                             <ComboBoxItem Content="自定义物品" />
                                             <ComboBoxItem Content="每小时利润最高" />
                                             <ComboBoxItem Content="总利润最高" />
                                         </ComboBox>
-                                        <ToggleSwitch Grid.Column="2"
-                                                      HorizontalAlignment="Right"
-                                                      OnContent="启用" OffContent="停用"
-                                                      IsOn="{Binding Enabled, Mode=TwoWay}" />
                                     </Grid>
+
                                     <!-- 搜索式选择:键入即过滤(大小写无关、×/x 等价),聚焦展开全部候选。
                                          写入与回显走事件显式处理(即改即存),见 PlanPage.xaml.cs。
                                          回显挂 DataContextChanged 而非 Loaded:ItemsRepeater 复用控件时
                                          必须立即回填,否则残留文本会在失焦时写进别的设施。 -->
                                     <AutoSuggestBox Header="制造物品"
-                                                    PlaceholderText="输入关键字搜索,如 AP / 9×19;回车确认"
+                                                    PlaceholderText="输入关键字搜索，如 AP / 9×19；回车确认"
                                                     QueryIcon="Find"
                                                     HorizontalAlignment="Stretch"
                                                     IsEnabled="{Binding ItemEditable}"
@@ -136,9 +228,10 @@
                                                     LostFocus="OnItemBoxLostFocus"
                                                     TextChanged="OnItemTextChanged"
                                                     QuerySubmitted="OnItemQuerySubmitted" />
-                                    <CheckBox Content="领取后自动上架此设施产物"
+
+                                    <CheckBox Content="领取后自动上架此工位产物"
                                               IsChecked="{Binding AutoSell, Mode=TwoWay}"
-                                              ToolTipService.ToolTip="仅当上方「领取后自动上架交易行」总开关开启时生效;取消勾选可用于自留医疗针剂等产物。" />
+                                              ToolTipService.ToolTip="仅当上方「领取后自动上架交易行」总开关开启时生效；取消勾选可用于自留医疗针剂等产物。" />
                                 </StackPanel>
                             </Border>
                         </DataTemplate>

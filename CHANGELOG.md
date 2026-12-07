@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### 2026-12-07 全新「洲鼠工坊 · DeltaRat Forge」品牌视觉、战术鼠鼠 WinUI 3 界面重构与 GitHub 主页升级
+
+- **全新品牌与三角洲鼠鼠文化视觉体系（完全兼容既有配置隔离）**：
+  - 确立品牌名 **「洲鼠工坊 · DeltaRat Forge」**（保留仓库代号 `DeltaCrafter-Fixed`、`DeltaCrafter.Fixed.exe`、`DeltaCrafterFixed-Main` 单实例键与 `%LocalAppData%\DeltaCrafterFixed` 数据目录，老用户零迁移风险）；
+  - 全新绘制圆角战术鼠鼠应用图标（`AppIcon.png` 256×256 透明圆角 + 7 尺寸 `16–256px` `AppIcon.ico`）与深/浅/高对比度三主题战术暗金 × 夜视仪翠绿设计令牌（`Design/Tokens.xaml`、`Design/Cards.xaml`）。
+- **WinUI 3 桌面界面全面升级与新能力可视化**：
+  - **原创矢量战术鼠鼠伴宠（`Controls/RatMascotView`）**：随调度器模式与四工位实况在 `CozyIdle / Watching / Working / HappyLoot / Alert` 间实时切换头盔夜视仪光效、表情与贴心提示气泡，全部颜色走 `VisualState` + `{ThemeResource}` 支持实时深浅切换；
+  - **总览指挥台重构（`OverviewPage` / `OverviewViewModel`）**：新增响应式英雄指挥卡、四大能力状态胶囊（`PP-OCRv5` 离线视觉 / 自动循环 / 交易行上架档位 / 待上架队列）、**「鼠鼠待上架货架」**断点续卖横幅（由 L3 新增线程安全 `AutomationCoordinator.PendingSalesSnapshot()` 驱动）、按游戏真实 2×2 镜像排布的四工位卡片（修复原 4 卡窄窗 3+1 孤卡折行）以及带工位专属图标徽章（`FacilityIconBadge`）、实时制造进度条与策略微标签的 `FacilityCard`；
+  - **制造计划 / 运行日志 / 设置页升级**：计划页拆分为「调度与补料策略」与「交易行自动上架防坑护栏」两张语义卡并为 2×2 工位卡加入专属色标与防挤压排版（严格保留 `AutoSuggestBox` 经典 `{Binding}` 不变量）；运行日志页新增多关键字空格 AND 实时搜索框、条数胶囊与语义等级微徽章；设置页升级为「关于洲鼠工坊」英雄卡并新增 GitHub 主页快捷入口；
+  - **纯函数展示层（`L0/DashboardPresentation.cs`）与启动韧性加固**：将鼠鼠对话推导、制造进度条计算、待上架队列汇总、工位策略标签与日志多词搜索抽离至零 UI 依赖的 L0 纯函数层；`AppDataBrick` 新增可选 `--data-dir` 隔离参数（默认仍严格保持 `%LocalAppData%\DeltaCrafterFixed` 与 `DeltaCrafterFixed-Main` 单实例键不变）；`TrayService` 增强异常容错（当系统环境不支持 `SecondWindow` 或任务栏尚未就绪时依次回退 `PopupMenu` / 无托盘主窗模式，并保护关闭按钮不再误隐藏无托盘窗口）。
+- **GitHub 项目主页焕新**：
+  - 重构 `README.md`，新增原创战术鼠鼠工坊视觉横幅（`docs/images/banner-hero.jpg`）、深浅双主题真实 UI 渲染预览（`docs/images/ui-overview-dark.png` / `ui-overview-light.png`）、端到端闭环 SVG 架构图（`docs/images/architecture-pipeline.svg`）、实测硬指标总览表与全部最新功能模块化展示，并同步修正历史文档中陈旧的测试计数与系统依赖说明。
+- **验证**：新增 `DashboardPresentationTests` 26 项回归测试（覆盖 2×2 排布、全部鼠鼠情绪优先级与负值钳制、进度条时钟倒退/到期边界、待上架损坏条目与截断、策略标签矩阵、日志多词筛选、`PendingSalesSnapshot` 防御拷贝与 `--data-dir` 隔离参数）；Release x64（含 WinUI 3 XAML）零警告零错误，单元测试 **1109 通过、0 失败、0 跳过**；完成 `Tokens.xaml` 三主题 36 键 100% 对等校验、独立沙盒 `--data-dir` 实机拉起自包含 WinUI 3 应用并逐页截图核验（总览深/浅双主题、制造计划 2×2 工位卡、运行日志、工坊设置与底部关于英雄卡，验证 PP-OCRv5 ONNX 正常加载且零崩溃），以及完整 `scripts/build-release.ps1` 自包含打包与 `Test-ReleasePrivacy.ps1` `Source` / `Package` 双模式隐私扫描。
+
 ### 2026-12-02 持久化待上架队列（断点续卖）、价格变动提醒「(已售罄)」优雅退出与单设施开工失败隔离
 
 - **根因（依据 2026-12-02 `03:33–03:35` 实机日志与同帧诊断截图）**：

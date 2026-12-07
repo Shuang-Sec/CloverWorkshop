@@ -198,9 +198,25 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string VersionText =>
         "v" + (System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(SettingsViewModel).Assembly)?.InformationalVersion ?? "0.0.0");
 
+    public string OcrEngineBadgeText => _host.Ocr.IsNeuralEngineActive
+        ? "PP-OCRv5 ONNX 本地离线"
+        : "Windows OCR 自动兜底";
+
+    public Controls.StatusLevel OcrEngineBadgeLevel => _host.Ocr.IsNeuralEngineActive
+        ? Controls.StatusLevel.Success
+        : Controls.StatusLevel.Caution;
+
     public string OcrEngineStatusText => _host.Ocr.IsNeuralEngineActive
         ? $"文字识别引擎：{_host.Ocr.ActiveEngineName}"
         : $"文字识别引擎：{_host.Ocr.ActiveEngineName}（{_host.Ocr.NeuralInitFailureReason}）";
+
+    [RelayCommand]
+    private void OpenRepository() =>
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = "https://github.com/Shuang-Sec/DeltaCrafter-Fixed",
+            UseShellExecute = true,
+        });
 
     /// <summary>显示修复版手动更新说明。CanExecute 防并发点击。</summary>
     [RelayCommand(CanExecute = nameof(CanCheckUpdate))]

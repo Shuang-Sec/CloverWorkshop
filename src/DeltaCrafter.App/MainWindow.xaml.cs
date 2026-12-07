@@ -15,9 +15,14 @@ namespace DeltaCrafter.App;
 /// </summary>
 public sealed partial class MainWindow : Window
 {
+    private static readonly string RawVersion =
+        System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(
+            typeof(MainWindow).Assembly)?.InformationalVersion ?? "0.0.0";
+
     public ShellViewModel Shell { get; }
-    public string WindowTitle { get; } =
-        $"三角洲特勤助手·修复版 v{System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(MainWindow).Assembly)?.InformationalVersion ?? "0.0.0"}";
+    public string BrandTitle { get; } = "洲鼠工坊 · DeltaRat Forge";
+    public string VersionTag { get; } = $"v{RawVersion}";
+    public string WindowTitle { get; } = $"洲鼠工坊 · DeltaRat Forge v{RawVersion}";
     private bool _exitRequested;
 
     public MainWindow()
@@ -32,7 +37,8 @@ public sealed partial class MainWindow : Window
         SetTitleBar(AppTitleBar);
 
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
-        AppWindow.Resize(new SizeInt32(1160, 720));
+        // 1180×710 兼顾 2×2 卡片舒展度与 1080p @ 150% DPI（逻辑高 720px）完整可见。
+        AppWindow.Resize(new SizeInt32(1180, 710));
         AppWindow.Closing += OnClosing;
 
         if (Content is FrameworkElement root)
@@ -57,7 +63,7 @@ public sealed partial class MainWindow : Window
 
     private void OnClosing(AppWindow sender, AppWindowClosingEventArgs e)
     {
-        if (!_exitRequested && AppHost.Current.Settings.CloseToTray)
+        if (!_exitRequested && AppHost.Current.Settings.CloseToTray && AppHost.Current.IsTrayAvailable)
         {
             e.Cancel = true;
             sender.Hide();

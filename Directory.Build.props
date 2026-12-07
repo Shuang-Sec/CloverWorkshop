@@ -17,8 +17,8 @@
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
     <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
-    <Product>DeltaCrafter Fixed 三角洲特勤助手修复版</Product>
-    <Description>《三角洲行动》特勤处本地自动制造与调度助手。</Description>
+    <Product>洲鼠工坊 · DeltaRat Forge (DeltaCrafter-Fixed)</Product>
+    <Description>《三角洲行动》特勤处本地自动制造、利润选品与交易行安全上架助手。</Description>
     <Copyright>Copyright © 2026 DeltaCrafter contributors</Copyright>
   </PropertyGroup>
 </Project>

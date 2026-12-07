@@ -10,13 +10,21 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- 沉浸式标题栏:整行为拖拽区(SetTitleBar),含应用图标、标题与运行状态胶囊 -->
-        <Grid x:Name="AppTitleBar" Grid.Row="0" Background="Transparent" Padding="16,0,0,0">
-            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                <Image Source="ms-appx:///Assets/AppIcon.ico" Width="16" Height="16" />
-                <TextBlock Text="{x:Bind WindowTitle, Mode=OneTime}"
+        <!-- 沉浸式标题栏:整行为拖拽区(SetTitleBar),含鼠鼠图标、洲鼠工坊品牌名、版本胶囊与实时状态胶囊 -->
+        <Grid x:Name="AppTitleBar" Grid.Row="0" Background="Transparent" Padding="14,0,0,0">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Image Source="ms-appx:///Assets/AppIcon.png" Width="20" Height="20" />
+                <TextBlock Text="{x:Bind BrandTitle, Mode=OneTime}"
                            VerticalAlignment="Center"
-                           Style="{StaticResource CaptionTextBlockStyle}" />
+                           Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <Border Style="{StaticResource GoldChipBorderStyle}"
+                        Padding="8,2,8,2"
+                        VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind VersionTag, Mode=OneTime}"
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource RatGoldBrush}"
+                               FontWeight="SemiBold" />
+                </Border>
                 <controls:StatusBadge Text="{x:Bind Shell.StatusText, Mode=OneWay}"
                                       Level="{x:Bind Shell.StatusLevel, Mode=OneWay}" />
             </StackPanel>
@@ -26,12 +34,12 @@
              故禁用内置项,底部放自定义中文「设置」项保证文案恒为中文。 -->
         <NavigationView x:Name="Nav" Grid.Row="1"
                         PaneDisplayMode="Left"
-                        OpenPaneLength="196"
+                        OpenPaneLength="204"
                         IsBackButtonVisible="Collapsed"
                         IsSettingsVisible="False"
                         SelectionChanged="OnNavSelectionChanged">
             <NavigationView.MenuItems>
-                <NavigationViewItem Content="总览" Tag="overview">
+                <NavigationViewItem Content="工坊总览" Tag="overview">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE80F;" />
                     </NavigationViewItem.Icon>
@@ -48,7 +56,7 @@
                 </NavigationViewItem>
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>
-                <NavigationViewItem Content="设置" Tag="settings">
+                <NavigationViewItem Content="工坊设置" Tag="settings">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE713;" />
                     </NavigationViewItem.Icon>

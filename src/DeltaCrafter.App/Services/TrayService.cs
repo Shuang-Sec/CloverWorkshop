@@ -3,21 +3,65 @@ using H.NotifyIcon;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Serilog;
 
 namespace DeltaCrafter.App.Services;
 
 /// <summary>
 /// 托盘图标与菜单。应用的常驻形态:窗口关闭只是隐藏,调度循环继续;
-/// 真正退出仅经托盘「退出」。SecondWindow 菜单模式是 unpackaged WinUI 下的可靠选择。
+/// 真正退出仅经托盘「退出」。若系统任务栏尚未就绪或不支持某些 Shell 接口,
+/// 优雅降级为无托盘模式并记录日志,绝不让辅助托盘阻断主窗口启动。
 /// </summary>
 public sealed class TrayService : IDisposable
 {
-    private readonly TaskbarIcon _icon;
+    private readonly TaskbarIcon? _icon;
 
-    public TrayService(MainWindow window, Action runNow, Action exit)
+    /// <summary>托盘图标是否成功注册到系统通知区。为 false 时关闭按钮不应隐藏窗口。</summary>
+    public bool IsAvailable => _icon is not null;
+
+    public TrayService(MainWindow window, Action runNow, Action exit, ILogger? log = null)
+    {
+        try
+        {
+            var icon = CreateIcon(window, runNow, exit, ContextMenuMode.SecondWindow, log);
+            icon.ForceCreate();
+            _icon = icon;
+        }
+        catch (Exception ex)
+        {
+            log?.Warning(ex, "系统托盘图标创建失败，将保持主窗口运行（关闭窗口时直接退出）。");
+            _icon = null;
+        }
+    }
+
+    private static TaskbarIcon CreateIcon(
+        MainWindow window, Action runNow, Action exit, ContextMenuMode mode, ILogger? log)
+    {
+        var icon = new TaskbarIcon
+        {
+            ToolTipText = "洲鼠工坊 · DeltaRat Forge",
+            IconSource = new BitmapImage(new Uri("ms-appx:///Assets/AppIcon.ico")),
+            ContextMenuMode = mode,
+            LeftClickCommand = new RelayCommand(window.RestoreFromTray),
+            NoLeftClickDelay = true,
+        };
+        try
+        {
+            icon.ContextFlyout = BuildFlyout(window, runNow, exit);
+            return icon;
+        }
+        catch (NotImplementedException ex) when (mode == ContextMenuMode.SecondWindow)
+        {
+            log?.Warning(ex, "托盘菜单 SecondWindow 模式在当前系统环境不受支持，自动回退 PopupMenu。");
+            icon.Dispose();
+            return CreateIcon(window, runNow, exit, ContextMenuMode.PopupMenu, log);
+        }
+    }
+
+    private static MenuFlyout BuildFlyout(MainWindow window, Action runNow, Action exit)
     {
         var flyout = new MenuFlyout();
-        var open = new MenuFlyoutItem { Text = "打开面板" };
+        var open = new MenuFlyoutItem { Text = "打开洲鼠工坊" };
         open.Click += (_, _) => window.RestoreFromTray();
         var run = new MenuFlyoutItem { Text = "立即开始制造" };
         run.Click += (_, _) => runNow();
@@ -27,21 +71,12 @@ public sealed class TrayService : IDisposable
         flyout.Items.Add(run);
         flyout.Items.Add(new MenuFlyoutSeparator());
         flyout.Items.Add(quit);
-
-        _icon = new TaskbarIcon
-        {
-            ToolTipText = "三角洲特勤助手·修复版",
-            IconSource = new BitmapImage(new Uri("ms-appx:///Assets/AppIcon.ico")),
-            ContextMenuMode = ContextMenuMode.SecondWindow,
-            ContextFlyout = flyout,
-            LeftClickCommand = new RelayCommand(window.RestoreFromTray),
-            NoLeftClickDelay = true,
-        };
-        _icon.ForceCreate();
+        return flyout;
     }
 
     public void Dispose()
     {
+        if (_icon is null) return;
         // SecondWindow 会先关闭承载右键菜单的隐藏窗口再删除托盘图标；退出正处于该窗口
         // 的点击回调中，因此先同步隐藏图标，避免窗口收尾期间通知区仍显示残影。
         _icon.Visibility = Visibility.Collapsed;

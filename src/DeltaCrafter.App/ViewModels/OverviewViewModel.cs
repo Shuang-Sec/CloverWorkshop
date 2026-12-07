@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DeltaCrafter.App.Controls;
 using DeltaCrafter.App.Services;
 using DeltaCrafter.Core.L0;
 using DeltaCrafter.Core.L3;
@@ -11,7 +12,8 @@ using Serilog.Events;
 namespace DeltaCrafter.App.ViewModels;
 
 /// <summary>
-/// 总览页:运行状态、四张设施卡、最近日志与手动/单步操作。
+/// 总览页（洲鼠工坊指挥台）:鼠鼠伴宠实况、运行状态、能力胶囊、待上架断点货架、
+/// 四张 2×2 设施卡、最近动态与手动/单步操作。
 /// 长任务一律 Task.Run 丢后台——流程内部有同步点击延时,不能占 UI 线程。
 /// </summary>
 public sealed partial class OverviewViewModel : ObservableObject
@@ -32,6 +34,28 @@ public sealed partial class OverviewViewModel : ObservableObject
     [ObservableProperty] private string runStateDetail = "";
     [ObservableProperty] private string nextRunText = "—";
     [ObservableProperty] private bool isRunning;
+
+    [ObservableProperty] private RatMood ratMood = RatMood.CozyIdle;
+    [ObservableProperty] private string ratStatusTag = "摸鱼待命中";
+    [ObservableProperty] private string ratBubbleText = "";
+
+    [ObservableProperty] private string ocrEngineBadgeText = "PP-OCRv5 ONNX";
+    [ObservableProperty] private StatusLevel ocrEngineBadgeLevel = StatusLevel.Success;
+
+    [ObservableProperty] private string autoLoopBadgeText = "自动循环 · 关闭";
+    [ObservableProperty] private StatusLevel autoLoopBadgeLevel = StatusLevel.Neutral;
+
+    [ObservableProperty] private string autoSellBadgeText = "自动上架 · 关闭";
+    [ObservableProperty] private StatusLevel autoSellBadgeLevel = StatusLevel.Neutral;
+
+    [ObservableProperty] private string pendingSalesBadgeText = "待上架：已清空";
+    [ObservableProperty] private StatusLevel pendingSalesBadgeLevel = StatusLevel.Neutral;
+    [ObservableProperty] private Visibility pendingSalesVisibility = Visibility.Collapsed;
+    [ObservableProperty] private string pendingSalesTitle = "";
+    [ObservableProperty] private string pendingSalesDetail = "";
+
+    [ObservableProperty] private Visibility emptyLogsVisibility = Visibility.Visible;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LastRunSuccessVisibility))]
     private bool lastRunFailed;
@@ -44,10 +68,10 @@ public sealed partial class OverviewViewModel : ObservableObject
     {
         _coordinator = coordinator;
         _host = host;
-        foreach (var key in FacilityKeys.All)
+        foreach (var key in DashboardPresentation.SpecOpsGridOrder)
             Facilities.Add(new FacilityCardModel(key, FacilityKeys.DisplayName(key), HandleCancelAsync));
 
-        coordinator.StatusChanged += s => _dq.TryEnqueue(RefreshAll);
+        coordinator.StatusChanged += _ => _dq.TryEnqueue(RefreshAll);
         sink.Emitted += line => _dq.TryEnqueue(() => PushLog(line));
         foreach (var line in sink.Snapshot().TakeLast(6)) PushLog(line);
         RefreshAll();
@@ -62,6 +86,9 @@ public sealed partial class OverviewViewModel : ObservableObject
         _ticker.Start();
     }
 
+    /// <summary>由导航返回或计划/设置保存后触发，跨线程安全同步总览页全部状态。</summary>
+    public void RefreshState() => _dq.TryEnqueue(RefreshAll);
+
     private void RefreshAll()
     {
         var s = _coordinator.Status;
@@ -73,19 +100,59 @@ public sealed partial class OverviewViewModel : ObservableObject
             EngineMode.Faulted => "上轮失败",
             _ => "空闲",
         };
-        RunStateDetail = s.Detail;
+        string detail = s.Detail?.Trim() ?? "";
+        RunStateDetail = string.Equals(detail, RunStateTitle, StringComparison.Ordinal) ? "" : detail;
         NextRunText = s.NextRunAt is { } n ? n.ToString("MM-dd HH:mm:ss") : "—";
 
+        bool globalAutoSell = _host.Settings.AutoSellCraftedItems;
         var snapshot = _coordinator.FacilitySnapshot();
+        int craftingCount = 0, readyCount = 0, needsManualCount = 0;
         foreach (var model in Facilities)
         {
             var rt = snapshot.FirstOrDefault(f => f.Key == model.Key);
             if (rt is not null) model.Update(rt);
+            model.UpdatePlan(_host.Plan.For(model.Key), globalAutoSell);
+            switch (model.Phase)
+            {
+                case FacilityPhase.Crafting: craftingCount++; break;
+                case FacilityPhase.ReadyToCollect: readyCount++; break;
+                case FacilityPhase.NeedsManual: needsManualCount++; break;
+            }
         }
+
+        // 持久化待上架队列（断点续卖）摘要
+        var pendingSummary = DashboardPresentation.SummarizePendingSales(_coordinator.PendingSalesSnapshot());
+        PendingSalesBadgeText = pendingSummary.BadgeText;
+        PendingSalesBadgeLevel = pendingSummary.HasItems ? StatusLevel.Caution : StatusLevel.Neutral;
+        PendingSalesVisibility = pendingSummary.HasItems ? Visibility.Visible : Visibility.Collapsed;
+        PendingSalesTitle = pendingSummary.BannerTitle;
+        PendingSalesDetail = pendingSummary.BannerDetail;
+
+        // 顶部能力状态胶囊
+        OcrEngineBadgeText = _host.Ocr.IsNeuralEngineActive ? "PP-OCRv5 离线视觉" : "Windows OCR 兜底";
+        OcrEngineBadgeLevel = _host.Ocr.IsNeuralEngineActive ? StatusLevel.Success : StatusLevel.Caution;
+
+        bool autoLoop = _host.Settings.AutoLoopEnabled;
+        AutoLoopBadgeText = autoLoop ? "自动循环 · 开启" : "自动循环 · 关闭";
+        AutoLoopBadgeLevel = autoLoop ? StatusLevel.Info : StatusLevel.Neutral;
+
+        int steps = Math.Clamp(_host.Settings.AutoSellPriceAdjustSteps, 0, 3);
+        AutoSellBadgeText = !globalAutoSell
+            ? "交易行上架 · 关闭"
+            : steps == 0 ? "交易行上架 · 最低价" : $"交易行上架 · 降 {steps} 档";
+        AutoSellBadgeLevel = globalAutoSell ? StatusLevel.Success : StatusLevel.Neutral;
+
+        // 战术鼠鼠情绪与气泡文案
+        var dialogue = DashboardPresentation.ResolveRatDialogue(
+            s.Mode, craftingCount, readyCount, needsManualCount,
+            pendingSummary.Count, autoLoop, globalAutoSell);
+        RatMood = dialogue.Mood;
+        RatStatusTag = dialogue.StatusTag;
+        RatBubbleText = dialogue.BubbleText;
 
         var (lastAt, summary, failed) = _coordinator.LastRunInfo();
         LastRunFailed = failed;
-        LastRunSummary = lastAt is { } t ? $"{t:MM-dd HH:mm} — {summary}" : "尚未执行过";
+        LastRunSummary = lastAt is { } t ? $"{t:MM-dd HH:mm} — {summary}" : "尚未执行过，可先点击「识别当前任务」同步特勤处进度";
     }
 
     private void PushLog(UiLogLine line)
@@ -93,6 +160,7 @@ public sealed partial class OverviewViewModel : ObservableObject
         if (line.Level < LogEventLevel.Information) return;
         RecentLogs.Add($"{line.At:HH:mm:ss}  {line.Message}");
         while (RecentLogs.Count > 6) RecentLogs.RemoveAt(0);
+        EmptyLogsVisibility = RecentLogs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     [RelayCommand]

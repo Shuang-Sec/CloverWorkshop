@@ -1,14 +1,66 @@
+using System.Text;
+
 namespace DeltaCrafter.Core.L1;
 
 /// <summary>
-/// 应用数据目录规划(%LocalAppData%\DeltaCrafterFixed)。可变数据一律在此,
-/// 构建输出目录(Data\)只放默认模板,首次运行复制过来后即以本目录为准。
-/// 默认模板缺失说明构建产物不完整,直接抛错终止启动。
+/// 应用数据目录规划(默认 %LocalAppData%\DeltaCrafterFixed，支持 --data-dir 隔离覆盖)。
+/// 可变数据一律在此，构建输出目录(Data\)只放默认模板，首次运行复制过来后即以本目录为准。
+/// 默认模板缺失说明构建产物不完整，直接抛错终止启动。
 /// </summary>
 public sealed class AppDataBrick
 {
-    public string Root { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DeltaCrafterFixed");
+    public const string DefaultSingleInstanceKey = "DeltaCrafterFixed-Main";
+
+    public string Root { get; }
+
+    public AppDataBrick(string? rootOverride = null)
+    {
+        Root = string.IsNullOrWhiteSpace(rootOverride)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DeltaCrafterFixed")
+            : Path.GetFullPath(rootOverride.Trim());
+    }
+
+    /// <summary>从命令行参数解析可选的 --data-dir &lt;path&gt; 或 --data-dir=&lt;path&gt; 覆盖目录。</summary>
+    public static string? ParseDataDirArg(string[]? args)
+    {
+        if (args is null || args.Length == 0) return null;
+        for (int i = 0; i < args.Length; i++)
+        {
+            string? arg = args[i];
+            if (string.IsNullOrWhiteSpace(arg)) continue;
+            if (string.Equals(arg, "--data-dir", StringComparison.OrdinalIgnoreCase))
+            {
+                if (i + 1 < args.Length && !string.IsNullOrWhiteSpace(args[i + 1]))
+                    return Path.GetFullPath(args[i + 1].Trim());
+                return null;
+            }
+            const string prefix = "--data-dir=";
+            if (arg.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                string val = arg[prefix.Length..].Trim();
+                return val.Length > 0 ? Path.GetFullPath(val) : null;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>根据数据目录返回单实例互斥键；默认目录严格保持 DeltaCrafterFixed-Main 不变。</summary>
+    public static string ResolveSingleInstanceKey(string? dataDirOverride)
+    {
+        if (string.IsNullOrWhiteSpace(dataDirOverride))
+            return DefaultSingleInstanceKey;
+
+        string normalized = Path.GetFullPath(dataDirOverride.Trim())
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            .ToUpperInvariant();
+        ulong hash = 14695981039346656037UL;
+        foreach (byte b in Encoding.UTF8.GetBytes(normalized))
+        {
+            hash ^= b;
+            hash *= 1099511628211UL;
+        }
+        return $"DeltaCrafterFixed-Custom-{hash:x16}";
+    }
 
     public string SettingsPath => Path.Combine(Root, "settings.json");
     public string PlanPath => Path.Combine(Root, "plan.json");

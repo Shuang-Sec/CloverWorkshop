@@ -4,52 +4,128 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:DeltaCrafter.App.Controls">
 
+    <!-- 总览页 2×2 工位卡片：按工位专属色标、制造进度条与策略微标签一体化展示 -->
     <Border Style="{StaticResource CardBorderStyle}"
-            Width="{StaticResource TokenFacilityCardWidth}"
+            HorizontalAlignment="Stretch"
             MinHeight="{StaticResource TokenFacilityCardHeight}">
-        <Grid RowSpacing="8">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="FacilityTintStates">
+                <VisualState x:Name="TechCenter">
+                    <VisualState.Setters>
+                        <Setter Target="CraftProgressBar.Foreground" Value="{ThemeResource FacilityTechBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Workbench">
+                    <VisualState.Setters>
+                        <Setter Target="CraftProgressBar.Foreground" Value="{ThemeResource FacilityWorkBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="PharmacyLab">
+                    <VisualState.Setters>
+                        <Setter Target="CraftProgressBar.Foreground" Value="{ThemeResource FacilityPharmaBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="ArmorStation">
+                    <VisualState.Setters>
+                        <Setter Target="CraftProgressBar.Foreground" Value="{ThemeResource FacilityArmorBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <Grid RowSpacing="12">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <Grid Grid.Row="0">
-                <TextBlock Text="{x:Bind Model.Name, Mode=OneWay}"
-                           Style="{StaticResource CardTitleTextStyle}"
-                           HorizontalAlignment="Left" />
-                <controls:StatusBadge Text="{x:Bind Model.PhaseText, Mode=OneWay}"
+            <!-- 顶栏：工位图标 + 名称/定位 + 状态胶囊 -->
+            <Grid Grid.Row="0" ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <controls:FacilityIconBadge Grid.Column="0"
+                                            FacilityKey="{x:Bind Model.Key, Mode=OneWay}" />
+
+                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind Model.Name, Mode=OneWay}"
+                               Style="{StaticResource CardTitleTextStyle}" />
+                    <TextBlock Text="{x:Bind Model.RoleTag, Mode=OneWay}"
+                               Style="{StaticResource MicroTagTextStyle}" />
+                </StackPanel>
+
+                <controls:StatusBadge Grid.Column="2"
+                                      Text="{x:Bind Model.PhaseText, Mode=OneWay}"
                                       Level="{x:Bind Model.BadgeLevel, Mode=OneWay}"
-                                      HorizontalAlignment="Right" />
+                                      VerticalAlignment="Center" />
             </Grid>
 
-            <TextBlock Grid.Row="1"
-                       Text="{x:Bind Model.ItemName, Mode=OneWay}"
-                       Style="{StaticResource BodyTextBlockStyle}"
-                       TextTrimming="CharacterEllipsis" />
-
-            <TextBlock Grid.Row="2"
-                       Text="{x:Bind Model.CountdownText, Mode=OneWay}"
-                       Style="{StaticResource NumericTextStyle}"
-                       VerticalAlignment="Center" />
-
-            <Grid Grid.Row="3" ColumnSpacing="8" VerticalAlignment="Center">
+            <!-- 中栏：产物名 + 等宽倒计时 -->
+            <Grid Grid.Row="1" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0"
+                           Text="{x:Bind Model.ItemName, Mode=OneWay}"
+                           Style="{StaticResource BodyStrongTextBlockStyle}"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           ToolTipService.ToolTip="{x:Bind Model.ItemName, Mode=OneWay}" />
+
+                <TextBlock Grid.Column="1"
+                           Text="{x:Bind Model.CountdownText, Mode=OneWay}"
+                           Style="{StaticResource NumericTextStyle}"
+                           VerticalAlignment="Center" />
+            </Grid>
+
+            <!-- 进度条（仅制造中/可领取可见） -->
+            <ProgressBar x:Name="CraftProgressBar"
+                         Grid.Row="2"
+                         Minimum="0"
+                         Maximum="1"
+                         Value="{x:Bind Model.ProgressValue, Mode=OneWay}"
+                         Visibility="{x:Bind Model.ProgressVisibility, Mode=OneWay}"
+                         Height="6"
+                         CornerRadius="{StaticResource TokenCornerBar}"
+                         Background="{ThemeResource RatProgressTrackBrush}"
+                         Foreground="{ThemeResource FacilityTechBrush}" />
+
+            <!-- 底栏：预计完成/提示 + 策略胶囊 + 取消制造 -->
+            <Grid Grid.Row="3" ColumnSpacing="8" VerticalAlignment="Bottom">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
                 <TextBlock Grid.Column="0"
                            Text="{x:Bind Model.ReadyAtText, Mode=OneWay}"
                            Style="{StaticResource SecondaryTextStyle}"
                            VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis" />
+                           TextTrimming="CharacterEllipsis"
+                           ToolTipService.ToolTip="{x:Bind Model.ReadyAtText, Mode=OneWay}" />
+
+                <Border Grid.Column="1"
+                        Style="{StaticResource SoftChipBorderStyle}"
+                        Padding="8,2,8,3"
+                        VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind Model.PlanTag, Mode=OneWay}"
+                               Style="{StaticResource MicroTagTextStyle}" />
+                </Border>
+
                 <!-- 仅"制造中"显示;取消=游戏内点「中止」,销毁性操作,点击前二次确认 -->
-                <Button Grid.Column="1"
+                <Button Grid.Column="2"
                         Content="取消制造"
                         Command="{x:Bind Model.CancelCommand}"
                         Visibility="{x:Bind Model.CancelVisibility, Mode=OneWay}"
-                        Padding="10,3,10,3">
+                        Padding="10,3,10,4">
                     <Button.Resources>
                         <ResourceDictionary>
                             <SolidColorBrush x:Key="ButtonForeground"

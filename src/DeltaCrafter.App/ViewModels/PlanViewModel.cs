@@ -14,7 +14,9 @@ public sealed class PlanFacilityModel : ObservableObject
     private readonly Func<string, string?> _resolveMatchName;
     private readonly Action<FacilityKey, CraftMode> _modeChanged;
 
+    public FacilityKey Key { get; }
     public string Name { get; }
+    public string RoleTag { get; }
     public IReadOnlyList<string> Suggestions { get; }
 
     /// <summary>只有当前设施的自定义模式允许手选物品。</summary>
@@ -28,7 +30,9 @@ public sealed class PlanFacilityModel : ObservableObject
         _save = save;
         _resolveMatchName = resolveMatchName;
         _modeChanged = modeChanged;
+        Key = plan.Key;
         Name = FacilityKeys.DisplayName(plan.Key);
+        RoleTag = DashboardPresentation.GetFacilityVisualMeta(plan.Key).RoleTag;
         Suggestions = suggestions;
     }
 

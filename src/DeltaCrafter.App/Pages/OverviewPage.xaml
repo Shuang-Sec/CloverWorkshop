@@ -13,92 +13,198 @@
                 <ColumnDefinition Width="999*" MaxWidth="{StaticResource TokenContentMaxWidth}" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="1" Padding="{StaticResource TokenPagePadding}"
-                        Spacing="{StaticResource TokenGapL}">
+            <StackPanel Grid.Column="1" Padding="32,16,32,24"
+                        Spacing="14">
 
-                <controls:PageHeader Title="总览" Subtitle="监控四个特勤处设施,并手动或按计划执行收取与续造。" />
+                <controls:PageHeader Title="特勤工坊总览"
+                                     Subtitle="洲鼠工坊指挥台 · 实时守护四工位收菜、利润选品与交易行安全出货。" />
 
-                <!-- 运行状态卡:主操作(执行/停止)+ 单步调试 -->
-                <Border Style="{StaticResource CardBorderStyle}">
-                    <Grid ColumnSpacing="16" RowSpacing="12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-
-                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
-                            <TextBlock Text="{x:Bind Vm.RunStateTitle, Mode=OneWay}"
-                                       Style="{StaticResource SubtitleTextBlockStyle}" />
-                            <TextBlock Text="{x:Bind Vm.RunStateDetail, Mode=OneWay}"
-                                       Style="{StaticResource SecondaryTextStyle}" />
-                        </StackPanel>
-
-                        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="8"
-                                    VerticalAlignment="Center">
-                            <Button Content="开始制造"
-                                    Style="{StaticResource AccentButtonStyle}"
-                                    Command="{x:Bind Vm.RunNowCommand}"
-                                    IsEnabled="{x:Bind Vm.IsRunning, Mode=OneWay, Converter={StaticResource InvertBool}}" />
-                            <Button Content="识别当前任务"
-                                    Command="{x:Bind Vm.SyncNowCommand}"
-                                    IsEnabled="{x:Bind Vm.IsRunning, Mode=OneWay, Converter={StaticResource InvertBool}}"
-                                    ToolTipService.ToolTip="上号识别四个设施当前的状态、物品与剩余时间并同步到调度,不领取、不开工。适合首次使用时特勤处已经在制造的情况。" />
-                            <Button Content="停止"
-                                    Command="{x:Bind Vm.StopCommand}"
-                                    IsEnabled="{x:Bind Vm.IsRunning, Mode=OneWay}" />
-                            <Button Content="单步调试"
-                                    Visibility="{x:Bind Vm.DebugVisibility, Mode=OneWay}">
-                                <Button.Flyout>
-                                    <MenuFlyout Placement="Bottom">
-                                        <MenuFlyoutItem Text="仅启动到大厅" Command="{x:Bind Vm.DebugLobbyCommand}" />
-                                        <MenuFlyoutItem Text="进入特勤处" Command="{x:Bind Vm.DebugSpecOpsCommand}" />
-                                        <MenuFlyoutItem Text="截图并识别当前画面" Command="{x:Bind Vm.DebugDumpCommand}" />
-                                        <MenuFlyoutSeparator />
-                                        <MenuFlyoutItem Text="扫描配方目录(补全物品候选)" Command="{x:Bind Vm.DebugScanCatalogCommand}" />
-                                        <MenuFlyoutItem Text="检查交易行可上架物品(只看不卖)" Command="{x:Bind Vm.DebugMarketSellDryRunCommand}" />
-                                    </MenuFlyout>
-                                </Button.Flyout>
-                            </Button>
-                        </StackPanel>
-
-                        <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" ColumnSpacing="24">
+                <!-- 英雄指挥台卡：响应式上下分区，100%/125%/150% DPI 与窄窗均不挤压 -->
+                <Border Style="{StaticResource HeroCardBorderStyle}" Padding="20,14,20,14">
+                    <StackPanel Spacing="10">
+                        <!-- Row 0：战术鼠鼠实时伴宠 + 状态主标题/气泡（吃满整行宽度） -->
+                        <Grid ColumnSpacing="14">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Spacing="2">
-                                <TextBlock Text="下次执行" Style="{StaticResource SecondaryTextStyle}" />
-                                <TextBlock Text="{x:Bind Vm.NextRunText, Mode=OneWay}"
-                                           Style="{StaticResource NumericTextStyle}" />
+
+                            <controls:RatMascotView Grid.Column="0"
+                                                    Mood="{x:Bind Vm.RatMood, Mode=OneWay}"
+                                                    VerticalAlignment="Center" />
+
+                            <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Text="{x:Bind Vm.RunStateTitle, Mode=OneWay}"
+                                               Style="{StaticResource SubtitleTextBlockStyle}"
+                                               VerticalAlignment="Center" />
+                                    <Border Grid.Column="1"
+                                            Style="{StaticResource GoldChipBorderStyle}"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind Vm.RatStatusTag, Mode=OneWay}"
+                                                   Style="{StaticResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource RatGoldBrush}"
+                                                   FontWeight="SemiBold" />
+                                    </Border>
+                                    <TextBlock Grid.Column="2"
+                                               Text="{x:Bind Vm.RunStateDetail, Mode=OneWay}"
+                                               Style="{StaticResource SecondaryTextStyle}"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"
+                                               ToolTipService.ToolTip="{x:Bind Vm.RunStateDetail, Mode=OneWay}" />
+                                </Grid>
+
+                                <Border Style="{StaticResource BubbleBorderStyle}">
+                                    <TextBlock Text="{x:Bind Vm.RatBubbleText, Mode=OneWay}"
+                                               Style="{StaticResource SecondaryTextStyle}"
+                                               TextWrapping="Wrap" />
+                                </Border>
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center"
-                                        Visibility="{x:Bind Vm.LastRunSuccessVisibility, Mode=OneWay}">
-                                <TextBlock Text="上次执行" Style="{StaticResource SecondaryTextStyle}" />
-                                <TextBlock Text="{x:Bind Vm.LastRunSummary, Mode=OneWay}"
-                                           Style="{StaticResource SecondaryTextStyle}"
-                                           TextWrapping="Wrap" MaxLines="2"
-                                           TextTrimming="CharacterEllipsis"
-                                           ToolTipService.ToolTip="{x:Bind Vm.LastRunSummary, Mode=OneWay}" />
-                            </StackPanel>
-                            <InfoBar Grid.Column="1"
-                                     IsOpen="{x:Bind Vm.LastRunFailed, Mode=OneWay}"
-                                     Severity="Error"
-                                     IsClosable="False"
-                                     Title="上一轮执行失败"
-                                     Message="{x:Bind Vm.LastRunSummary, Mode=OneWay}" />
                         </Grid>
+
+                        <!-- Row 1：左侧主操作按钮栏 + 右侧下次执行等宽时钟 -->
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8"
+                                        VerticalAlignment="Center">
+                                <Button Style="{StaticResource AccentButtonStyle}"
+                                        Command="{x:Bind Vm.RunNowCommand}"
+                                        IsEnabled="{x:Bind Vm.IsRunning, Mode=OneWay, Converter={StaticResource InvertBool}}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE768;" FontSize="13" />
+                                        <TextBlock Text="开始制造" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Command="{x:Bind Vm.SyncNowCommand}"
+                                        IsEnabled="{x:Bind Vm.IsRunning, Mode=OneWay, Converter={StaticResource InvertBool}}"
+                                        ToolTipService.ToolTip="上号识别四个设施当前的状态、物品与剩余时间并同步到调度,不领取、不开工。适合首次使用时特勤处已经在制造的情况。">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE895;" FontSize="13" />
+                                        <TextBlock Text="识别当前任务" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Command="{x:Bind Vm.StopCommand}"
+                                        IsEnabled="{x:Bind Vm.IsRunning, Mode=OneWay}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE71A;" FontSize="12" />
+                                        <TextBlock Text="停止" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Visibility="{x:Bind Vm.DebugVisibility, Mode=OneWay}"
+                                        ToolTipService.ToolTip="开发者单步调试工具">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xEC7A;" FontSize="13" />
+                                        <TextBlock Text="单步调试" />
+                                    </StackPanel>
+                                    <Button.Flyout>
+                                        <MenuFlyout Placement="Bottom">
+                                            <MenuFlyoutItem Text="仅启动到大厅" Command="{x:Bind Vm.DebugLobbyCommand}" />
+                                            <MenuFlyoutItem Text="进入特勤处" Command="{x:Bind Vm.DebugSpecOpsCommand}" />
+                                            <MenuFlyoutItem Text="截图并识别当前画面" Command="{x:Bind Vm.DebugDumpCommand}" />
+                                            <MenuFlyoutSeparator />
+                                            <MenuFlyoutItem Text="扫描配方目录(补全物品候选)" Command="{x:Bind Vm.DebugScanCatalogCommand}" />
+                                            <MenuFlyoutItem Text="检查交易行可上架物品(只看不卖)" Command="{x:Bind Vm.DebugMarketSellDryRunCommand}" />
+                                        </MenuFlyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                                        HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <TextBlock Text="下次执行" Style="{StaticResource SecondaryTextStyle}"
+                                           VerticalAlignment="Center" />
+                                <TextBlock Text="{x:Bind Vm.NextRunText, Mode=OneWay}"
+                                           Style="{StaticResource NumericTextStyle}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Height="1" Background="{ThemeResource RatDividerBrush}" CornerRadius="1" />
+
+                        <!-- Row 2：四大实时能力胶囊 + 上次执行摘要 -->
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <controls:StatusBadge Text="{x:Bind Vm.OcrEngineBadgeText, Mode=OneWay}"
+                                                  Level="{x:Bind Vm.OcrEngineBadgeLevel, Mode=OneWay}" />
+                            <controls:StatusBadge Text="{x:Bind Vm.AutoLoopBadgeText, Mode=OneWay}"
+                                                  Level="{x:Bind Vm.AutoLoopBadgeLevel, Mode=OneWay}" />
+                            <controls:StatusBadge Text="{x:Bind Vm.AutoSellBadgeText, Mode=OneWay}"
+                                                  Level="{x:Bind Vm.AutoSellBadgeLevel, Mode=OneWay}" />
+                            <controls:StatusBadge Text="{x:Bind Vm.PendingSalesBadgeText, Mode=OneWay}"
+                                                  Level="{x:Bind Vm.PendingSalesBadgeLevel, Mode=OneWay}" />
+                        </StackPanel>
+
+                        <Grid ColumnSpacing="8"
+                              Visibility="{x:Bind Vm.LastRunSuccessVisibility, Mode=OneWay}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="上次执行：" Style="{StaticResource SecondaryTextStyle}" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{x:Bind Vm.LastRunSummary, Mode=OneWay}"
+                                       Style="{StaticResource SecondaryTextStyle}"
+                                       TextWrapping="Wrap" MaxLines="1"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTipService.ToolTip="{x:Bind Vm.LastRunSummary, Mode=OneWay}" />
+                        </Grid>
+
+                        <InfoBar IsOpen="{x:Bind Vm.LastRunFailed, Mode=OneWay}"
+                                 Severity="Error"
+                                 IsClosable="False"
+                                 Title="上一轮执行失败"
+                                 Message="{x:Bind Vm.LastRunSummary, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 持久化待上架断点货架（仅当 PendingSales 非空时显示） -->
+                <Border Style="{StaticResource PendingShelfBorderStyle}"
+                        Visibility="{x:Bind Vm.PendingSalesVisibility, Mode=OneWay}">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0"
+                                Width="34"
+                                Height="34"
+                                CornerRadius="{StaticResource TokenCornerIconTile}"
+                                Background="{ThemeResource RatGoldSoftBrush}"
+                                VerticalAlignment="Center">
+                            <FontIcon Glyph="&#xE7BF;"
+                                      FontSize="16"
+                                      Foreground="{ThemeResource RatGoldBrush}"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Bind Vm.PendingSalesTitle, Mode=OneWay}"
+                                       Style="{StaticResource CardTitleTextStyle}" />
+                            <TextBlock Text="{x:Bind Vm.PendingSalesDetail, Mode=OneWay}"
+                                       Style="{StaticResource SecondaryTextStyle}" />
+                        </StackPanel>
                     </Grid>
                 </Border>
 
-                <!-- 四设施卡 -->
+                <!-- 四工位 2×2 镜像特勤处布局（左上技术中心、右上工作台、左下制药台、右下防具台） -->
                 <ItemsRepeater ItemsSource="{x:Bind Vm.Facilities}">
                     <ItemsRepeater.Layout>
-                        <UniformGridLayout MinItemWidth="252" MinItemHeight="168"
-                                           MinColumnSpacing="16" MinRowSpacing="16" />
+                        <UniformGridLayout Orientation="Horizontal"
+                                           MaximumRowsOrColumns="2"
+                                           ItemsStretch="Fill"
+                                           MinItemWidth="360"
+                                           MinItemHeight="166"
+                                           MinColumnSpacing="16"
+                                           MinRowSpacing="16" />
                     </ItemsRepeater.Layout>
                     <ItemsRepeater.ItemTemplate>
                         <DataTemplate x:DataType="vm:FacilityCardModel">
@@ -107,14 +213,25 @@
                     </ItemsRepeater.ItemTemplate>
                 </ItemsRepeater>
 
-                <!-- 最近日志摘要 -->
+                <!-- 最近动态卡片 -->
                 <Border Style="{StaticResource CardBorderStyle}">
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="最近动态" Style="{StaticResource CardTitleTextStyle}" />
+                    <StackPanel Spacing="10">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon Glyph="&#xE823;" FontSize="15"
+                                      Foreground="{ThemeResource RatGoldBrush}" />
+                            <TextBlock Text="鼠鼠值班动态" Style="{StaticResource CardTitleTextStyle}" />
+                        </StackPanel>
+
+                        <TextBlock Text="鼠鼠刚上岗，还没有新的运行动态。点击上方「识别当前任务」或「开始制造」即可开始值守。"
+                                   Style="{StaticResource SecondaryTextStyle}"
+                                   Visibility="{x:Bind Vm.EmptyLogsVisibility, Mode=OneWay}" />
+
                         <ItemsControl ItemsSource="{x:Bind Vm.RecentLogs}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="x:String">
-                                    <TextBlock Text="{x:Bind}" Style="{StaticResource SecondaryTextStyle}"
+                                    <TextBlock Text="{x:Bind}"
+                                               Style="{StaticResource MonoCaptionTextStyle}"
+                                               Margin="0,2,0,2"
                                                TextTrimming="CharacterEllipsis" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
