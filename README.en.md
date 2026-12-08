@@ -4,16 +4,13 @@
   <a href="README.md"><b>🌐 简体中文</b></a> &nbsp;|&nbsp; <b>English</b>
 </p>
 
-<img src="docs/images/banner-hero.en.jpg" alt="Clover Workshop — Cute Cartoon Clover K9 Companion Banner" width="100%" />
-
-<br />
-
-<img src="docs/images/logo-mascot.png" alt="Clover Workshop Cute Chibi K9 Clover Emblem" width="88" />
+<img src="docs/images/logo-mascot.png" alt="Clover Workshop icon" width="64" />
 
 # Clover Workshop · 四叶工坊
 
-**24/7 Local Offline Black Site Crafting Companion for *Delta Force* (Operations Mode)**  
-3h Tekniq Alloy Profit Advisor · Safe Auction House Auto-Sell (Zero Vendor Sell) · Built-in PP-OCRv5 ONNX · Cute Clover WinUI 3
+**A Windows crafting assistant for the Black Site in *Delta Force* Operations, built for the Simplified Chinese client.**
+
+It reads recipes, countdowns, and station status from the game screen, then collects finished items and starts the next batch according to your plan. Choose a fixed recipe or use the profit rankings for each station. Auction House auto-listing is off by default.
 
 [![Latest Release](https://img.shields.io/badge/Release-v0.6.0-D97706?style=flat-square)](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest)
 [![Installer](https://img.shields.io/badge/Package-Windows%20Setup%20%26%20Portable-10B981?style=flat-square)](#download--install)
@@ -24,7 +21,9 @@
 [![License](https://img.shields.io/badge/License-MIT-3B82F6?style=flat-square)](LICENSE)
 
 <p>
-  <a href="#download--install"><b>⬇ Download &amp; Install</b></a> •
+  <a href="https://github.com/Shuang-Sec/CloverWorkshop/releases/download/v0.6.0/CloverWorkshop-0.6.0-win-x64-Setup.exe"><b>⬇ Download Windows Setup</b></a> •
+  <a href="#accounts-and-local-screen-recognition"><b>Accounts and Local OCR</b></a> •
+  <a href="#download--install">Install Guide</a> •
   <a href="#why-clover-workshop-standout-highlights">Highlights</a> •
   <a href="#live-desktop-ui-showcase">UI Showcase</a> •
   <a href="#two-flagship-automations-auto-profit-discovery--safe-auto-sell">Auto Profit &amp; Sell</a> •
@@ -36,7 +35,24 @@
 
 </div>
 
-> **Project Identity & Attribution**: **Clover Workshop** (formerly `DeltaCrafter-Fixed`, now renamed to [`Shuang-Sec/CloverWorkshop`](https://github.com/Shuang-Sec/CloverWorkshop)) is an unofficial, community-maintained fork evolving from [ixekico/DeltaCrafting](https://github.com/ixekico/DeltaCrafting) `v0.4.0` (pinned upstream baseline `04b19179fb629bf6803dde1b17fd8857ba516d45`), preserving the upstream MIT License, copyright notices, and third-party license disclosures. This project is **not** an official game tool and **not** an official upstream release. All OCR inference, scheduling, and UI input automation run **100% locally offline** — zero account credentials, configs, or screenshots are ever uploaded. *(Note: Current UI anchors & recipe catalog target the Simplified Chinese *Delta Force* client.)*
+> **Clover Workshop has no sign-in and never asks for your game username, password, verification code, or login token.** You still sign in through the official game client or launcher. Screen capture, OCR, scheduling, and keyboard and mouse actions run on your PC. The app does not upload screenshots, logs, or settings. Refreshing the public profit rankings requires an internet connection.
+
+<p align="center"><img src="docs/images/banner-hero.en.jpg" alt="Clover Workshop Black Site crafting companion" width="100%" /></p>
+
+---
+
+## Accounts and Local Screen Recognition
+
+| Question | How Clover Workshop works |
+| --- | --- |
+| **Do I give the assistant my game credentials?** | No Clover Workshop account is needed. Sign in yourself, including any QR sign-in, in the official game client or launcher. The assistant does not fill in credentials. |
+| **How does it read and operate the game?** | Windows captures the screen area occupied by the game window. The bundled PP-OCRv5 ONNX model reads recipe names, countdowns, and button states on your CPU. The assistant uses those results and your crafting plan to send keyboard and mouse input to the visible game UI. |
+| **When does it connect to the internet?** | The app attempts to refresh the public third-party profit rankings every three hours. The requests require no API key and carry no game account details, login cookies, screenshots, or settings. If the refresh fails, the app keeps the last valid rankings and current recipes. The game connects normally on its own. |
+| **Where are screenshots and logs stored?** | Settings, logs, and diagnostic captures stay on your PC, under `%LocalAppData%\DeltaCrafterFixed` by default. The app does not upload them. If you choose to share a report, follow the [security policy](SECURITY.md) and redact personal details. |
+
+Inspect the relevant source: [screen capture](src/DeltaCrafter.Core/L1/ScreenCaptureBrick.cs), [local OCR](src/DeltaCrafter.Core/L1/OcrBrick.cs), [keyboard and mouse input](src/DeltaCrafter.Core/L1/InputBrick.cs), and [public market requests](src/DeltaCrafter.Core/L1/ProfitAdvisorBrick.cs).
+
+Clover Workshop (formerly `DeltaCrafter-Fixed`) is an unofficial community project based on [ixekico/DeltaCrafting v0.4.0](https://github.com/ixekico/DeltaCrafting/tree/04b19179fb629bf6803dde1b17fd8857ba516d45) under the [MIT License](LICENSE). You do not share credentials with the assistant; the game's rules still apply to automation. See [usage limitations](#scope-safety-disclaimer--license).
 
 ---
 
@@ -46,27 +62,27 @@ Grab the latest release from [**GitHub Releases (`v0.6.0`)**](https://github.com
 
 | Distribution | Asset | Best For |
 | --- | --- | --- |
-| **🍀 Windows Setup Installer (Recommended)** | [`CloverWorkshop-0.6.0-win-x64-Setup.exe`](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest) | **One-click wizard**: Bilingual (ZH/EN) Inno Setup installer with Desktop & Start Menu shortcuts, frictionless per-user install (supports `/ALLUSERS`), smooth in-place upgrades, and uninstall that preserves your personal data. |
-| **📦 Portable Archive** | [`CloverWorkshop-0.6.0-win-x64-Portable.zip`](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest) | **Extract & run**: Verify `.sha256`, extract completely into a dedicated folder, and launch `DeltaCrafter.Fixed.exe`. |
+| **🍀 Windows Setup (recommended)** | [Download Setup.exe](https://github.com/Shuang-Sec/CloverWorkshop/releases/download/v0.6.0/CloverWorkshop-0.6.0-win-x64-Setup.exe) | Open the bilingual setup wizard and launch Clover Workshop from the Start menu. A desktop shortcut is optional. |
+| **📦 Portable ZIP** | [Download Portable.zip](https://github.com/Shuang-Sec/CloverWorkshop/releases/download/v0.6.0/CloverWorkshop-0.6.0-win-x64-Portable.zip) | Verify `.sha256`, extract the ZIP into its own folder, and open `DeltaCrafter.Fixed.exe`. |
 
-> **Seamless Upgrade for Earlier `DeltaCrafter-Fixed` Users**:
+**First run:** Sign in to the game and enter the lobby. In Settings, select the game or launcher path and locate the game window. Then choose your stations and recipes in Crafting Plan. Check the recognition results before enabling automatic cycles or listings.
+
+> **Upgrading from `DeltaCrafter-Fixed`**:
 > - GitHub automatically redirects all legacy `Shuang-Sec/DeltaCrafter-Fixed` links to `Shuang-Sec/CloverWorkshop`.
-> - Your personal data stays in `%LocalAppData%\DeltaCrafterFixed` (isolated from upstream `%LocalAppData%\DeltaCrafter`). Exit any older instance from the system tray before installing — all game paths, crafting plans, 3×3 Safe Box pending sales, and market caches carry over automatically with **zero data loss**.
+> - Exit the old version from the system tray. The new version uses the same default data directory, `%LocalAppData%\DeltaCrafterFixed`, so you do not need to copy settings, plans, or pending listings. If you previously set `--data-dir`, keep using that directory.
 > - If you previously enabled **Auto-Start**, toggle Auto-Start off and back on once in **Settings** so the scheduled task points to the new install path.
 
 ---
 
 ## Why Clover Workshop? Standout Highlights
 
-In *Delta Force* **Operations**, your four Black Site stations (Tech Center, Workbench, Pharmacy, Armory) are the steadiest passive source of **Tekniq Alloys** — yet manual upkeep means constantly checking profit spreadsheets, waking up to collect, and digging through stash boxes to undercut and list items one by one.
+See the Tech Center, Workbench, Pharmacy, and Armory at a glance. One plan covers choosing recipes, collecting finished items, starting the next batch, and optional listings, so there are fewer timers and game screens to keep checking.
 
-Inspired by **Clover (四叶)** — the Saarloos Wolfdog K9 rescue partner of Support Operator **Rover (旅人)** — **Clover Workshop `v0.6.0`** turns the entire loop of **auto-finding top-profit recipes → 24/7 collecting & re-crafting → safe Auction House auto-selling** into a cozy, 100% local offline desktop companion:
-
-- 📈 **Automatic High-Profit Recipe Discovery (3h Live Profit Feed)**: Silently queries public server crafting profit rankings every 3 hours (no API key, primary/backup failover, cross-restart local cache), displays Hourly vs Total Tekniq profit side by side right inside the app, and lets each of the 4 stations independently track **Max Hourly Profit**, **Max Total Profit**, or a **Custom** recipe.
-- 🛒 **Safe Post-Collection Auction House Auto-Sell (Zero Vendor Sell + 3×3 Safe Box Queue)**: After collecting and re-crafting, navigates directly to **Auction House → Sell**, scans your main stash and all equipped expansion boxes in 4 neural strips, skips dimmed/bound items with `0/160` bright false skips, auto-learns exact batch yields (`×150` AP ammo, `×4` lasers, `×1` pristine armor), adjusts quantity sliders & `0–3` undercut steps, and persists an atomic **3×3 Safe Box pending-sales queue** so crashes or disconnects never leave finished items unsold.
-- 🧠 **Built-in Offline PP-OCRv5 ONNX Vision**: Bundles ~21.5 MB CPU ONNX models (zero Python, zero cloud upload, works even on stripped Windows without Chinese OCR packs), lifting real-screenshot accuracy from `46.7%` (Windows OCR) to **`100% (15/15)`** with full-chain Traditional/Shinjitai → Simplified Chinese normalization and zero-width cleanup.
-- 🛡️ **24/7 Unattended Recovery & Zero Raid Intrusion**: Randomized `1–5 min` FNV-1a collection jitter, 2h auto-pause on unknown screens/raids, near-zero (`00:00:01`) completion catch-up, 4-resolution red-channel `(Sold Out)` dialog escape with per-station fault isolation, and Lobby ESC drawer self-recovery.
-- 🍀 **Cute Cartoon “Clover” Dual-Theme WinUI 3 UI + Native Setup Wizard**: One-click switching between **Sunny Clover (Light)** and **Starry Clover (Dark)** with reactive 3-pose chibi Clover stickers, uncluttered controls, responsive layouts verified down to `520px` width, and a polished bilingual Windows installer.
+- 📈 **Choose recipes per station.** Pick the highest profit per hour, the highest total profit per batch, or your own recipe. The app attempts to refresh rankings every three hours and can show the last valid local results.
+- 🛒 **List finished items if you choose.** When auto-listing is enabled, the assistant uses the Auction House Sell page and skips items recognized as bound. Unfinished listings stay in a local queue that can resume after restart.
+- 🧠 **OCR runs on your PC.** Setup includes PP-OCRv5 ONNX. In the published benchmark, it passed 15 of 15 game captures compared with 7 of 15 for Windows OCR. See the [benchmark conditions](#verified-benchmarks).
+- 🛡️ **Pause on unfamiliar screens.** The assistant pauses input when it cannot identify a screen and can isolate individual station failures. Logs and diagnostic captures are available locally.
+- 🍀 **A desktop workspace for daily use.** Overview, crafting plans, profit rankings, and logs stay in one window, with Sunny Clover and Starry Clover themes.
 
 <details>
 <summary>Expand comparison: Key upgrades over upstream <code>ixekico/DeltaCrafting v0.4.0</code></summary>

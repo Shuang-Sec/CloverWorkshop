@@ -4,16 +4,13 @@
   <b>🌐 简体中文</b> &nbsp;|&nbsp; <a href="README.en.md"><b>English</b></a>
 </p>
 
-<img src="docs/images/banner-hero.jpg" alt="四叶工坊 · Clover Workshop — 《三角洲行动》特勤处四叶萌宠卡通视觉横幅" width="100%" />
-
-<br />
-
-<img src="docs/images/logo-mascot.png" alt="四叶工坊 Q 版卡通军犬「四叶」图标" width="88" />
+<img src="docs/images/logo-mascot.png" alt="四叶工坊图标" width="64" />
 
 # 四叶工坊 · Clover Workshop
 
-**《三角洲行动》烽火地带特勤处 24h 本地离线自动制造助手**  
-3h 哈夫币利润榜自动选品 · 交易行安全上架变现（零军需处误卖）· 内置 PP-OCRv5 离线视觉 · 四叶萌宠双主题 WinUI 3
+**面向《三角洲行动》国服烽火地带的 Windows 特勤处制造助手**
+
+从游戏画面读取配方、倒计时和工位状态，按计划领取成品并续造。四个工位可各自固定配方或按利润榜选品；交易行自动上架默认关闭。
 
 [![Latest Release](https://img.shields.io/badge/Release-v0.6.0-D97706?style=flat-square)](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest)
 [![Installer](https://img.shields.io/badge/Package-Windows%20Setup%20%26%20Portable-10B981?style=flat-square)](#一键下载与安装)
@@ -24,7 +21,9 @@
 [![License](https://img.shields.io/badge/License-MIT-3B82F6?style=flat-square)](LICENSE)
 
 <p>
-  <a href="#一键下载与安装"><b>⬇ 一键下载安装</b></a> •
+  <a href="https://github.com/Shuang-Sec/CloverWorkshop/releases/download/v0.6.0/CloverWorkshop-0.6.0-win-x64-Setup.exe"><b>⬇ 下载 Windows 安装包</b></a> •
+  <a href="#账号与本地识别"><b>账号与本地识别</b></a> •
+  <a href="#一键下载与安装">安装指南</a> •
   <a href="#核心特色为什么选择四叶工坊">核心特色</a> •
   <a href="#启动界面实拍多页与双主题预览">界面实拍</a> •
   <a href="#两大王牌能力自动查高利润选品--全自动安全卖出">自动选品与卖出</a> •
@@ -36,7 +35,24 @@
 
 </div>
 
-> **项目定位与开源溯源**：**四叶工坊 · Clover Workshop**（原仓库名 `DeltaCrafter-Fixed`，已正式更名为 [`Shuang-Sec/CloverWorkshop`](https://github.com/Shuang-Sec/CloverWorkshop)）是基于上游 [ixekico/DeltaCrafting](https://github.com/ixekico/DeltaCrafting) `v0.4.0`（固定基线提交 `04b19179fb629bf6803dde1b17fd8857ba516d45`）持续深度演进的社区开源项目，完整保留上游 MIT 许可证、版权声明与第三方组件许可。本项目**不是**游戏官方产品，也**不是**上游官方发布；全部视觉识别、调度与模拟输入均在 **100% 本地离线环境**运行，绝不上传账号信息、本地配置或游戏截图。
+> **四叶工坊免登录，不要求提供游戏账号、密码、验证码或登录令牌。** 游戏仍由你在官方客户端或启动器登录。助手在本机截取和识别游戏画面、安排制造并执行键鼠操作，不会上传截图、运行日志或配置。刷新公开利润榜需要联网。
+
+<p align="center"><img src="docs/images/banner-hero.jpg" alt="四叶工坊 · Clover Workshop 特勤处制造助手" width="100%" /></p>
+
+---
+
+## 账号与本地识别
+
+| 你可能关心的问题 | 四叶工坊的工作方式 |
+| --- | --- |
+| **需要把账号密码交给助手吗？** | 不需要注册助手账号，也不用在助手里填写游戏账号、密码或验证码。登录与扫码由你在官方客户端或启动器完成，助手不代填凭据。 |
+| **它怎么识别和操作游戏？** | Windows 截取游戏窗口所在的屏幕区域，内置 PP-OCRv5 ONNX 在本机 CPU 上读配方名、倒计时和按钮状态。助手根据识别结果与制造计划，通过 Windows 键鼠输入操作可见界面。 |
+| **什么时候会联网？** | 助手每三小时尝试从第三方公开行情接口读取利润榜，查询无需 API Key，不发送游戏账号、登录 Cookie、截图或配置。获取失败时保留上次有效行情和当前配方。游戏本身仍按正常方式联网。 |
+| **截图和日志放在哪里？** | 设置、日志和排障截图保存在本机，默认目录为 `%LocalAppData%\DeltaCrafterFixed`。助手不自动上传这些文件；如果主动报告问题，请先按 [安全政策](SECURITY.md) 遮挡个人信息。 |
+
+实现可在源码中查看：[屏幕截取](src/DeltaCrafter.Core/L1/ScreenCaptureBrick.cs)、[本地 OCR](src/DeltaCrafter.Core/L1/OcrBrick.cs)、[键鼠输入](src/DeltaCrafter.Core/L1/InputBrick.cs) 和 [公开行情请求](src/DeltaCrafter.Core/L1/ProfitAdvisorBrick.cs)。
+
+四叶工坊是基于 [ixekico/DeltaCrafting v0.4.0](https://github.com/ixekico/DeltaCrafting/tree/04b19179fb629bf6803dde1b17fd8857ba516d45) 的非官方社区项目，沿用 [MIT 许可](LICENSE)，曾用仓库名 `DeltaCrafter-Fixed`。免登录指你无需向助手提供凭据；游戏自动化仍受游戏规则约束，详见 [使用边界](#验证边界安全与许可)。
 
 ---
 
@@ -46,26 +62,26 @@
 
 | 分发版本 | 文件名 | 适用人群与特点 |
 | --- | --- | --- |
-| **🍀 Windows 图形安装包（推荐）** | [`CloverWorkshop-0.6.0-win-x64-Setup.exe`](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest) | **双击即装**：中英双语图形向导、自动创建桌面与开始菜单快捷方式、免安装期 UAC 干扰、支持后续版本平滑覆盖升级；卸载程序绝不删除个人数据。 |
-| **📦 便携绿色版（免安装）** | [`CloverWorkshop-0.6.0-win-x64-Portable.zip`](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest) | **解压即用**：核对 `.sha256` 后完整解压至独立目录，双击 `DeltaCrafter.Fixed.exe` 运行，适合自定义路径或便携迁移。 |
+| **🍀 Windows 图形安装包（推荐）** | [下载 Setup.exe](https://github.com/Shuang-Sec/CloverWorkshop/releases/download/v0.6.0/CloverWorkshop-0.6.0-win-x64-Setup.exe) | 双击进入中英双语向导，安装后从开始菜单打开「四叶工坊」。向导可选桌面快捷方式。 |
+| **📦 便携版（免安装）** | [下载 Portable.zip](https://github.com/Shuang-Sec/CloverWorkshop/releases/download/v0.6.0/CloverWorkshop-0.6.0-win-x64-Portable.zip) | 核对 `.sha256` 后，完整解压到独立目录，双击 `DeltaCrafter.Fixed.exe`。 |
 
-> **原 `DeltaCrafter-Fixed` 老用户无痛升级说明**：
-> - 数据目录继续沿用独立的 `%LocalAppData%\DeltaCrafterFixed`（与上游原版 `%LocalAppData%\DeltaCrafter` 彻底隔离），安装新版前只需先右键系统托盘退出旧进程，您的**游戏路径、制造计划、3×3 安全箱待上架队列与行情缓存将 100% 自动继承、零配置丢失**；
+**首次使用**：自行登录游戏并进入大厅，在「工坊设置」指定游戏或启动器路径、定位游戏窗口，然后在「制造计划」选择工位和配方。确认识别结果后，再按需要开启自动循环和自动上架。
+
+> **从旧版 `DeltaCrafter-Fixed` 升级**：
+> - 先从系统托盘退出旧版。新版继续使用默认数据目录 `%LocalAppData%\DeltaCrafterFixed`，不需要复制设置、计划或待上架队列。若此前指定了 `--data-dir`，启动新版时继续指定同一目录。
 > - 若旧版本曾开启过「开机自启」，安装新版后在「工坊设置」中将「开机自启」关闭再重新开启一次，即可将计划任务更新至新安装路径。
 
 ---
 
 ## 核心特色：为什么选择四叶工坊？
 
-玩《三角洲行动》**烽火地带**时，特勤处四个工位（**技术中心、工作台、制药台、防具台**）是最稳健的局外哈夫币来源——但人工打理往往要**天天翻表格算利润、卡点上号收菜续造、还要一格格翻仓库压价卖货**。
+打开总览就能看到技术中心、工作台、制药台和防具台的状态。四叶工坊把选配方、到点领取、续造和可选的上架步骤放进同一份计划，减少反复查看计时器和切换游戏页面的操作。
 
-**四叶工坊 `v0.6.0`** 以《三角洲行动》支援型干员「旅人」身边的萨尔路斯猎狼犬搭档 **「四叶（Clover）」** 为萌宠灵感，把 **「自动追高利润配方 → 24h 自动收菜续造 → 领完直入交易行安全变现」** 彻底打通成一条 **100% 本地离线闭环**：
-
-- 📈 **自动查询高利润物品，每 3 小时动态追榜**：内置免 Key 只读国服利润榜客户端（主备节点容灾 + 跨重启本地缓存），软件内直看四工位「每小时利润」与「单轮总利润」排行；各工位独立选策略，随时自动切到当前最赚配方，赚钱与自用两不误。
-- 🛒 **领取后全自动安全卖出（零军需处误卖 + 3×3 安全箱断点续卖）**：收菜续造完成后，自动直入 **交易行 → 出售** 页，4 段神经整带跨主仓与全部扩容箱精准找货、过滤绑定不可售暗格、自动学习并调节 `*150` / `*4` / `*1` 单次批量、支持 `0–3` 档降价一键上架；已领成品原子落盘至 **3×3 安全箱待上架货架**，断网或重启下轮自动补卖、绝不双卖。
-- 🧠 **内置 PP-OCRv5 本地深度学习视觉**：自带约 21.5 MB ONNX 模型纯 CPU 离线推理，精简版 Windows 无需装系统中文 OCR 语言包即可开箱即用；实图识别率从系统 OCR 的 `46.7%` 提升至 **`100%（15/15）`**，全链路统一修正繁异体字、日文新字体与零宽字符。
-- 🛡️ **24h 无人值守自愈与零打扰护栏**：1–5 分钟 FNV-1a 随机防抖收取、不打扰运行中对局（未知页自动暂停 2h）、临近完工 `00:00:01` 自然补位、价格变动提醒 `(已售罄)` 红通道优雅退回并隔离单工位故障、大厅 ESC 系统抽屉自动识别脱离。
-- 🍀 **清爽软萌「四叶」WinUI 3 卡通双主题 + 原生安装包**：晴日四叶（浅色）与星夜四叶（星靛深色）侧边栏一键实时切换，三态 Q 版四叶伴宠联动反馈工坊情绪，配合全新 Inno Setup 中文图形安装向导，从下载到上手一步到位。
+- 📈 **每个工位单独选品**：可按每小时利润、单轮总利润或自定义配方选择。利润榜每三小时尝试刷新，也能查看本机缓存的上次有效行情。
+- 🛒 **领取后可选上架**：开启自动上架后，助手前往交易行出售页并跳过识别出的绑定物品；未完成的上架事项保存在本机队列，重启后可以接着处理。
+- 🧠 **本机识别，不依赖云端 OCR**：安装包内置 PP-OCRv5 ONNX 模型。公开实图基准中，这套模型识别通过 15/15 张样本，系统 OCR 为 7/15；具体条件见 [实测指标](#实测硬指标)。
+- 🛡️ **异常画面先停、保留现场**：遇到未识别的页面暂停操作；单个工位异常可单独处理。日志和排障截图可在本机查看。
+- 🍀 **适合常用的桌面界面**：总览、制造计划、行情和运行日志集中在一处，可切换「晴日四叶」与「星夜四叶」主题。
 
 <details>
 <summary>展开查看：与上游原版 <code>ixekico/DeltaCrafting v0.4.0</code> 的核心增强对比</summary>
