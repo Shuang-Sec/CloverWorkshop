@@ -22,12 +22,12 @@
 [![License](https://img.shields.io/badge/License-MIT-3B82F6?style=flat-square)](LICENSE)
 
 <p>
-  <a href="#cute-clover-k9-aesthetic--engineering-safeguards">Clover Design</a> •
+  <a href="#why-clover-workshop-standout-highlights">Highlights</a> •
   <a href="#live-desktop-ui-showcase">UI Showcase</a> •
+  <a href="#two-flagship-automations-auto-profit-discovery--safe-auto-sell">Auto Profit &amp; Sell</a> •
   <a href="#verified-benchmarks">Benchmarks</a> •
   <a href="#end-to-end-closed-loop-architecture">Architecture</a> •
-  <a href="#key-features">Features</a> •
-  <a href="#in-game-verification-captures">In-Game Proofs</a> •
+  <a href="#key-features">All Features</a> •
   <a href="#requirements--quick-start">Quick Start</a> •
   <a href="#build--test-from-source">Build &amp; Test</a>
 </p>
@@ -38,18 +38,30 @@
 
 ---
 
-## Cute “Clover” K9 Aesthetic × Engineering Safeguards
+## Why Clover Workshop? Standout Highlights
 
-Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partner of Support Operator **Rover (旅人)** in *Delta Force* — **Clover Workshop `v0.5.0-fix.2`** embraces a warm, clean, cute-cartoon visual identity while keeping every engineering safeguard rock-solid. Cluttered rotating radio banners and cipher buttons are gone, putting the spotlight squarely on Clover's reactive chibi expressions, live telemetry, the 3×3 Safe Box queue, and your four mirrored crafting stations.
+In *Delta Force* **Operations**, your four Black Site stations (Tech Center, Workbench, Pharmacy, Armory) are the steadiest passive source of **Tekniq Alloys** — yet manual upkeep means constantly checking profit spreadsheets, waking up to collect, and digging through stash boxes to undercut and list items one by one.
 
-| Visual Motif & Gameplay Feature | What You See in the UI | Engineering Reality Under the Hood |
+Inspired by **Clover (四叶)** — the Saarloos Wolfdog K9 rescue partner of Support Operator **Rover (旅人)** — **Clover Workshop `v0.5.0-fix.2`** turns the entire loop of **auto-finding top-profit recipes → 24/7 collecting & re-crafting → safe Auction House auto-selling** into a cozy, 100% local offline desktop companion:
+
+- 📈 **Automatic High-Profit Recipe Discovery (3h Live Profit Feed)**: Silently queries public server crafting profit rankings every 3 hours (no API key, primary/backup failover, cross-restart local cache), displays Hourly vs Total Tekniq profit side by side right inside the app, and lets each of the 4 stations independently track **Max Hourly Profit**, **Max Total Profit**, or a **Custom** recipe.
+- 🛒 **Safe Post-Collection Auction House Auto-Sell (Zero Vendor Sell + 3×3 Safe Box Queue)**: After collecting and re-crafting, navigates directly to **Auction House → Sell**, scans your main stash and all equipped expansion boxes in 4 neural strips, skips dimmed/bound items with `0/160` bright false skips, auto-learns exact batch yields (`×150` AP ammo, `×4` lasers, `×1` pristine armor), adjusts quantity sliders & `0–3` undercut steps, and persists an atomic **3×3 Safe Box pending-sales queue** so crashes or disconnects never leave finished items unsold.
+- 🧠 **Built-in Offline PP-OCRv5 ONNX Vision**: Bundles ~21.5 MB CPU ONNX models (zero Python, zero cloud upload, works even on stripped Windows without Chinese OCR packs), lifting real-screenshot accuracy from `46.7%` (Windows OCR) to **`100% (15/15)`** with full-chain Traditional/Shinjitai → Simplified Chinese normalization and zero-width cleanup.
+- 🛡️ **24/7 Unattended Recovery & Zero Raid Intrusion**: Randomized `1–5 min` FNV-1a collection jitter, 2h auto-pause on unknown screens/raids, near-zero (`00:00:01`) completion catch-up, 4-resolution red-channel `(Sold Out)` dialog escape with per-station fault isolation, and Lobby ESC drawer self-recovery.
+- 🍀 **Cute Cartoon “Clover” Dual-Theme WinUI 3 UI**: One-click switching between **Sunny Clover (Light)** and **Starry Clover (Dark)** with reactive 3-pose chibi Clover stickers, uncluttered controls, and responsive layouts verified down to `520px` width.
+
+<details>
+<summary>Expand comparison: Key upgrades over upstream <code>v0.4.0</code></summary>
+
+| Capability | Upstream `v0.4.0` | Clover Workshop `v0.5.0-fix.2` |
 | --- | --- | --- |
-| **Chibi K9 “Clover” (四叶) Companion** | Three-pose chibi wolfdog sticker wearing her signature sage-mint rescue vest & lucky four-leaf clover tag (Cozy Idle / Watching / Goggles Working) with reactive mood corner badges | `Controls/RatMascotView` transitions across 5 engine moods with selectable **Clover Cute / Concise** bubble copy in Settings |
-| **Sunny Clover Light & Starry Clover Dark** | Rounded pastel mint, honey-butter gold, strawberry coral, and sky-blue cards (with cozy twilight-indigo dark surfaces) plus one-click live sidebar switching | `Design/Tokens.xaml` enforces **97-key zero-dead-token triple-theme parity** (`Dark` / `Light` / `HighContrast`), vector four-leaf clover headers, and zero clipping down to `520px` width |
-| **3×3 Safe Box Pending-Sales Shelf** | Live 9-cell occupancy badge + per-item pill chips showing collected items queued for listing | Backed by atomic `ScheduleState.PendingSales` disk checkpoints with per-item acknowledgment — crash/disconnect resilient, never double-sells |
-| **Doctrine Badge & 3h Profit Board** | Live playstyle badge derived from your real 4-station setup plus local 3h Hourly vs Total Tekniq profit board | Per-station **Auto-Sell vs Keep-in-Stash** switches and runtime-matched hourly yield estimation |
-| **Ready-to-Collect Warm Gold Highlight** | Completed stations light up with a sunny gold frame while Clover's badge sparkles with a ruby-gold loot gem | Near-expiry catch-up (`00:00:01 → ReadyToCollect`) prevents false failures and 30-minute backoff delays |
-| **Same-Frame Guards & Zero Vendor Sell** | Clean, focused action toolbar without distracting ticker text | Same-frame probe verification, dual-vote consensus, 2h auto-pause on unknown screens, direct Auction Sell entry, and hard vendor/bound rejection |
+| **Auto High-Profit Selection** | Manual static item per station | **3h auto profit-feed query** + built-in 4-station Profit Board + independent `Hourly / Total / Custom` modes + live hourly Tekniq yield KPI |
+| **Auto Auction House Selling** | Collect-only; manual listing | **Direct Auction House → Sell auto-listing** (4-strip multi-box scan + gamma-independent dimmed filter + `*N` batch yield slider + `0–3` undercut + Dry-Run check + **3×3 Safe Box persistent queue**) |
+| **OCR Engine** | Windows built-in OCR only | **Bundled offline PP-OCRv5 ONNX** (`15/15` benchmark) + CJK variant normalization + zero-width cleanup + Windows OCR fallback |
+| **Resilience & Self-Recovery** | Easily stalled on sold-out / 00:00:01 / ESC drawer | Near-zero catch-up + 4-res `(Sold Out)` red-channel escape + **per-station craft failure isolation** + Lobby ESC drawer & Error-29 recovery |
+| **Desktop UI & Isolation** | Basic panel, shared profile dir | **Cute cartoon Clover dual-theme Fluent UI** (97-key triple-theme parity, `520px` zero-clip) + isolated `%LocalAppData%\DeltaCrafterFixed` |
+
+</details>
 
 ---
 
@@ -63,7 +75,7 @@ Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partn
   <tr>
     <td width="50%" valign="top">
       <b>Sunny Clover Light Theme (Overview)</b><br />
-      Pastel clover-meadow hero card, reactive chibi Clover sticker, honey-butter CTA button, 4-tile telemetry strip, 3×3 Safe Box pending-sales shelf, and 2×2 mirrored station cards.<br /><br />
+      Pastel clover-meadow hero card, reactive chibi Clover sticker, honey-butter CTA button, 4-tile telemetry strip (including live estimated hourly Tekniq yield), 3×3 Safe Box pending-sales shelf, and 2×2 mirrored station cards.<br /><br />
       <img src="docs/images/ui-overview-light.png" alt="Clover Workshop v0.5.0-fix.2 Sunny Clover Light Overview UI" width="100%" />
     </td>
     <td width="50%" valign="top">
@@ -74,7 +86,7 @@ Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partn
   </tr>
 </table>
 
-### 2. Crafting Loadout & 3h Profit Board · Telemetry Logs
+### 2. Auto High-Profit Planning & Auction Telemetry Logs
 
 <table>
   <tr>
@@ -96,6 +108,45 @@ Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partn
 <div align="center">
   <img src="docs/images/ui-settings-dark.png" alt="Clover Workshop Settings Page with Cute Icon Tiles and Clover Safety Reference" width="86%" />
 </div>
+
+---
+
+## Two Flagship Automations: Auto Profit Discovery & Safe Auto-Sell
+
+### 📈 Flagship #1: Automatic High-Profit Item Discovery (3-Hour Dynamic Tracking)
+
+> No more manually checking spreadsheets or guessing which ammo/armor yields the best Tekniq Alloys — Clover tracks market profitability automatically while you play or rest.
+
+1. **Zero-Config 3-Hour Profit Polling**: Connects to public read-only CN crafting profit endpoints every 3 hours (no API key required, primary/backup domain failover, persisted local cache across restarts) and preserves the last valid plan if the network is temporarily unreachable.
+2. **Built-In 4-Station Profit Board & Live Hourly Yield KPI**: The **Crafting Plan** page displays Hourly vs Total Tekniq Alloy leaders for Tech Center, Workbench, Pharmacy, and Armory directly from local cache with active-mode indicators; the **Overview** KPI aggregates estimated hourly yield strictly matching each station's currently running item.
+3. **Independent Per-Station Strategy**: Mix and match **Max Hourly Profit**, **Max Total Profit**, and **Custom Item** independently across the 4 benches (switching back to Custom immediately restores your prior hand-picked recipe).
+4. **Seamless Cross-Rotation Whitelisting**: Remembers the last **5 recommended items** plus the **exact item started by the assistant**, so even if profit rankings rotate mid-craft, your finished product is still safely recognized for auto-listing while hand-crafted personal items remain locked in stash.
+
+### 🛒 Flagship #2: Safe Post-Collection Auto-Sell (Direct Auction House · Zero Vendor Sell)
+
+> Once finished items are collected and new crafts are queued, Clover heads straight to the Auction House Sell tab and lists eligible non-bound outputs cleanly and safely.
+
+1. **Granular Safety Switches + Dry-Run Verification**: Global Auto-Sell toggle (**OFF by default**), configurable **`0–3` price-undercut steps**, independent per-station **Auto-Sell / Keep-in-Stash** switches (e.g., sell AP ammo & pristine vests, keep medkits), plus a read-only **Dry-Run Market Inspection** tool under Developer Mode so you can verify detection before selling a single item.
+2. **Four Hard Safety Guardrails**:
+   - **Direct Auction Sell Entry**: Clicks `Auction House → Sell` via word-level OCR — never opening storage quick-sell menus — and hard-rejects any dialog containing vendor/recycle/bound wording.
+   - **Gamma-Independent Dimmed-Tile Filter**: Calibrates tile luminance against same-frame pure white (`0/160` bright false skips, `39/39` dimmed/bound tiles skipped across 6 real captures) and parks the cursor outside the grid before scrolling to avoid tooltip occlusion.
+   - **Full-Batch Yield Learning & Pristine Armor Guard**: Learns exact single-craft yields (`×150`, `×4`, `×1`) from production screens, adjusts quantity sliders via click/drag with listing-slot overshoot protection, accepts pristine `（全新）` armor suffixes, and rejects damaged gear.
+   - **Crash-Resilient 3×3 Safe Box Pending Queue**: Atomically writes eligible collected items to `ScheduleState.PendingSales` at collection checkpoints and acknowledges each item immediately upon completion — even if a later station fails, sells out, or the app restarts, already-collected items are automatically listed on the next run and never double-sold.
+
+---
+
+## Cute “Clover” K9 Aesthetic × Engineering Safeguards
+
+Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partner of Support Operator **Rover (旅人)** in *Delta Force* — **Clover Workshop `v0.5.0-fix.2`** embraces a warm, clean, cute-cartoon visual identity while keeping every engineering safeguard rock-solid. Cluttered rotating radio banners and cipher buttons are gone, putting the spotlight squarely on Clover's reactive chibi expressions, live telemetry, the 3×3 Safe Box queue, and your four mirrored crafting stations.
+
+| Visual Motif & Gameplay Feature | What You See in the UI | Engineering Reality Under the Hood |
+| --- | --- | --- |
+| **Chibi K9 “Clover” (四叶) Companion** | Three-pose chibi wolfdog sticker wearing her signature sage-mint rescue vest & lucky four-leaf clover tag (Cozy Idle / Watching / Goggles Working) with reactive mood corner badges | `Controls/RatMascotView` transitions across 5 engine moods with selectable **Clover Cute / Concise** bubble copy in Settings |
+| **Sunny Clover Light & Starry Clover Dark** | Rounded pastel mint, honey-butter gold, strawberry coral, and sky-blue cards (with cozy twilight-indigo dark surfaces) plus one-click live sidebar switching | `Design/Tokens.xaml` enforces **97-key zero-dead-token triple-theme parity** (`Dark` / `Light` / `HighContrast`), vector four-leaf clover headers, and zero clipping down to `520px` width |
+| **3×3 Safe Box Pending-Sales Shelf** | Live 9-cell occupancy badge + per-item pill chips showing collected items queued for listing | Backed by atomic `ScheduleState.PendingSales` disk checkpoints with per-item acknowledgment — crash/disconnect resilient, never double-sells |
+| **Doctrine Badge & 3h Profit Board** | Live playstyle badge derived from your real 4-station setup plus local 3h Hourly vs Total Tekniq profit board | Per-station **Auto-Sell vs Keep-in-Stash** switches and runtime-matched hourly yield estimation |
+| **Ready-to-Collect Warm Gold Highlight** | Completed stations light up with a sunny gold frame while Clover's badge sparkles with a ruby-gold loot gem | Near-expiry catch-up (`00:00:01 → ReadyToCollect`) prevents false failures and 30-minute backoff delays |
+| **Same-Frame Guards & Zero Vendor Sell** | Clean, focused action toolbar without distracting ticker text | Same-frame probe verification, dual-vote consensus, 2h auto-pause on unknown screens, direct Auction Sell entry, and hard vendor/bound rejection |
 
 ---
 
