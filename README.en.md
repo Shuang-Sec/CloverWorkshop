@@ -24,7 +24,7 @@ It reads recipes, countdowns, and station status from the game screen, then coll
   <a href="https://github.com/Shuang-Sec/CloverWorkshop/releases/download/v0.6.0/CloverWorkshop-0.6.0-win-x64-Setup.exe"><b>⬇ Download Windows Setup</b></a> •
   <a href="#accounts-and-local-screen-recognition"><b>Accounts and Local OCR</b></a> •
   <a href="#download--install">Install Guide</a> •
-  <a href="#why-clover-workshop-standout-highlights">Highlights</a> •
+  <a href="#what-clover-workshop-does">Features</a> •
   <a href="#live-desktop-ui-showcase">UI Showcase</a> •
   <a href="#two-flagship-automations-auto-profit-discovery--safe-auto-sell">Auto Profit &amp; Sell</a> •
   <a href="#verified-benchmarks">Benchmarks</a> •
@@ -52,7 +52,7 @@ It reads recipes, countdowns, and station status from the game screen, then coll
 
 Inspect the relevant source: [screen capture](src/DeltaCrafter.Core/L1/ScreenCaptureBrick.cs), [local OCR](src/DeltaCrafter.Core/L1/OcrBrick.cs), [keyboard and mouse input](src/DeltaCrafter.Core/L1/InputBrick.cs), and [public market requests](src/DeltaCrafter.Core/L1/ProfitAdvisorBrick.cs).
 
-Clover Workshop (formerly `DeltaCrafter-Fixed`) is an unofficial community project based on [ixekico/DeltaCrafting v0.4.0](https://github.com/ixekico/DeltaCrafting/tree/04b19179fb629bf6803dde1b17fd8857ba516d45) under the [MIT License](LICENSE). You do not share credentials with the assistant; the game's rules still apply to automation. See [usage limitations](#scope-safety-disclaimer--license).
+Clover Workshop is an open-source community tool. You do not share credentials with the assistant; the game's rules still apply to automation. See [usage limitations](#scope-safety-disclaimer--license).
 
 ---
 
@@ -67,14 +67,13 @@ Grab the latest release from [**GitHub Releases (`v0.6.0`)**](https://github.com
 
 **First run:** Sign in to the game and enter the lobby. In Settings, select the game or launcher path and locate the game window. Then choose your stations and recipes in Crafting Plan. Check the recognition results before enabling automatic cycles or listings.
 
-> **Upgrading from `DeltaCrafter-Fixed`**:
-> - GitHub automatically redirects all legacy `Shuang-Sec/DeltaCrafter-Fixed` links to `Shuang-Sec/CloverWorkshop`.
+> **Upgrading from an earlier version**:
 > - Exit the old version from the system tray. The new version uses the same default data directory, `%LocalAppData%\DeltaCrafterFixed`, so you do not need to copy settings, plans, or pending listings. If you previously set `--data-dir`, keep using that directory.
 > - If you previously enabled **Auto-Start**, toggle Auto-Start off and back on once in **Settings** so the scheduled task points to the new install path.
 
 ---
 
-## Why Clover Workshop? Standout Highlights
+## What Clover Workshop does
 
 See the Tech Center, Workbench, Pharmacy, and Armory at a glance. One plan covers choosing recipes, collecting finished items, starting the next batch, and optional listings, so there are fewer timers and game screens to keep checking.
 
@@ -84,18 +83,13 @@ See the Tech Center, Workbench, Pharmacy, and Armory at a glance. One plan cover
 - 🛡️ **Pause on unfamiliar screens.** The assistant pauses input when it cannot identify a screen and can isolate individual station failures. Logs and diagnostic captures are available locally.
 - 🍀 **A desktop workspace for daily use.** Overview, crafting plans, profit rankings, and logs stay in one window, with Sunny Clover and Starry Clover themes.
 
-<details>
-<summary>Expand comparison: Key upgrades over upstream <code>ixekico/DeltaCrafting v0.4.0</code></summary>
+### Set up stations for different jobs
 
-| Capability | Upstream `v0.4.0` | Clover Workshop `v0.6.0` |
-| --- | --- | --- |
-| **Auto High-Profit Selection** | Manual static item per station | **3h auto profit-feed query** + built-in 4-station Profit Board + independent `Hourly / Total / Custom` modes + live hourly Tekniq yield KPI |
-| **Auto Auction House Selling** | Collect-only; manual listing | **Direct Auction House → Sell auto-listing** (4-strip multi-box scan + gamma-independent dimmed filter + `*N` batch yield slider + `0–3` undercut + Dry-Run check + **3×3 Safe Box persistent queue**) |
-| **OCR Engine** | Windows built-in OCR only | **Bundled offline PP-OCRv5 ONNX** (`15/15` benchmark) + CJK variant normalization + zero-width cleanup + Windows OCR fallback |
-| **Resilience & Self-Recovery** | Easily stalled on sold-out / 00:00:01 / ESC drawer | Near-zero catch-up + 4-res `(Sold Out)` red-channel escape + **per-station craft failure isolation** + Lobby ESC drawer & Error-29 recovery |
-| **Desktop UI & Packaging** | Basic panel, shared profile dir | **Cute cartoon Clover dual-theme Fluent UI** (97-key triple-theme parity, `520px` zero-clip) + **bilingual Inno Setup installer** + isolated `%LocalAppData%\DeltaCrafterFixed` |
-
-</details>
+| What you want to do | How to set it up |
+| --- | --- |
+| **Restock items you use** | Pick a custom recipe for the station and keep the finished items in your stash. |
+| **Choose recipes by profit** | Pick highest hourly profit to compare return over time, or highest total profit to compare a full batch. You can use a different strategy at each station. |
+| **Spend less time listing items** | Use the read-only Auction House check first, then enable auto-listing on the stations you want. Check pending items in the Overview queue. |
 
 ---
 
@@ -277,8 +271,8 @@ Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partn
 
 ### Profile Isolation & Clean Upgrades
 
-- Uses `%LocalAppData%\DeltaCrafterFixed` exclusively — never touches upstream `%LocalAppData%\DeltaCrafter`.
-- Preserves compatibility with the single-instance mutex (`DeltaCrafterFixed-Main`) and scheduled task name (`DeltaCrafterFixed-AutoStart`); automatic upstream self-update is disabled.
+- Settings, plans, and pending listings are stored under `%LocalAppData%\DeltaCrafterFixed` by default, separately from the install folder. Copy the data folder to back it up.
+- Download updates manually from this project's [GitHub Releases](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest).
 - Running a newer `Setup.exe` upgrades cleanly in place; uninstalling removes program files and shortcuts while **leaving `%LocalAppData%\DeltaCrafterFixed` untouched**.
 
 ---
