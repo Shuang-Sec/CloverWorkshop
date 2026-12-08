@@ -716,6 +716,25 @@ public class DashboardPresentationTests
         Assert.Equal("已停用", rowDisabled.ActiveModeTag);
     }
 
+    [Theory]
+    [InlineData(EngineMode.Idle, 0, 0, 0, 0, false, false)]
+    [InlineData(EngineMode.Idle, 0, 1, 0, 0, true, true)]
+    [InlineData(EngineMode.WaitingSchedule, 3, 0, 0, 0, true, false)]
+    [InlineData(EngineMode.WaitingSchedule, 1, 0, 0, 2, true, true)]
+    [InlineData(EngineMode.Running, 2, 0, 0, 0, true, true)]
+    [InlineData(EngineMode.Running, 2, 0, 0, 0, true, false)]
+    [InlineData(EngineMode.Faulted, 0, 0, 1, 1, true, true)]
+    public void ResolveRatDialogue_uses_clover_companion_copy_without_cipher_or_nvg_jargon(
+        EngineMode mode, int crafting, int ready, int manual, int pending, bool autoLoop, bool autoSell)
+    {
+        var d = DashboardPresentation.ResolveRatDialogue(mode, crafting, ready, manual, pending, autoLoop, autoSell);
+        Assert.Contains("四叶", d.BubbleText);
+        Assert.DoesNotContain("暗号", d.BubbleText);
+        Assert.DoesNotContain("夜视仪", d.BubbleText);
+        Assert.DoesNotContain("-", d.StatusTag);
+        Assert.DoesNotContain("-", d.BubbleText);
+    }
+
     private sealed class FixedClock(DateTimeOffset now) : IClock
     {
         public DateTimeOffset Now { get; } = now;

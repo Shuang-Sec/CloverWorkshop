@@ -5,7 +5,7 @@
 
     <!-- 运行日志等级胶囊：全部颜色走 VisualState + {ThemeResource}，深浅/高对比度实时切换零错色。 -->
     <Border x:Name="PillRoot"
-            CornerRadius="8"
+            CornerRadius="10"
             Background="{ThemeResource LogDebugBackgroundBrush}"
             BorderBrush="{ThemeResource RatChipBorderBrush}"
             BorderThickness="1"

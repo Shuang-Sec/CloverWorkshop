@@ -16,7 +16,7 @@
             <StackPanel Grid.Column="1" Padding="24,6,24,12"
                         Spacing="7">
 
-                <controls:PageHeader Eyebrow="G.T.I. BLACK SITE // 阿萨拉特勤处后勤终端"
+                <controls:PageHeader Eyebrow="🍀 四叶特勤小窝 · 阿萨拉后勤工坊"
                                      Title="特勤工坊总览"
                                      Subtitle="实时守护四工位收菜续造、3h 哈夫币利润选品与交易行安全变现。">
                     <controls:PageHeader.RightSlot>
@@ -37,10 +37,10 @@
                     </controls:PageHeader.RightSlot>
                 </controls:PageHeader>
 
-                <!-- 英雄指挥台卡：G.T.I. 战术潜行鼠士气章 + 状态/气泡 + 操作栏 + 能力胶囊 + 1·1·3 电台 -->
-                <Border Style="{StaticResource HeroCardBorderStyle}" Padding="16,9,16,9">
-                    <StackPanel Spacing="6">
-                        <!-- Row 0：战术潜行鼠徽章 + 状态标题/气泡 -->
+                <!-- 英雄小窝卡：四叶 Q版卡通伴宠 + 状态/气泡 + 操作栏 + 能力胶囊 + 上次执行 -->
+                <Border Style="{StaticResource HeroCardBorderStyle}" Padding="16,10,16,10">
+                    <StackPanel Spacing="7">
+                        <!-- Row 0：四叶卡通伴宠贴纸 + 状态标题/气泡 -->
                         <Grid ColumnSpacing="14">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -85,7 +85,7 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <Border Grid.Column="0"
-                                                Width="3"
+                                                Width="4"
                                                 CornerRadius="2"
                                                 Background="{ThemeResource RatEmeraldBrush}"
                                                 VerticalAlignment="Stretch"
@@ -116,20 +116,20 @@
                                         <ResourceDictionary>
                                             <ResourceDictionary.ThemeDictionaries>
                                                 <ResourceDictionary x:Key="Default">
-                                                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#F7C96B" />
-                                                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#D99E2B" />
-                                                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#140F05" />
-                                                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#140F05" />
-                                                    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#88FDE68A" />
-                                                    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#88FDE68A" />
+                                                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#FFDF8A" />
+                                                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#F0BA3E" />
+                                                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#382004" />
+                                                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#382004" />
+                                                    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#CCFFF1B8" />
+                                                    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#AAFFF1B8" />
                                                 </ResourceDictionary>
                                                 <ResourceDictionary x:Key="Light">
-                                                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#92400E" />
-                                                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#78350F" />
-                                                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFF" />
-                                                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#FFFFFF" />
-                                                    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#4478350F" />
-                                                    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#4478350F" />
+                                                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#FFD770" />
+                                                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#F0B429" />
+                                                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#422606" />
+                                                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#422606" />
+                                                    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#DDDC9418" />
+                                                    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#CCDC9418" />
                                                 </ResourceDictionary>
                                                 <ResourceDictionary x:Key="HighContrast">
                                                     <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
@@ -227,44 +227,6 @@
                                        ToolTipService.ToolTip="{x:Bind Vm.LastRunSummary, Mode=OneWay}" />
                         </Grid>
 
-                        <!-- Row 4：阿萨拉 1·1·3 暗号后勤电台（可点击切换，设置页可切为精简战术隐藏） -->
-                        <Grid ColumnSpacing="8"
-                              Visibility="{x:Bind Vm.RadioVisibility, Mode=OneWay}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0"
-                                    Style="{StaticResource EmeraldChipBorderStyle}"
-                                    Padding="7,1,7,2"
-                                    VerticalAlignment="Center">
-                                <TextBlock Text="{x:Bind Vm.RadioTag, Mode=OneWay}"
-                                           FontFamily="Cascadia Mono, Consolas, Segoe UI"
-                                           FontSize="10.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="{ThemeResource RatEmeraldBrush}" />
-                            </Border>
-                            <TextBlock Grid.Column="1"
-                                       Text="{x:Bind Vm.RadioText, Mode=OneWay}"
-                                       Style="{StaticResource MicroTagTextStyle}"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                       VerticalAlignment="Center"
-                                       TextTrimming="CharacterEllipsis"
-                                       ToolTipService.ToolTip="{x:Bind Vm.RadioText, Mode=OneWay}" />
-                            <Button Grid.Column="2"
-                                    Command="{x:Bind Vm.CycleRadioDispatchCommand}"
-                                    Padding="7,1,7,2"
-                                    FontSize="11"
-                                    VerticalAlignment="Center"
-                                    ToolTipService.ToolTip="对暗号「哒 · 哒 · 哒哒哒」切换下一条阿萨拉后勤电台提示">
-                                <StackPanel Orientation="Horizontal" Spacing="4">
-                                    <FontIcon Glyph="&#xE895;" FontSize="10" />
-                                    <TextBlock Text="对暗号" FontSize="11" />
-                                </StackPanel>
-                            </Button>
-                        </Grid>
-
                         <InfoBar IsOpen="{x:Bind Vm.LastRunFailed, Mode=OneWay}"
                                  Severity="Error"
                                  IsClosable="False"
@@ -330,11 +292,11 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="x:String">
-                                        <Border CornerRadius="8"
+                                        <Border CornerRadius="10"
                                                 Background="{ThemeResource RatBubbleBackgroundBrush}"
                                                 BorderBrush="{ThemeResource RatGoldBorderBrush}"
-                                                BorderThickness="1"
-                                                Padding="8,2,8,2">
+                                                BorderThickness="1.2"
+                                                Padding="9,2,9,3">
                                             <TextBlock Text="{x:Bind}"
                                                        FontFamily="Cascadia Mono, Consolas, Segoe UI"
                                                        FontSize="11"
@@ -386,7 +348,7 @@
                                              FontSize="12" />
                         </Grid>
 
-                        <TextBlock Text="终端刚上岗，还没有新的运行动态。点击上方「识别当前任务」或「开始制造」即可开始值守。"
+                        <TextBlock Text="四叶刚上岗，还没有新的运行动态。点击上方「识别当前任务」或「开始制造」即可开始值守。"
                                    Style="{StaticResource SecondaryTextStyle}"
                                    Visibility="{x:Bind Vm.EmptyLogsVisibility, Mode=OneWay}" />
 
@@ -396,6 +358,7 @@
                                     <TextBlock Text="{x:Bind}"
                                                Style="{StaticResource MonoCaptionTextStyle}"
                                                Margin="0,1,0,1"
+                                               TextWrapping="NoWrap"
                                                TextTrimming="CharacterEllipsis" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

@@ -5,12 +5,12 @@
 
     <!-- 3×3 顶级安全箱微缩格阵：全部画刷走原生 {ThemeResource}，代码仅切换填充层 Visibility，
          确保运行时深色 / 浅色 / 高对比度切换 100% 同步刷新。 -->
-    <Border Width="42"
-            Height="42"
+    <Border Width="44"
+            Height="44"
             CornerRadius="{StaticResource TokenCornerIconTile}"
             Background="{ThemeResource RatChipBackgroundBrush}"
             BorderBrush="{ThemeResource RatPendingBorderBrush}"
-            BorderThickness="1"
+            BorderThickness="1.5"
             Padding="5"
             VerticalAlignment="Center">
         <Grid ColumnSpacing="3" RowSpacing="3">

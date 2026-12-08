@@ -36,7 +36,7 @@ public sealed partial class TelemetryTileModel : ObservableObject
 }
 
 /// <summary>
-/// 总览页（洲鼠工坊 G.T.I. 指挥台）:战术鼠鼠士气章、运行状态、1·1·3 暗号电台、
+/// 总览页（四叶工坊特勤小窝）：四叶卡通伴宠、运行状态、
 /// 四联遥测 KPI、3×3 安全箱待上架断点货架、四张 2×2 设施卡、最近动态与手动/单步操作。
 /// 长任务一律 Task.Run 丢后台——流程内部有同步点击延时,不能占 UI 线程。
 /// </summary>
@@ -50,7 +50,6 @@ public sealed partial class OverviewViewModel : ObservableObject
     private readonly TelemetryTileModel _tileReady = new("READY · 得吃", "0 工位", "暂无完工产物", TelemetryTone.Muted);
     private readonly TelemetryTileModel _tileSafeBox = new("SAFE BOX · 待卖", "0 / 9", "安全箱货架已清空", TelemetryTone.Muted);
     private readonly TelemetryTileModel _tileHourly = new("TEKNIQ · 时产", "—", "等待 3h 行情缓存", TelemetryTone.Muted);
-    private int _radioIndex;
 
     public ObservableCollection<TelemetryTileModel> TelemetryTiles { get; } = [];
     public ObservableCollection<FacilityCardModel> Facilities { get; } = [];
@@ -69,17 +68,12 @@ public sealed partial class OverviewViewModel : ObservableObject
     [ObservableProperty] private bool isRunning;
 
     [ObservableProperty] private RatMood ratMood = RatMood.CozyIdle;
-    [ObservableProperty] private string ratStatusTag = "蹲坑待命中";
+    [ObservableProperty] private string ratStatusTag = "趴窝待命中";
     [ObservableProperty] private string ratBubbleText = "";
 
-    // 自动推导的后勤鼠鼠流派徽章
+    // 自动推导的后勤流派徽章
     [ObservableProperty] private string doctrineTitle = "整备待命";
     [ObservableProperty] private string doctrineSubtitle = "尚未排产";
-
-    // 阿萨拉 1·1·3 暗号电台播报
-    [ObservableProperty] private string radioTag = "暗号 1·1·3";
-    [ObservableProperty] private string radioText = "";
-    [ObservableProperty] private Visibility radioVisibility = Visibility.Visible;
 
     // 能力状态胶囊
     [ObservableProperty] private string ocrEngineBadgeText = "PP-OCRv5 ONNX";
@@ -119,8 +113,6 @@ public sealed partial class OverviewViewModel : ObservableObject
         foreach (var key in DashboardPresentation.SpecOpsGridOrder)
             Facilities.Add(new FacilityCardModel(key, FacilityKeys.DisplayName(key), HandleCancelAsync));
 
-        ApplyRadioDispatch();
-
         coordinator.StatusChanged += _ => _dq.TryEnqueue(RefreshAll);
         sink.Emitted += line => _dq.TryEnqueue(() => PushLog(line));
         foreach (var line in sink.Snapshot().TakeLast(4)) PushLog(line);
@@ -138,20 +130,6 @@ public sealed partial class OverviewViewModel : ObservableObject
 
     /// <summary>由导航返回或计划/设置/行情更新后触发，跨线程安全同步总览页全部状态。</summary>
     public void RefreshState() => _dq.TryEnqueue(RefreshAll);
-
-    private void ApplyRadioDispatch()
-    {
-        var item = DashboardPresentation.GetRatRadioDispatch(_radioIndex);
-        RadioTag = item.Tag;
-        RadioText = item.Text;
-    }
-
-    [RelayCommand]
-    private void CycleRadioDispatch()
-    {
-        _radioIndex = (_radioIndex + 1) % DashboardPresentation.GetRatRadioDispatches().Count;
-        ApplyRadioDispatch();
-    }
 
     [RelayCommand]
     private void OpenLogsPage() => NavigateToLogs?.Invoke();
@@ -177,9 +155,7 @@ public sealed partial class OverviewViewModel : ObservableObject
         CopyTone tone = _host.Settings.CopyTone;
         var marketSnapshot = _host.ProfitPlan?.LatestSnapshot;
 
-        RadioVisibility = tone == CopyTone.RatRadio ? Visibility.Visible : Visibility.Collapsed;
-
-        // 后勤鼠鼠流派徽章
+        // 后勤流派徽章
         var doctrine = DashboardPresentation.ResolveRatDoctrine(_host.Plan, autoLoop, globalAutoSell, steps);
         DoctrineTitle = doctrine.Title;
         DoctrineSubtitle = doctrine.Subtitle;
@@ -255,7 +231,8 @@ public sealed partial class OverviewViewModel : ObservableObject
     private void PushLog(UiLogLine line)
     {
         if (line.Level < LogEventLevel.Information) return;
-        RecentLogs.Add($"{line.At:HH:mm:ss}  {line.Message}");
+        string singleLine = (line.Message ?? "").Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' ');
+        RecentLogs.Add($"{line.At:HH:mm:ss}  {singleLine}");
         while (RecentLogs.Count > 4) RecentLogs.RemoveAt(0);
         EmptyLogsVisibility = RecentLogs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }

@@ -21,7 +21,7 @@
             </Grid.RowDefinitions>
 
             <controls:PageHeader Grid.Row="0"
-                                 Eyebrow="TELEMETRY LOG // 现场留证与故障排查"
+                                 Eyebrow="🍀 值班小记录 · 现场留证与排查"
                                  Title="运行日志"
                                  Subtitle="支持空格多词 AND 实时过滤与一键专题筛选；异常现场截图与 OCR 原文自动留证到诊断目录。" />
 

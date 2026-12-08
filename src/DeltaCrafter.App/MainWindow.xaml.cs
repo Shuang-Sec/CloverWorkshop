@@ -23,9 +23,9 @@ public sealed partial class MainWindow : Window
             typeof(MainWindow).Assembly)?.InformationalVersion ?? "0.0.0";
 
     public ShellViewModel Shell { get; }
-    public string BrandTitle { get; } = "洲鼠工坊 · DeltaRat Forge";
+    public string BrandTitle { get; } = "四叶工坊 · DeltaCrafter";
     public string VersionTag { get; } = $"v{RawVersion}";
-    public string WindowTitle { get; } = $"洲鼠工坊 · DeltaRat Forge v{RawVersion}";
+    public string WindowTitle { get; } = $"四叶工坊 · DeltaCrafter v{RawVersion}";
     private bool _exitRequested;
 
     public MainWindow()
@@ -121,14 +121,13 @@ public sealed partial class MainWindow : Window
     private void UpdateThemeToggleVisual()
     {
         bool isDark = Content is FrameworkElement root && root.ActualTheme == ElementTheme.Dark;
-        ThemeToggleNavItem.Content = isDark ? "白昼简报（浅色）" : "黑夜战术（深色）";
+        ThemeToggleNavItem.Content = isDark ? "晴日四叶（浅色）" : "星夜四叶（深色）";
         ThemeToggleIcon.Glyph = isDark ? "\uE706" : "\uE708";
     }
 
     private void OnTitleBarSizeChanged(object sender, SizeChangedEventArgs e)
     {
         double w = e.NewSize.Width;
-        SignalChip.Visibility = w >= 640 ? Visibility.Visible : Visibility.Collapsed;
         VersionChip.Visibility = w >= 560 ? Visibility.Visible : Visibility.Collapsed;
     }
 

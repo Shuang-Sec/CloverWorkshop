@@ -51,7 +51,7 @@ public sealed class TrayService : IDisposable
         {
             icon = new TaskbarIcon
             {
-                ToolTipText = "洲鼠工坊 · DeltaRat Forge",
+                ToolTipText = "四叶工坊 · DeltaCrafter",
                 IconSource = new BitmapImage(new Uri("ms-appx:///Assets/AppIcon.ico")),
                 ContextMenuMode = mode,
                 LeftClickCommand = new RelayCommand(window.RestoreFromTray),
@@ -75,7 +75,7 @@ public sealed class TrayService : IDisposable
     private static MenuFlyout BuildFlyout(MainWindow window, Action runNow, Action exit)
     {
         var flyout = new MenuFlyout();
-        var open = new MenuFlyoutItem { Text = "打开洲鼠工坊" };
+        var open = new MenuFlyoutItem { Text = "打开四叶工坊" };
         open.Click += (_, _) => window.RestoreFromTray();
         var run = new MenuFlyoutItem { Text = "立即开始制造" };
         run.Click += (_, _) => runNow();

@@ -63,11 +63,11 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!-- 顶部圆角战术信号色条 -->
+            <!-- 顶部圆润糖果色条 -->
             <Border x:Name="AccentStrip"
                     Grid.Row="0"
-                    Height="3"
-                    Width="56"
+                    Height="4"
+                    Width="64"
                     HorizontalAlignment="Left"
                     CornerRadius="2"
                     Background="{ThemeResource FacilityTechBrush}"
@@ -89,11 +89,11 @@
                         <TextBlock Text="{x:Bind Model.Name, Mode=OneWay}"
                                    Style="{StaticResource CardTitleTextStyle}"
                                    VerticalAlignment="Center" />
-                        <Border CornerRadius="6"
+                        <Border CornerRadius="8"
                                 Background="{ThemeResource RatChipBackgroundBrush}"
                                 BorderBrush="{ThemeResource RatChipBorderBrush}"
                                 BorderThickness="1"
-                                Padding="5,1,5,1"
+                                Padding="6,1,6,1"
                                 VerticalAlignment="Center">
                             <TextBlock Text="{x:Bind Model.StationCode, Mode=OneWay}"
                                        Style="{StaticResource StationCodeTextStyle}" />
@@ -129,11 +129,11 @@
                                    TextTrimming="CharacterEllipsis"
                                    ToolTipService.ToolTip="{x:Bind Model.ItemName, Mode=OneWay}" />
                         <Border Grid.Column="1"
-                                CornerRadius="6"
+                                CornerRadius="8"
                                 Background="{ThemeResource RatGoldSoftBrush}"
                                 BorderBrush="{ThemeResource RatGoldBorderBrush}"
                                 BorderThickness="1"
-                                Padding="5,0,5,1"
+                                Padding="6,0,6,1"
                                 VerticalAlignment="Center"
                                 Visibility="{x:Bind Model.BatchQtyVisibility, Mode=OneWay}">
                             <TextBlock Text="{x:Bind Model.BatchQtyText, Mode=OneWay}"
@@ -171,7 +171,7 @@
                              Minimum="0"
                              Maximum="1"
                              Value="{x:Bind Model.ProgressValue, Mode=OneWay}"
-                             Height="6"
+                             Height="8"
                              VerticalAlignment="Center"
                              CornerRadius="{StaticResource TokenCornerBar}"
                              Background="{ThemeResource RatProgressTrackBrush}"

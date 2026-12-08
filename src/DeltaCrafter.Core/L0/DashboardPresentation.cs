@@ -187,8 +187,8 @@ public static class DashboardPresentation
             }
 
             string hint = pending > 0
-                ? $"遇伏已安全撤回不白给！{pending} 件成品已锁进 3×3 安全箱待上架队列，去运行日志看看现场留证吧。"
-                : "刚遇到点异常已按安全红线撤回暂停，避免任何误点，去运行日志看看现场截图吧。";
+                ? $"四叶嗅到一点异常，已先安全撤回不乱点！{pending} 件成品已锁进 3×3 安全箱待上架队列，去运行日志看看现场留证吧。"
+                : "四叶发现一点异常，已按安全红线先撤回暂停，绝不乱点，去运行日志看看现场截图吧。";
             return new(RatMood.Alert, "安全撤回", hint);
         }
 
@@ -203,9 +203,9 @@ public static class DashboardPresentation
             }
 
             string activeHint = autoSellEnabled
-                ? "暗号 1·1·3 已确认！四目夜视仪上线，正在特勤处静默收菜续造并前往交易行变现，请暂勿动鼠标。"
-                : "暗号 1·1·3 已确认！四目夜视仪上线，正在特勤处全速收菜续造，期间请暂勿动鼠标。";
-            return new(RatMood.Working, "潜行收菜中", activeHint);
+                ? "四叶出发值勤啦！正在特勤处乖乖收菜续造并前往交易行安全变现，期间请暂勿动鼠标。"
+                : "四叶出发值勤啦！正在特勤处全速收菜续造，期间请暂勿动鼠标。";
+            return new(RatMood.Working, "四叶值勤中", activeHint);
         }
 
         if (mode == EngineMode.WaitingSchedule)
@@ -215,8 +215,8 @@ public static class DashboardPresentation
                 return concise
                     ? new(RatMood.Watching, $"等待调度 · {pending} 件待卖",
                         $"已锁定下次执行时间，待上架队列暂存 {pending} 件成品，下轮自动前往交易行处理。")
-                    : new(RatMood.Watching, $"蹲点撤离 · {pending} 件在箱",
-                        $"已盯紧随机收菜窗口，3×3 安全箱货架锁存着 {pending} 件成品，下轮直入交易行安全变现。");
+                    : new(RatMood.Watching, $"乖乖守点 · {pending} 件在箱",
+                        $"四叶正盯着随机收菜窗口，3×3 安全箱货架锁存着 {pending} 件成品，下轮直入交易行安全变现。");
             }
 
             if (ready > 0)
@@ -225,7 +225,7 @@ public static class DashboardPresentation
                     ? new(RatMood.HappyLoot, $"{ready} 工位可领取",
                         $"检测到 {ready} 个工位已完工，到达随机窗口后将自动收取并续造。")
                     : new(RatMood.HappyLoot, $"{ready} 工位得吃就绪",
-                        $"出货啦！{ready} 个工位已完工待领，到点立刻进特勤处抱回仓库并续造下一轮。");
+                        $"出货啦！四叶闻到 {ready} 个工位完工的香味，到点立刻进特勤处抱回仓库并续造下一轮。");
             }
 
             if (crafting > 0)
@@ -234,12 +234,12 @@ public static class DashboardPresentation
                     ? new(RatMood.Watching, $"{crafting} 工位制造中",
                         $"{crafting} 个工位运行中，调度器将在完工后随机窗口内自动巡检，不打扰运行中游戏。")
                     : new(RatMood.Watching, $"{crafting} 工位稳产中",
-                        $"{crafting} 台印钞机静默运转中，随机窗口守点、绝不打扰对局，放心去零号大坝或航天摸金吧。");
+                        $"四叶正在帮你看护 {crafting} 台制造工位，随机窗口守点、绝不打扰对局，放心去摸金吧。");
             }
 
             return concise
                 ? new(RatMood.Watching, "等待巡检", "自动循环已开启，到点后将自动巡检特勤处四工位。")
-                : new(RatMood.Watching, "蹲点守候中", "自动循环已就位，暗号正常，到点自动进特勤处巡检四工位。");
+                : new(RatMood.Watching, "四叶守候中", "自动循环已就位，四叶正乖乖趴着等时间，到点自动进特勤处巡检四工位。");
         }
 
         // EngineMode.Idle
@@ -249,7 +249,7 @@ public static class DashboardPresentation
                 ? new(RatMood.Alert, $"{manual} 工位需人工",
                     $"有 {manual} 个工位标记为需人工处理（缺料或未解锁），处理后可恢复自动排产。")
                 : new(RatMood.Alert, $"{manual} 工位需处理",
-                    $"有 {manual} 个工位缺料或暂未解锁，等指挥官补齐整备后继续闷声攒哈夫币。");
+                    $"四叶发现有 {manual} 个工位缺料或暂未解锁，等指挥官补齐整备后继续攒哈夫币。");
         }
 
         if (ready > 0)
@@ -258,7 +258,7 @@ public static class DashboardPresentation
                 ? new(RatMood.HappyLoot, $"{ready} 工位可领取",
                     $"当前有 {ready} 个工位产物就绪，点击「开始制造」可立即收取并续造。")
                 : new(RatMood.HappyLoot, $"{ready} 工位可领取",
-                    $"特勤处有 {ready} 个工位出货得吃！点「开始制造」一键收取续造，稳稳落袋哈夫币。");
+                    $"特勤处有 {ready} 个工位出货得吃！点「开始制造」让四叶一键收取续造，稳稳落袋哈夫币。");
         }
 
         if (pending > 0)
@@ -267,7 +267,7 @@ public static class DashboardPresentation
                 ? new(RatMood.Watching, $"{pending} 件待上架",
                     $"待上架队列存有 {pending} 件已领取成品，下轮执行时将自动前往交易行补卖。")
                 : new(RatMood.Watching, $"安全箱 · {pending} 件待卖",
-                    $"3×3 安全箱货架锁存着 {pending} 件已领取成品，下轮执行自动直入交易行补卖变现。");
+                    $"3×3 安全箱货架锁存着 {pending} 件已领取成品，下轮执行让四叶直入交易行补卖变现。");
         }
 
         if (autoLoopEnabled)
@@ -276,14 +276,14 @@ public static class DashboardPresentation
                 ? new(RatMood.CozyIdle, "待命同步",
                     "自动循环已开启，点击「识别当前任务」同步特勤处状态后即可自动值守。")
                 : new(RatMood.CozyIdle, "待命巡检",
-                    "自动循环已开启，先点「识别当前任务」同步四工位倒计时，鼠鼠立刻接班值守。");
+                    "自动循环已开启，先点「识别当前任务」同步四工位倒计时，四叶立刻接班值守。");
         }
 
         return concise
             ? new(RatMood.CozyIdle, "空闲待命",
                 "四工位待命中。完成制造计划配置并开启自动循环即可按时自动收取与续造。")
-            : new(RatMood.CozyIdle, "蹲坑待命中",
-                "不跟六套猛攻队硬刚！配好制造计划并开启自动循环，局外 24h 稳稳攒哈夫币。");
+            : new(RatMood.CozyIdle, "趴窝待命中",
+                "配好制造计划并开启自动循环，让四叶在局外 24h 乖乖帮你稳稳攒哈夫币吧！");
     }
 
     /// <summary>

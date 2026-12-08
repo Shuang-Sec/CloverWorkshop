@@ -70,7 +70,7 @@ public sealed class AppHost : ICatalogSink, ICatalogLookup, IAppWindowGuard
             ?.InformationalVersion
             ?? typeof(AppHost).Assembly.GetName().Version?.ToString()
             ?? "0.0.0";
-        Log.Information("===== 洲鼠工坊 (DeltaCrafter-Fixed) 启动 v{Version:l} =====", appVersion);
+        Log.Information("===== 四叶工坊 (DeltaCrafter-Fixed) 启动 v{Version:l} =====", appVersion);
 
         Store = new JsonStoreBrick();
         // 默认数据表带修订号:构建里的默认表比本地副本新时,备份并替换本地副本,
@@ -291,7 +291,7 @@ public sealed class AppHost : ICatalogSink, ICatalogLookup, IAppWindowGuard
         OverviewVm?.RefreshState();
     }
 
-    /// <summary>侧边栏一键在深色（黑夜战术）与浅色（白昼简报）主题间切换并持久化。</summary>
+    /// <summary>侧边栏一键在深色（星夜四叶）与浅色（晴日四叶）主题间切换并持久化。</summary>
     public void ToggleLightDarkTheme(bool isCurrentlyDark)
     {
         Settings.Theme = isCurrentlyDark ? ThemeChoice.Light : ThemeChoice.Dark;

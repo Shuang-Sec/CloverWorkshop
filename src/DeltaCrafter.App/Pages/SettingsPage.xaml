@@ -15,9 +15,9 @@
             <StackPanel Grid.Column="1" Padding="24,12,24,20"
                         Spacing="9">
 
-                <controls:PageHeader Eyebrow="SYSTEM CONFIG // 终端绑定与防打扰设置"
+                <controls:PageHeader Eyebrow="🍀 工坊设置 · 绑定与外观偏好"
                                      Title="工坊设置"
-                                     Subtitle="绑定游戏窗口、调度防打扰策略、外观主题、电台风格与独立数据目录。" />
+                                     Subtitle="绑定游戏窗口、调度防打扰策略、外观主题、伴宠文案与独立数据目录。" />
 
                 <!-- 游戏 -->
                 <TextBlock Text="游戏绑定" Style="{StaticResource SectionHeadingTextStyle}" />
@@ -109,22 +109,22 @@
                 </controls:SettingCard>
 
                 <controls:SettingCard Glyph="&#xE771;" Header="外观主题"
-                                      Description="黑夜战术（深色）/ 白昼简报（浅色）/ 跟随 Windows 系统主题；侧边栏底部也支持一键切换。">
+                                      Description="星夜四叶（深色）/ 晴日四叶（浅色）/ 跟随 Windows 系统主题；侧边栏底部也支持一键切换。">
                     <controls:SettingCard.Slot>
                         <ComboBox SelectedIndex="{x:Bind Vm.ThemeIndex, Mode=TwoWay}" MinWidth="172">
                             <ComboBoxItem Content="跟随系统" />
-                            <ComboBoxItem Content="白昼简报（浅色）" />
-                            <ComboBoxItem Content="黑夜战术（深色）" />
+                            <ComboBoxItem Content="晴日四叶（浅色）" />
+                            <ComboBoxItem Content="星夜四叶（深色）" />
                         </ComboBox>
                     </controls:SettingCard.Slot>
                 </controls:SettingCard>
 
-                <controls:SettingCard Glyph="&#xE909;" Header="电台文案风格"
-                                      Description="鼠鼠电台保留《三角洲行动》鼠鼠文化黑话与 1·1·3 后勤播报；精简战术仅直述客观状态。">
+                <controls:SettingCard Glyph="&#xE909;" Header="伴宠文案风格"
+                                      Description="四叶萌宠保留轻松可爱的伴宠提醒气泡；精简直述仅显示客观运行状态。">
                     <controls:SettingCard.Slot>
                         <ComboBox SelectedIndex="{x:Bind Vm.CopyToneIndex, Mode=TwoWay}" MinWidth="172">
-                            <ComboBoxItem Content="鼠鼠电台（默认）" />
-                            <ComboBoxItem Content="精简战术" />
+                            <ComboBoxItem Content="四叶萌宠（默认）" />
+                            <ComboBoxItem Content="精简直述" />
                         </ComboBox>
                     </controls:SettingCard.Slot>
                 </controls:SettingCard>
@@ -151,8 +151,8 @@
                     </controls:SettingCard.Slot>
                 </controls:SettingCard>
 
-                <!-- 关于洲鼠工坊英雄卡 -->
-                <Border Style="{StaticResource HeroCardBorderStyle}" Padding="18,12,18,12" Margin="0,4,0,0">
+                <!-- 关于四叶工坊英雄卡 -->
+                <Border Style="{StaticResource HeroCardBorderStyle}" Padding="18,14,18,14" Margin="0,4,0,0">
                     <StackPanel Spacing="9">
                         <Grid ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
@@ -163,13 +163,13 @@
 
                             <Image Grid.Column="0"
                                    Source="ms-appx:///Assets/AppIcon.png"
-                                   Width="64"
-                                   Height="64"
+                                   Width="68"
+                                   Height="68"
                                    VerticalAlignment="Center" />
 
                             <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
                                 <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="6">
-                                    <TextBlock Text="洲鼠工坊 · DeltaRat Forge"
+                                    <TextBlock Text="四叶工坊 · DeltaCrafter"
                                                Style="{StaticResource SubtitleTextBlockStyle}"
                                                VerticalAlignment="Center" />
                                     <Border Style="{StaticResource GoldChipBorderStyle}" VerticalAlignment="Center">
@@ -182,13 +182,6 @@
                                     <controls:StatusBadge Text="{x:Bind Vm.OcrEngineBadgeText}"
                                                           Level="{x:Bind Vm.OcrEngineBadgeLevel}"
                                                           VerticalAlignment="Center" />
-                                    <Border Style="{StaticResource EmeraldChipBorderStyle}" VerticalAlignment="Center">
-                                        <TextBlock Text="暗号 1·1·3"
-                                                   FontFamily="Cascadia Mono, Consolas, Segoe UI"
-                                                   FontSize="11"
-                                                   Foreground="{ThemeResource RatEmeraldBrush}"
-                                                   FontWeight="SemiBold" />
-                                    </Border>
                                 </controls:WrapPanel>
                                 <TextBlock Text="{x:Bind Vm.OcrEngineStatusText}"
                                            Style="{StaticResource SecondaryTextStyle}" />
@@ -211,15 +204,15 @@
                                  Severity="{x:Bind Vm.UpdateSeverity, Mode=OneWay}" IsClosable="False"
                                  Message="{x:Bind Vm.UpdateStatus, Mode=OneWay}" />
 
-                        <!-- 三角洲鼠鼠文化 × 工程安全红线速查（紧凑可展开） -->
-                        <Expander Header="三角洲「鼠鼠文化」× 工程安全红线对照"
+                        <!-- 四叶守护机制 × 工程安全红线速查（紧凑可展开） -->
+                        <Expander Header="四叶守护机制 × 工程安全红线速查"
                                   HorizontalAlignment="Stretch"
                                   HorizontalContentAlignment="Stretch"
                                   CornerRadius="{StaticResource ControlCornerRadius}">
                             <StackPanel Spacing="6" Padding="2,4,2,2">
                                 <TextBlock Style="{StaticResource SecondaryTextStyle}">
-                                    <Run Text="• 暗号 1·1·3（哒·哒·哒哒哒）：" FontWeight="SemiBold" />
-                                    <Run Text="对应同帧探针复核、双票共识与未知页面 2h 自动避战暂停——绝不乱点、绝不打扰对局。" />
+                                    <Run Text="• 同帧安全护栏与零打扰：" FontWeight="SemiBold" />
+                                    <Run Text="每次观察与点击均执行同帧探针复核、双票共识与未知页面 2h 自动暂停——绝不乱点、绝不打扰对局。" />
                                 </TextBlock>
                                 <TextBlock Style="{StaticResource SecondaryTextStyle}">
                                     <Run Text="• 3×3 安全箱托管：" FontWeight="SemiBold" />

@@ -5,8 +5,8 @@ using Microsoft.UI.Xaml.Controls;
 namespace DeltaCrafter.App.Controls;
 
 /// <summary>
-/// 洲鼠工坊原创矢量战术鼠鼠伴宠视图。
-/// 配色与表情完全由 XAML VisualState + ThemeResource 控制，深浅色切换自动同步。
+/// 四叶工坊 Q 版卡通伴宠「四叶（Clover）」视图。
+/// 情绪原画与角标完全由 XAML VisualState + ThemeResource 控制，深浅色切换自动同步。
 /// </summary>
 public sealed partial class RatMascotView : UserControl
 {

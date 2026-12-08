@@ -10,11 +10,11 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- 沉浸式标题栏:整行为拖拽区(SetTitleBar),含战术鼠士气章图标、品牌名、版本胶囊、实时状态与 1·1·3 暗号灯条 -->
+        <!-- 沉浸式标题栏：整行为拖拽区(SetTitleBar)，含四叶卡通图标、品牌名、版本胶囊与实时状态 -->
         <Grid x:Name="AppTitleBar" Grid.Row="0" Background="Transparent" Padding="14,0,148,0"
               SizeChanged="OnTitleBarSizeChanged">
             <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
-                <Image Source="ms-appx:///Assets/AppIcon.png" Width="22" Height="22" />
+                <Image Source="ms-appx:///Assets/AppIcon.png" Width="24" Height="24" />
                 <TextBlock Text="{x:Bind BrandTitle, Mode=OneTime}"
                            VerticalAlignment="Center"
                            Style="{StaticResource BodyStrongTextBlockStyle}" />
@@ -30,26 +30,6 @@
                 </Border>
                 <controls:StatusBadge Text="{x:Bind Shell.StatusText, Mode=OneWay}"
                                       Level="{x:Bind Shell.StatusLevel, Mode=OneWay}" />
-                <!-- 三角洲鼠鼠 1·1·3 和平暗号微指示器（哒 · 哒 · 哒哒哒） -->
-                <Border x:Name="SignalChip"
-                        Style="{StaticResource EmeraldChipBorderStyle}"
-                        Padding="8,2,8,2"
-                        VerticalAlignment="Center"
-                        ToolTipService.ToolTip="《三角洲行动》鼠鼠和平暗号「哒 · 哒 · 哒哒哒」（1·1·3）：象征 100% 本地离线、同帧护栏、零误点。">
-                    <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
-                        <Ellipse Width="4.5" Height="4.5" Fill="{ThemeResource SignalDotPrimaryBrush}" />
-                        <Ellipse Width="4.5" Height="4.5" Fill="{ThemeResource SignalDotPrimaryBrush}" Margin="1,0,3,0" />
-                        <Ellipse Width="4.5" Height="4.5" Fill="{ThemeResource SignalDotSecondaryBrush}" />
-                        <Ellipse Width="4.5" Height="4.5" Fill="{ThemeResource SignalDotSecondaryBrush}" />
-                        <Ellipse Width="4.5" Height="4.5" Fill="{ThemeResource SignalDotAccentBrush}" />
-                        <TextBlock Text="1·1·3"
-                                   Margin="4,0,0,0"
-                                   FontFamily="Cascadia Mono, Consolas, Segoe UI"
-                                   FontSize="10.5"
-                                   FontWeight="SemiBold"
-                                   Foreground="{ThemeResource RatEmeraldBrush}" />
-                    </StackPanel>
-                </Border>
             </StackPanel>
         </Grid>
 
@@ -82,10 +62,10 @@
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>
                 <NavigationViewItem x:Name="ThemeToggleNavItem"
-                                    Content="切换浅色主题"
+                                    Content="晴日四叶（浅色）"
                                     Tag="toggle-theme"
                                     SelectsOnInvoked="False"
-                                    ToolTipService.ToolTip="在黑夜战术（深色）与白昼简报（浅色）主题间一键切换">
+                                    ToolTipService.ToolTip="在星夜四叶（深色）与晴日四叶（浅色）主题间一键切换">
                     <NavigationViewItem.Icon>
                         <FontIcon x:Name="ThemeToggleIcon" Glyph="&#xE706;" />
                     </NavigationViewItem.Icon>

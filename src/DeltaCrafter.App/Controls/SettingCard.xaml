@@ -11,11 +11,21 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <FontIcon Grid.Column="0"
-                      Glyph="{x:Bind Glyph, Mode=OneWay}"
-                      FontSize="18"
-                      VerticalAlignment="Center"
-                      Visibility="{x:Bind GlyphVisibility(Glyph), Mode=OneWay}" />
+            <Border Grid.Column="0"
+                    Width="36"
+                    Height="36"
+                    CornerRadius="12"
+                    Background="{ThemeResource RatEmeraldSoftBrush}"
+                    BorderBrush="{ThemeResource RatEmeraldBorderBrush}"
+                    BorderThickness="1"
+                    VerticalAlignment="Center"
+                    Visibility="{x:Bind GlyphVisibility(Glyph), Mode=OneWay}">
+                <FontIcon Glyph="{x:Bind Glyph, Mode=OneWay}"
+                          FontSize="16"
+                          Foreground="{ThemeResource RatEmeraldBrush}"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center" />
+            </Border>
 
             <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                 <TextBlock Text="{x:Bind Header, Mode=OneWay}"

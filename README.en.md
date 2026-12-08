@@ -4,25 +4,25 @@
   <a href="README.md"><b>🌐 简体中文</b></a> &nbsp;|&nbsp; <b>English</b>
 </p>
 
-<img src="docs/images/banner-hero.en.jpg" alt="DeltaRat Forge (DeltaCrafter-Fixed) — G.T.I. Black Site 24/7 Autonomous Logistics Terminal Banner" width="100%" />
+<img src="docs/images/banner-hero.en.jpg" alt="Clover Workshop (DeltaCrafter-Fixed) — Cute Cartoon Clover K9 Companion Banner" width="100%" />
 
 <br />
 
-<img src="docs/images/logo-mascot.png" alt="DeltaRat Forge G.T.I. Quad-NVG Stealth-Rat Tactical Morale Patch Emblem" width="88" />
+<img src="docs/images/logo-mascot.png" alt="Clover Workshop Cute Chibi K9 Clover Emblem" width="88" />
 
-# DeltaRat Forge · 洲鼠工坊
+# Clover Workshop · 四叶工坊
 
 **DeltaCrafter-Fixed** — 24/7 Local Offline Black Site Crafting, 3h Tekniq Alloy Profit Advisor & Safe Auction House Listing Assistant for *Delta Force* (Operations Mode)
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square)](#requirements--quick-start)
 [![Framework](https://img.shields.io/badge/.NET%208.0-WinUI%203%20Fluent-512BD4?style=flat-square&logo=dotnet)](#build--test-from-source)
 [![OCR](https://img.shields.io/badge/OCR-PP--OCRv5%20ONNX%20Offline-059669?style=flat-square)](#key-features)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-1163%20Passed-2EA043?style=flat-square)](#build--test-from-source)
-[![Version](https://img.shields.io/badge/Version-v0.5.0--fix.1-D97706?style=flat-square)](CHANGELOG.md)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-1170%20Passed-2EA043?style=flat-square)](#build--test-from-source)
+[![Version](https://img.shields.io/badge/Version-v0.5.0--fix.2-D97706?style=flat-square)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/License-MIT-3B82F6?style=flat-square)](LICENSE)
 
 <p>
-  <a href="#delta-force-rat-culture--engineering-philosophy">Rat Culture Philosophy</a> •
+  <a href="#cute-clover-k9-aesthetic--engineering-safeguards">Clover Design</a> •
   <a href="#live-desktop-ui-showcase">UI Showcase</a> •
   <a href="#verified-benchmarks">Benchmarks</a> •
   <a href="#end-to-end-closed-loop-architecture">Architecture</a> •
@@ -34,44 +34,42 @@
 
 </div>
 
-> **Project Attribution & Privacy Notice**: **DeltaRat Forge** (repository slug `DeltaCrafter-Fixed`) is an unofficial, community-maintained fork evolving from [ixekico/DeltaCrafting](https://github.com/ixekico/DeltaCrafting) `v0.4.0` (pinned upstream baseline `04b19179fb629bf6803dde1b17fd8857ba516d45`), preserving the upstream MIT License, copyright notices, and third-party license disclosures. This project is **not** an official game tool and **not** an official upstream release. All OCR inference, scheduling, and UI input automation run **100% locally offline** — zero account credentials, configs, or screenshots are ever uploaded. *(Note: Current UI anchors & recipe catalog target the Simplified Chinese *Delta Force* client.)*
+> **Project Attribution & Privacy Notice**: **Clover Workshop** (repository slug `DeltaCrafter-Fixed`) is an unofficial, community-maintained fork evolving from [ixekico/DeltaCrafting](https://github.com/ixekico/DeltaCrafting) `v0.4.0` (pinned upstream baseline `04b19179fb629bf6803dde1b17fd8857ba516d45`), preserving the upstream MIT License, copyright notices, and third-party license disclosures. This project is **not** an official game tool and **not** an official upstream release. All OCR inference, scheduling, and UI input automation run **100% locally offline** — zero account credentials, configs, or screenshots are ever uploaded. *(Note: Current UI anchors & recipe catalog target the Simplified Chinese *Delta Force* client.)*
 
 ---
 
-## *Delta Force* “Rat Culture” × Engineering Philosophy
+## Cute “Clover” K9 Aesthetic × Engineering Safeguards
 
-In *Delta Force* **Operations (烽火地带)**, **“Rat Culture” (鼠鼠文化)** is far more than a cute rodent mascot — it is an iconic extraction-shooter survival & economy ethos: skip the reckless full-Tier-6 Chad firefights at Space City bridge, trade the **1·1·3 peace signal** (`tap · tap · tap-tap-tap`) when crossing paths with fellow scavengers, tuck every red/gold rare straight into your **3×3 Safe Box**, and run your four **Black Site** crafting benches 24/7 as a steady **Tekniq Alloy (哈夫币)** printing press.
+Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partner of Support Operator **Rover (旅人)** in *Delta Force* — **Clover Workshop `v0.5.0-fix.2`** embraces a warm, clean, cute-cartoon visual identity while keeping every engineering safeguard rock-solid. Cluttered rotating radio banners and cipher buttons are gone, putting the spotlight squarely on Clover's reactive chibi expressions, live telemetry, the 3×3 Safe Box queue, and your four mirrored crafting stations.
 
-**DeltaRat Forge `v0.5.0-fix.1`** channels authentic Ahsarah rat culture directly into concrete engineering safeguards and a sleek G.T.I. tactical terminal aesthetic:
-
-| Community Culture Motif | Extraction Context | Engineering Reality Inside DeltaRat Forge |
+| Visual Motif & Gameplay Feature | What You See in the UI | Engineering Reality Under the Hood |
 | --- | --- | --- |
-| **Signal `1·1·3` (`哒·哒·哒哒哒`)** | Universal single-fire rhythm signaling “friendly rat, don't shoot” | Titlebar & morale-patch LED pulse bar; under the hood backed by **same-frame probe verification, dual-vote consensus & 2h auto-pause on unknown screens** — zero raid interruptions, zero blind clicks |
-| **3×3 Safe Box Vault** | High-value loot locked safely in your container even if a raid goes sideways | Live **3×3 Safe Box Pending-Sales Shelf** with 9-cell visual occupancy grid; backed by atomic `ScheduleState.PendingSales` disk checkpoints with per-item acknowledgment — crash/disconnect resilient, never double-sells |
-| **Hoarding Rat / Stinger Balanced / Fast-Extract / Self-Supply** | Different player doctrines: pure profit printing, sell ammo & keep medkits, rapid undercut liquidation, or budget-kit self-supply | Live **Rat Doctrine Badge** automatically derived from your real 4-station loadout (`囤囤鼠 · 印钞流` / `哈基蜂 · 均衡流` / `跑刀鼠 · 速出回血` / `卡战备 · 自给流`), with per-station **Auto-Sell vs Keep-in-Stash** switches |
-| **Tekniq Alloy Arbitrage** | Tracking market swings across optics, AP ammo, meds, and Tier-5 armor | Built-in **3h Tekniq Alloy Profit Board** (reads local cached feed, zero extra requests) + Overview **Estimated Hourly Yield** telemetry tile & per-station profit hints |
-| **“Time to Feast” (`得吃`) Ready Highlight** | The rush of pulling finished high-tier crafts out of the Black Site | Completed stations light up with a warm gold highlight frame, quad-tube GPNVG-18 morale-patch glow, and ruby rare-loot diamond indicator |
-| **Zero Vendor Quick-Sell Red Line** | Never accidentally dumping fresh AP ammo or Tier-5 vests to the Quartermaster for pennies | Direct navigation to **Auction House → Sell**, **gamma-independent dimmed-slot filtering**, and hard modal rejection of any vendor / recycle / bound text |
+| **Chibi K9 “Clover” (四叶) Companion** | Three-pose chibi wolfdog sticker wearing her signature sage-mint rescue vest & lucky four-leaf clover tag (Cozy Idle / Watching / Goggles Working) with reactive mood corner badges | `Controls/RatMascotView` transitions across 5 engine moods with selectable **Clover Cute / Concise** bubble copy in Settings |
+| **Sunny Clover Light & Starry Clover Dark** | Rounded pastel mint, honey-butter gold, strawberry coral, and sky-blue cards with one-click live sidebar switching | `Design/Tokens.xaml` enforces **105-key triple-theme parity** (`Dark` / `Light` / `HighContrast`) and zero clipping down to `520px` width |
+| **3×3 Safe Box Pending-Sales Shelf** | Live 9-cell occupancy badge + per-item pill chips showing collected items queued for listing | Backed by atomic `ScheduleState.PendingSales` disk checkpoints with per-item acknowledgment — crash/disconnect resilient, never double-sells |
+| **Doctrine Badge & 3h Profit Board** | Live playstyle badge derived from your real 4-station setup plus local 3h Hourly vs Total Tekniq profit board | Per-station **Auto-Sell vs Keep-in-Stash** switches and runtime-matched hourly yield estimation |
+| **Ready-to-Collect Warm Gold Highlight** | Completed stations light up with a sunny gold frame while Clover's badge sparkles with a ruby-gold loot gem | Near-expiry catch-up (`00:00:01 → ReadyToCollect`) prevents false failures and 30-minute backoff delays |
+| **Same-Frame Guards & Zero Vendor Sell** | Clean, focused action toolbar without distracting ticker text | Same-frame probe verification, dual-vote consensus, 2h auto-pause on unknown screens, direct Auction Sell entry, and hard vendor/bound rejection |
 
 ---
 
 ## Live Desktop UI Showcase
 
-> All five screenshots below are real WinUI 3 renders captured directly from the self-contained **DeltaRat Forge `v0.5.0-fix.1`** desktop app running inside an isolated `--data-dir` sandbox with anonymized market cache. The UI supports Windows 11 Mica material, unified G.T.I. tactical emerald/cyan control styling, one-click **Tactical Dark / Daylight Light** theme switching from the sidebar, and switchable **Rat Radio / Concise Tactical** copy tones.
+> All five screenshots below are real WinUI 3 renders captured directly from the self-contained **Clover Workshop `v0.5.0-fix.2`** desktop app running inside an isolated `--data-dir` sandbox with anonymized market cache. The UI supports Windows 11 Mica material, one-click **Sunny Clover (Light) / Starry Clover (Dark)** theme switching from the sidebar, and switchable **Clover Cute / Concise** companion copy.
 
-### 1. Black Site Command Overview — Dual Theme Preview
+### 1. Workshop Overview — Cute Cartoon Dual Theme Preview
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <b>Tactical Dark Theme (Overview Console)</b><br />
-      Quad-NVG stealth-rat morale patch, interactive <code>1·1·3</code> dispatch radio, 4-tile G.T.I. telemetry strip, 3×3 Safe Box pending-sales shelf, and 2×2 mirrored Black Site station cards.<br /><br />
-      <img src="docs/images/ui-overview-dark.png" alt="DeltaRat Forge v0.5.0-fix.1 Tactical Dark Overview UI" width="100%" />
+      <b>Sunny Clover Light Theme (Overview)</b><br />
+      Pastel clover-meadow hero card, reactive chibi Clover sticker, honey-butter CTA button, 4-tile telemetry strip, 3×3 Safe Box pending-sales shelf, and 2×2 mirrored station cards.<br /><br />
+      <img src="docs/images/ui-overview-light.png" alt="Clover Workshop v0.5.0-fix.2 Sunny Clover Light Overview UI" width="100%" />
     </td>
     <td width="50%" valign="top">
-      <b>Daylight Briefing Theme (Overview Console)</b><br />
-      AA+ high-contrast light palette with 100% 102-key token parity across Dark, Light, and High-Contrast dictionaries — instant live switching via the sidebar footer.<br /><br />
-      <img src="docs/images/ui-overview-light.png" alt="DeltaRat Forge v0.5.0-fix.1 Daylight Light Overview UI" width="100%" />
+      <b>Starry Clover Dark Theme (Overview)</b><br />
+      Cozy twilight mint-and-honey cartoon palette with 105-key triple-theme parity — instant live switching via the sidebar footer.<br /><br />
+      <img src="docs/images/ui-overview-dark.png" alt="Clover Workshop v0.5.0-fix.2 Starry Clover Dark Overview UI" width="100%" />
     </td>
   </tr>
 </table>
@@ -82,21 +80,21 @@ In *Delta Force* **Operations (烽火地带)**, **“Rat Culture” (鼠鼠文�
   <tr>
     <td width="50%" valign="top">
       <b>Crafting Plan &amp; Auction Rules (Dual-Column Rules + 3h Profit Board + 2×2 Stations)</b><br />
-      Side-by-side Hourly vs Total Tekniq profit feed with active-mode badges, searchable recipe picker, and independent per-station <b>Auto-Sell / Keep-in-Stash</b> emerald toggles.<br /><br />
-      <img src="docs/images/ui-plan-dark.png" alt="DeltaRat Forge Crafting Plan and 3h Profit Board UI" width="100%" />
+      Side-by-side Hourly vs Total Tekniq profit feed with active-mode badges, searchable recipe picker, and independent per-station <b>Auto-Sell / Keep-in-Stash</b> mint toggles.<br /><br />
+      <img src="docs/images/ui-plan-dark.png" alt="Clover Workshop Crafting Plan and 3h Profit Board UI" width="100%" />
     </td>
     <td width="50%" valign="top">
       <b>Live Telemetry Logs (Multi-Token AND Search + Active Toggle Pills)</b><br />
       Stateful one-click topic filters (Auction / OCR / Profit Feed / Plan / Warnings+), live theme-aware severity pills, visible-to-total counter badge, and diagnostic shortcuts.<br /><br />
-      <img src="docs/images/ui-logs-dark.png" alt="DeltaRat Forge Telemetry Log Page UI" width="100%" />
+      <img src="docs/images/ui-logs-dark.png" alt="Clover Workshop Telemetry Log Page UI" width="100%" />
     </td>
   </tr>
 </table>
 
-### 3. System Settings · Copy Tone Switch & Culture-to-Safety Reference
+### 3. System Settings · Cute Icon Badges & Safety Reference
 
 <div align="center">
-  <img src="docs/images/ui-settings-dark.png" alt="DeltaRat Forge Settings Page with Copy Tone Switch and Rat Culture Safety Reference" width="86%" />
+  <img src="docs/images/ui-settings-dark.png" alt="Clover Workshop Settings Page with Cute Icon Tiles and Clover Safety Reference" width="86%" />
 </div>
 
 ---
@@ -110,24 +108,24 @@ In *Delta Force* **Operations (烽火地带)**, **“Rat Culture” (鼠鼠文�
 | **Auction House Dimmed / Bound Slot Filter** | **0 / 160 bright false skips** · **39 / 39 (100%) dimmed skipped** | 6 real Auction House Sell screens (199 tiles) |
 | **Price-Change `(Sold Out)` Modal Detection** | **100% zero-misclick across 1440p / 1080p / 900p / 720p** | Dual-engine PP-OCRv5 & Windows OCR replay |
 | **Lobby ESC Drawer & Pharmacy Recipe Replay** | **13 / 13 ESC drawer hits** · **8 / 8 Pharmacy recipe hits** | Real failure captures + raid/friends negative frames |
-| **Automated Regression Test Suite** | **1163 Passed · 0 Failed · 0 Skipped** *(Release x64, 0 warnings)* | `DeltaCrafter.Core.Tests` + real ONNX integration tests |
+| **Automated Regression Test Suite** | **1170 Passed · 0 Failed · 0 Skipped** *(Release x64, 0 warnings)* | `DeltaCrafter.Core.Tests` + real ONNX integration tests |
 
 ---
 
 ## End-to-End Closed-Loop Architecture
 
 <div align="center">
-  <img src="docs/images/architecture-pipeline.en.svg" alt="DeltaRat Forge End-to-End Closed-Loop Architecture Diagram" width="100%" />
+  <img src="docs/images/architecture-pipeline.en.svg" alt="Clover Workshop End-to-End Closed-Loop Architecture Diagram" width="100%" />
 </div>
 
 ---
 
 ## Key Features
 
-### 1. 🎖️ G.T.I. Black Site WinUI 3 Fluent Desktop UI (`v0.5.0-fix.1`)
+### 1. 🍀 Cute Cartoon “Clover” WinUI 3 Fluent Desktop UI (`v0.5.0-fix.2`)
 
-- **Original Tactical Stealth-Rat Morale Patch**: Custom quad-tube GPNVG-18 stealth-rat unit patch icon (256px PNG + 7-size `16–256px` ICO) and reactive vector badge `RatMascotView` that transitions across `CozyIdle / Watching / Working / HappyLoot / Alert` with dynamic NVG optics, ruby loot diamond, and `1·1·3` signal LED bar. Unified G.T.I. tactical emerald/cyan control styling across toggles, navigation indicators, status badges, and links; full 102-key triple-theme parity (`Dark` / `Light` / `HighContrast`), one-click sidebar theme switcher, DPI-aware initial window scaling clamped to monitor `WorkArea`, and responsive layouts verified down to `520px` width.
-- **Mirrored 2×2 Black Site Dashboard & 3×3 Safe Box Shelf**: Mirrors the exact in-game 2×2 station order (`TECH-01` Tech Center, `WORK-02` Workbench, `PHARM-03` Pharmacy, `ARMOR-04` Armory) with per-station color accent bars, item-matched batch yield badges (`×150`, `×4`), runtime-accurate cached Tekniq profit hints, percentage progress bars, ready-to-collect warm gold borders, responsive 4→2×2 telemetry KPIs (dimmed when zero), and an interactive `1·1·3` radio dispatch bar (switchable to `Concise Tactical` mode in Settings).
+- **Chibi K9 “Clover” (四叶) Companion & Icon**: Custom chibi illustration of *Delta Force*'s Saarloos Wolfdog rescue dog Clover wearing her K9 vest and lucky four-leaf clover collar charm (256px PNG + 7-size `16–256px` ICO + three-pose reactive companion `RatMascotView` covering `CozyIdle / Watching / Working / HappyLoot / Alert`). Soft rounded pastel cartoon styling (`18px`/`22px` cards, plump honey-butter CTA, mint toggles, rounded icon badges) with 105-key triple-theme parity (`Light` / `Dark` / `HighContrast`), one-click sidebar theme switcher, DPI-aware initial window sizing clamped to monitor `WorkArea`, and responsive layouts verified down to `520px` width.
+- **Uncluttered 2×2 Workshop Dashboard & 3×3 Safe Box Shelf**: Removed rotating cipher/radio ticker clutter while keeping every practical showcase button and readout — mirrored in-game 2×2 station order (`TECH-01` Tech Center, `WORK-02` Workbench, `PHARM-03` Pharmacy, `ARMOR-04` Armory), per-station pastel accent bars, item-matched batch yield badges (`×150`, `×4`), runtime-accurate cached Tekniq profit hints, percentage progress bars, ready-to-collect warm gold borders, responsive 4→2×2 telemetry KPIs, and single-line safe live activity feed.
 - **3h Profit Board & Stateful Log Filtering**: Crafting Plan adapts to a 2-column rules header on wide windows, highlights active Hourly vs Total modes on the 4-station Profit Board straight from local cache, and offers per-station **Auto-Sell / Keep-in-Stash** switches; Log Page provides multi-token AND search, active-highlighted toggle filter pills, live theme-aware `LogLevelBadge` pills, visible-to-total counter badges, and empty-state reset.
 
 ### 2. 🧠 Dual-Engine Offline Deep-Learning OCR (`PP-OCRv5 ONNX` + Full-Chain CJK Normalization)
@@ -184,7 +182,7 @@ In *Delta Force* **Operations (烽火地带)**, **“Rat Culture” (鼠鼠文�
 
 ### 4-Step Setup
 
-1. **Build or Download**: Build `v0.5.0-fix.1` from source below (or download a package from [Releases](https://github.com/Shuang-Sec/DeltaCrafter-Fixed/releases) and verify its `.sha256`), extract completely into a dedicated folder, and launch `DeltaCrafter.Fixed.exe`.
+1. **Build or Download**: Build `v0.5.0-fix.2` from source below (or download a package from [Releases](https://github.com/Shuang-Sec/DeltaCrafter-Fixed/releases) and verify its `.sha256`), extract completely into a dedicated folder, and launch `DeltaCrafter.Fixed.exe`.
 2. **Bind Game**: Set the game/launcher executable path and bind the game window in **Settings**.
 3. **Sync First, Plan Second**: Automation and auto-sell are OFF by default. Click **Identify Current Tasks** on the Overview page to verify 4-station recognition, then configure each station on **Crafting Plan**.
 4. **Enable Automation Selectively**:
@@ -204,7 +202,7 @@ In *Delta Force* **Operations (烽火地带)**, **“Rat Culture” (鼠鼠文�
 Requires **.NET 8 SDK (`8.0.4xx`)** matching [global.json](global.json) and **PowerShell 7 (`pwsh`)**.
 
 ```powershell
-# 1. Restore, Release x64 build & full 1163-test suite
+# 1. Restore, Release x64 build & full 1170-test suite
 dotnet restore DeltaCrafter.sln --configfile nuget.config
 dotnet build DeltaCrafter.sln -c Release -p:Platform=x64 --no-restore
 dotnet test tests/DeltaCrafter.Core.Tests/DeltaCrafter.Core.Tests.csproj -c Release -p:Platform=x64 --no-build --no-restore
@@ -226,7 +224,7 @@ Architecture strictly follows **`UI (DeltaCrafter.App) → L3 → L2 → L1 → 
 | Document | Description |
 | --- | --- |
 | [README.md](README.md) | 简体中文主文档（完整中文介绍、双主题截图与架构图） |
-| [CHANGELOG.md](CHANGELOG.md) | Full changelog (Chinese) covering `v0.5.0-fix.1` and all historical engineering fixes |
+| [CHANGELOG.md](CHANGELOG.md) | Full changelog (Chinese) covering `v0.5.0-fix.2` and all historical engineering fixes |
 | [docs/验证记录.md](docs/验证记录.md) | Detailed unit test, offline replay, UI sandbox & overnight soak verification records |
 | [docs/构建与校准指南.md](docs/构建与校准指南.md) | Local self-contained build, default anchor/catalog tables & ROI calibration guide |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Layered architecture constraints, OCR rule standards & UI design rules |
@@ -237,7 +235,7 @@ Architecture strictly follows **`UI (DeltaCrafter.App) → L3 → L2 → L1 → 
 
 ## Scope, Safety Disclaimer & License
 
-- **Verification Boundaries**: All **1163** public tests use synthetic data, default templates, and redacted samples with zero personal accounts or private captures. Compatibility is not guaranteed across every DPI/resolution combination, future game UI changes, or third-party market feed changes.
+- **Verification Boundaries**: All **1170** public tests use synthetic data, default templates, and redacted samples with zero personal accounts or private captures. Compatibility is not guaranteed across every DPI/resolution combination, future game UI changes, or third-party market feed changes.
 - **Unsigned Binary Notice**: Self-contained packages are not commercially code-signed; Windows SmartScreen may warn about an unknown publisher. SHA-256 verifies file integrity only — inspect the source code and do not disable system security protections.
 - **Usage Risk**: Game UI automation may violate a game's Terms of Service and carries anti-cheat / account-action / virtual-item risk. This project contains zero anti-cheat bypass mechanisms and makes no guarantees of safety or profit.
 - **License**: Released under the [MIT License](LICENSE). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and `licenses/` for third-party attributions.
