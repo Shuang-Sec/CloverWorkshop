@@ -16,7 +16,7 @@
             <StackPanel Grid.Column="1" Padding="24,10,24,18"
                         Spacing="10">
 
-                <controls:PageHeader Eyebrow="🍀 选品与出货计划 · 利润小账本"
+                <controls:PageHeader Eyebrow="选品与出货计划 · 利润小账本"
                                      Title="制造计划与出货策略"
                                      Subtitle="为四个特勤处工位分配制造模式与交易行上架规则，所有改动即改即存、绝不漏记。">
                     <controls:PageHeader.RightSlot>

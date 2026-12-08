@@ -42,7 +42,9 @@
                         IsBackButtonVisible="Collapsed"
                         IsSettingsVisible="False"
                         SelectionChanged="OnNavSelectionChanged"
-                        ItemInvoked="OnNavItemInvoked">
+                        PaneOpening="OnNavPaneStateChanged"
+                        PaneClosing="OnNavPaneStateChanged"
+                        DisplayModeChanged="OnNavDisplayModeChanged">
             <NavigationView.MenuItems>
                 <NavigationViewItem Content="工坊总览" Tag="overview">
                     <NavigationViewItem.Icon>
@@ -60,16 +62,27 @@
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
+            <NavigationView.PaneFooter>
+                <!-- 标准 Button 暴露原生 InvokePattern，鼠标/键盘/屏幕阅读器与 UIA 均可稳定一键切换深浅主题 -->
+                <Button x:Name="ThemeToggleButton"
+                        Click="OnThemeToggleClicked"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        CornerRadius="8"
+                        Height="36"
+                        Margin="4,2,4,2"
+                        Padding="12,0,12,0"
+                        AutomationProperties.Name="晴日四叶（浅色）"
+                        ToolTipService.ToolTip="在星夜四叶（深色）与晴日四叶（浅色）主题间一键切换">
+                    <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                        <FontIcon x:Name="ThemeToggleIcon" Glyph="&#xE706;" FontSize="16" VerticalAlignment="Center" />
+                        <TextBlock x:Name="ThemeToggleLabel" Text="晴日四叶（浅色）" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </NavigationView.PaneFooter>
             <NavigationView.FooterMenuItems>
-                <NavigationViewItem x:Name="ThemeToggleNavItem"
-                                    Content="晴日四叶（浅色）"
-                                    Tag="toggle-theme"
-                                    SelectsOnInvoked="False"
-                                    ToolTipService.ToolTip="在星夜四叶（深色）与晴日四叶（浅色）主题间一键切换">
-                    <NavigationViewItem.Icon>
-                        <FontIcon x:Name="ThemeToggleIcon" Glyph="&#xE706;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
                 <NavigationViewItem Content="工坊设置" Tag="settings">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE713;" />

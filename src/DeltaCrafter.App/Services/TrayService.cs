@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
+using DeltaCrafter.Core.L0;
 using H.NotifyIcon;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -9,8 +10,9 @@ namespace DeltaCrafter.App.Services;
 
 /// <summary>
 /// 托盘图标与菜单。应用的常驻形态:窗口关闭只是隐藏,调度循环继续;
-/// 真正退出仅经托盘「退出」。若系统任务栏尚未就绪或不支持某些 Shell 接口,
-/// 优雅降级为无托盘模式并记录日志,绝不让辅助托盘阻断主窗口启动。
+/// 真正退出仅经托盘「退出」。使用按可执行路径与数据目录隔离的确定性 GUID，
+/// 避免并排升级目录或 --data-dir 沙盒触发 Shell_NotifyIcon 路径冲突；
+/// 优先使用原生 Fluent SecondWindow 菜单，不支持时静默回退 PopupMenu，绝不阻断主窗口启动。
 /// </summary>
 public sealed class TrayService : IDisposable
 {
@@ -19,9 +21,10 @@ public sealed class TrayService : IDisposable
     /// <summary>托盘图标是否成功注册到系统通知区。为 false 时关闭按钮不应隐藏窗口。</summary>
     public bool IsAvailable => _icon is not null;
 
-    public TrayService(MainWindow window, Action runNow, Action exit, ILogger? log = null)
+    public TrayService(MainWindow window, Action runNow, Action exit, string? dataRoot = null, ILogger? log = null)
     {
-        if (TryCreate(window, runNow, exit, ContextMenuMode.SecondWindow, out var icon, out var firstError))
+        Guid trayId = DashboardPresentation.ComputeTrayIconGuid(Environment.ProcessPath, dataRoot);
+        if (TryCreate(window, runNow, exit, trayId, ContextMenuMode.SecondWindow, out var icon, out var firstError))
         {
             _icon = icon;
             return;
@@ -29,8 +32,8 @@ public sealed class TrayService : IDisposable
 
         if (firstError is NotImplementedException)
         {
-            log?.Warning(firstError, "托盘菜单 SecondWindow 模式在当前系统环境不受支持，自动回退 PopupMenu。");
-            if (TryCreate(window, runNow, exit, ContextMenuMode.PopupMenu, out icon, out var fallbackError))
+            log?.Debug(firstError, "托盘菜单 SecondWindow 模式在当前系统环境不受支持，自动回退 PopupMenu。");
+            if (TryCreate(window, runNow, exit, trayId, ContextMenuMode.PopupMenu, out icon, out var fallbackError))
             {
                 _icon = icon;
                 return;
@@ -43,7 +46,7 @@ public sealed class TrayService : IDisposable
     }
 
     private static bool TryCreate(
-        MainWindow window, Action runNow, Action exit, ContextMenuMode mode,
+        MainWindow window, Action runNow, Action exit, Guid trayId, ContextMenuMode mode,
         out TaskbarIcon? created, out Exception? error)
     {
         TaskbarIcon? icon = null;
@@ -51,6 +54,7 @@ public sealed class TrayService : IDisposable
         {
             icon = new TaskbarIcon
             {
+                Id = trayId,
                 ToolTipText = "四叶工坊 · DeltaCrafter",
                 IconSource = new BitmapImage(new Uri("ms-appx:///Assets/AppIcon.ico")),
                 ContextMenuMode = mode,

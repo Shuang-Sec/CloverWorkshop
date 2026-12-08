@@ -17,7 +17,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square)](#requirements--quick-start)
 [![Framework](https://img.shields.io/badge/.NET%208.0-WinUI%203%20Fluent-512BD4?style=flat-square&logo=dotnet)](#build--test-from-source)
 [![OCR](https://img.shields.io/badge/OCR-PP--OCRv5%20ONNX%20Offline-059669?style=flat-square)](#key-features)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-1170%20Passed-2EA043?style=flat-square)](#build--test-from-source)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-1177%20Passed-2EA043?style=flat-square)](#build--test-from-source)
 [![Version](https://img.shields.io/badge/Version-v0.5.0--fix.2-D97706?style=flat-square)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/License-MIT-3B82F6?style=flat-square)](LICENSE)
 
@@ -45,7 +45,7 @@ Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partn
 | Visual Motif & Gameplay Feature | What You See in the UI | Engineering Reality Under the Hood |
 | --- | --- | --- |
 | **Chibi K9 “Clover” (四叶) Companion** | Three-pose chibi wolfdog sticker wearing her signature sage-mint rescue vest & lucky four-leaf clover tag (Cozy Idle / Watching / Goggles Working) with reactive mood corner badges | `Controls/RatMascotView` transitions across 5 engine moods with selectable **Clover Cute / Concise** bubble copy in Settings |
-| **Sunny Clover Light & Starry Clover Dark** | Rounded pastel mint, honey-butter gold, strawberry coral, and sky-blue cards with one-click live sidebar switching | `Design/Tokens.xaml` enforces **105-key triple-theme parity** (`Dark` / `Light` / `HighContrast`) and zero clipping down to `520px` width |
+| **Sunny Clover Light & Starry Clover Dark** | Rounded pastel mint, honey-butter gold, strawberry coral, and sky-blue cards (with cozy twilight-indigo dark surfaces) plus one-click live sidebar switching | `Design/Tokens.xaml` enforces **97-key zero-dead-token triple-theme parity** (`Dark` / `Light` / `HighContrast`), vector four-leaf clover headers, and zero clipping down to `520px` width |
 | **3×3 Safe Box Pending-Sales Shelf** | Live 9-cell occupancy badge + per-item pill chips showing collected items queued for listing | Backed by atomic `ScheduleState.PendingSales` disk checkpoints with per-item acknowledgment — crash/disconnect resilient, never double-sells |
 | **Doctrine Badge & 3h Profit Board** | Live playstyle badge derived from your real 4-station setup plus local 3h Hourly vs Total Tekniq profit board | Per-station **Auto-Sell vs Keep-in-Stash** switches and runtime-matched hourly yield estimation |
 | **Ready-to-Collect Warm Gold Highlight** | Completed stations light up with a sunny gold frame while Clover's badge sparkles with a ruby-gold loot gem | Near-expiry catch-up (`00:00:01 → ReadyToCollect`) prevents false failures and 30-minute backoff delays |
@@ -68,7 +68,7 @@ Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partn
     </td>
     <td width="50%" valign="top">
       <b>Starry Clover Dark Theme (Overview)</b><br />
-      Cozy twilight mint-and-honey cartoon palette with 105-key triple-theme parity — instant live switching via the sidebar footer.<br /><br />
+      Cozy twilight-indigo & pastel mint-honey cartoon palette with 97-key triple-theme parity — instant live switching via the accessible sidebar button.<br /><br />
       <img src="docs/images/ui-overview-dark.png" alt="Clover Workshop v0.5.0-fix.2 Starry Clover Dark Overview UI" width="100%" />
     </td>
   </tr>
@@ -108,7 +108,7 @@ Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partn
 | **Auction House Dimmed / Bound Slot Filter** | **0 / 160 bright false skips** · **39 / 39 (100%) dimmed skipped** | 6 real Auction House Sell screens (199 tiles) |
 | **Price-Change `(Sold Out)` Modal Detection** | **100% zero-misclick across 1440p / 1080p / 900p / 720p** | Dual-engine PP-OCRv5 & Windows OCR replay |
 | **Lobby ESC Drawer & Pharmacy Recipe Replay** | **13 / 13 ESC drawer hits** · **8 / 8 Pharmacy recipe hits** | Real failure captures + raid/friends negative frames |
-| **Automated Regression Test Suite** | **1170 Passed · 0 Failed · 0 Skipped** *(Release x64, 0 warnings)* | `DeltaCrafter.Core.Tests` + real ONNX integration tests |
+| **Automated Regression Test Suite** | **1177 Passed · 0 Failed · 0 Skipped** *(Release x64, 0 warnings)* | `DeltaCrafter.Core.Tests` + real ONNX integration tests |
 
 ---
 
@@ -124,7 +124,7 @@ Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partn
 
 ### 1. 🍀 Cute Cartoon “Clover” WinUI 3 Fluent Desktop UI (`v0.5.0-fix.2`)
 
-- **Chibi K9 “Clover” (四叶) Companion & Icon**: Custom chibi illustration of *Delta Force*'s Saarloos Wolfdog rescue dog Clover wearing her K9 vest and lucky four-leaf clover collar charm (256px PNG + 7-size `16–256px` ICO + three-pose reactive companion `RatMascotView` covering `CozyIdle / Watching / Working / HappyLoot / Alert`). Soft rounded pastel cartoon styling (`18px`/`22px` cards, plump honey-butter CTA, mint toggles, rounded icon badges) with 105-key triple-theme parity (`Light` / `Dark` / `HighContrast`), one-click sidebar theme switcher, DPI-aware initial window sizing clamped to monitor `WorkArea`, and responsive layouts verified down to `520px` width.
+- **Chibi K9 “Clover” (四叶) Companion & Icon**: Custom chibi illustration of *Delta Force*'s Saarloos Wolfdog rescue dog Clover wearing her K9 vest and lucky four-leaf clover collar charm (256px PNG + 7-size `16–256px` ICO + three-pose reactive companion `RatMascotView` covering `CozyIdle / Watching / Working / HappyLoot / Alert` with cartoon alert sweatdrop & theme-aware vector badges). Soft rounded pastel cartoon styling (`18px`/`22px` cards, plump honey-butter CTA, mint toggles, crisp vector clover headers, rounded icon badges) with 97-key zero-dead-token triple-theme parity (`Light` / `Dark` / `HighContrast`), accessible one-click sidebar theme switcher, path-isolated deterministic tray GUIDs, DPI-aware initial window sizing clamped to monitor `WorkArea`, and responsive layouts verified down to `520px` width.
 - **Uncluttered 2×2 Workshop Dashboard & 3×3 Safe Box Shelf**: Removed rotating cipher/radio ticker clutter while keeping every practical showcase button and readout — mirrored in-game 2×2 station order (`TECH-01` Tech Center, `WORK-02` Workbench, `PHARM-03` Pharmacy, `ARMOR-04` Armory), per-station pastel accent bars, item-matched batch yield badges (`×150`, `×4`), runtime-accurate cached Tekniq profit hints, percentage progress bars, ready-to-collect warm gold borders, responsive 4→2×2 telemetry KPIs, and single-line safe live activity feed.
 - **3h Profit Board & Stateful Log Filtering**: Crafting Plan adapts to a 2-column rules header on wide windows, highlights active Hourly vs Total modes on the 4-station Profit Board straight from local cache, and offers per-station **Auto-Sell / Keep-in-Stash** switches; Log Page provides multi-token AND search, active-highlighted toggle filter pills, live theme-aware `LogLevelBadge` pills, visible-to-total counter badges, and empty-state reset.
 
@@ -202,7 +202,7 @@ Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partn
 Requires **.NET 8 SDK (`8.0.4xx`)** matching [global.json](global.json) and **PowerShell 7 (`pwsh`)**.
 
 ```powershell
-# 1. Restore, Release x64 build & full 1170-test suite
+# 1. Restore, Release x64 build & full 1177-test suite
 dotnet restore DeltaCrafter.sln --configfile nuget.config
 dotnet build DeltaCrafter.sln -c Release -p:Platform=x64 --no-restore
 dotnet test tests/DeltaCrafter.Core.Tests/DeltaCrafter.Core.Tests.csproj -c Release -p:Platform=x64 --no-build --no-restore
@@ -235,7 +235,7 @@ Architecture strictly follows **`UI (DeltaCrafter.App) → L3 → L2 → L1 → 
 
 ## Scope, Safety Disclaimer & License
 
-- **Verification Boundaries**: All **1170** public tests use synthetic data, default templates, and redacted samples with zero personal accounts or private captures. Compatibility is not guaranteed across every DPI/resolution combination, future game UI changes, or third-party market feed changes.
+- **Verification Boundaries**: All **1177** public tests use synthetic data, default templates, and redacted samples with zero personal accounts or private captures. Compatibility is not guaranteed across every DPI/resolution combination, future game UI changes, or third-party market feed changes.
 - **Unsigned Binary Notice**: Self-contained packages are not commercially code-signed; Windows SmartScreen may warn about an unknown publisher. SHA-256 verifies file integrity only — inspect the source code and do not disable system security protections.
 - **Usage Risk**: Game UI automation may violate a game's Terms of Service and carries anti-cheat / account-action / virtual-item risk. This project contains zero anti-cheat bypass mechanisms and makes no guarantees of safety or profit.
 - **License**: Released under the [MIT License](LICENSE). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and `licenses/` for third-party attributions.

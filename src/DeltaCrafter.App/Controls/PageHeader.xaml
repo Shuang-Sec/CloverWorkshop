@@ -10,9 +10,24 @@
         </Grid.ColumnDefinitions>
 
         <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-            <TextBlock Text="{x:Bind Eyebrow, Mode=OneWay}"
-                       Style="{StaticResource TacticalEyebrowTextStyle}"
-                       Visibility="{x:Bind TextVisibility(Eyebrow), Mode=OneWay}" />
+            <StackPanel Orientation="Horizontal"
+                        Spacing="6"
+                        VerticalAlignment="Center"
+                        Visibility="{x:Bind TextVisibility(Eyebrow), Mode=OneWay}">
+                <!-- 纯矢量四叶草眉标徽记：避免不同 Windows 版本 Emoji 字体模糊或退化为方框 -->
+                <Viewbox Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center">
+                    <Canvas Width="24" Height="24">
+                        <Ellipse Canvas.Left="4" Canvas.Top="3.5" Width="8.2" Height="8.2" Fill="{ThemeResource CloverLeafPrimaryBrush}" />
+                        <Ellipse Canvas.Left="11.8" Canvas.Top="3.5" Width="8.2" Height="8.2" Fill="{ThemeResource CloverLeafSecondaryBrush}" />
+                        <Ellipse Canvas.Left="4" Canvas.Top="11.2" Width="8.2" Height="8.2" Fill="{ThemeResource CloverLeafSecondaryBrush}" />
+                        <Ellipse Canvas.Left="11.8" Canvas.Top="11.2" Width="8.2" Height="8.2" Fill="{ThemeResource CloverLeafPrimaryBrush}" />
+                        <Path Data="M 12,15 Q 11.2,19.5 14.2,22.2" Stroke="{ThemeResource CloverStemBrush}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Canvas>
+                </Viewbox>
+                <TextBlock Text="{x:Bind Eyebrow, Mode=OneWay}"
+                           Style="{StaticResource TacticalEyebrowTextStyle}"
+                           VerticalAlignment="Center" />
+            </StackPanel>
             <TextBlock Text="{x:Bind Title, Mode=OneWay}"
                        Style="{StaticResource TitleTextBlockStyle}" />
             <TextBlock Text="{x:Bind Subtitle, Mode=OneWay}"

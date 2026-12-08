@@ -141,7 +141,7 @@ public sealed partial class LogViewModel : ObservableObject
         ResetFilterVisibility = filteredToEmpty ? Visibility.Visible : Visibility.Collapsed;
         EmptyStateText = filteredToEmpty
             ? "当前筛选条件下没有匹配的日志记录，试试清空关键字或放宽日志等级。"
-            : "鼠鼠值班日志为空，执行制造或识别任务后动态会实时出现在这里。";
+            : "四叶值班日志为空，执行制造或识别任务后动态会实时出现在这里。";
     }
 
     private bool Passes(UiLogLine line)

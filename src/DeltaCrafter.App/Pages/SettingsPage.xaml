@@ -15,7 +15,7 @@
             <StackPanel Grid.Column="1" Padding="24,12,24,20"
                         Spacing="9">
 
-                <controls:PageHeader Eyebrow="🍀 工坊设置 · 绑定与外观偏好"
+                <controls:PageHeader Eyebrow="工坊设置 · 绑定与外观偏好"
                                      Title="工坊设置"
                                      Subtitle="绑定游戏窗口、调度防打扰策略、外观主题、伴宠文案与独立数据目录。" />
 

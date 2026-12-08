@@ -1,3 +1,4 @@
+using DeltaCrafter.Core.L0;
 using Serilog.Core;
 using Serilog.Events;
 
@@ -23,6 +24,7 @@ public sealed class UiLogSink : ILogEventSink
         if (logEvent.Exception is not null)
             message += " | " + logEvent.Exception.Message;
 
+        message = DashboardPresentation.SanitizeSingleLineLog(message);
         var line = new UiLogLine(logEvent.Timestamp, logEvent.Level, message);
         lock (_gate)
         {

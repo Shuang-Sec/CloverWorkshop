@@ -24,7 +24,7 @@ public static class Program
         }
         catch (Exception ex)
         {
-            Win32Dialogs.FatalError("洲鼠工坊 (DeltaCrafter-Fixed) 参数无效", ex.Message);
+            Win32Dialogs.FatalError("四叶工坊 (DeltaCrafter-Fixed) 参数无效", ex.Message);
             return 1;
         }
         string instanceKey = AppDataBrick.ResolveSingleInstanceKey(dataDir);

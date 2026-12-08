@@ -7,18 +7,18 @@
 - **版本迭代**：`Directory.Build.props` 升级至 `0.5.0-fix.2`（`AssemblyVersion` / `FileVersion` 同步 `0.5.0.2`），延续独立配置隔离 `%LocalAppData%\DeltaCrafterFixed` 与 `DeltaCrafter.Fixed.exe`，支持与旧版本并排部署、零迁移风险。
 - **《三角洲行动》军犬「四叶（Clover）」Q 版可爱卡通形象落地**：
   - 以支援型干员「旅人」身边的萨尔路斯猎狼犬搭档「四叶」为原型，绘制佩戴四叶草项圈吊牌与 K9 救援背心的三态 Q 版透明卡通原画（`CloverIdle.png` 待命微笑 / `CloverWatching.png` 乖乖守候 / `CloverWorking.png` 护目镜值勤），并生成全新 `AppIcon.png` / `docs/images/logo-mascot.png` 与 7 尺寸 `16–256px` `AppIcon.ico`；
-  - 重构 `Controls/RatMascotView.xaml` 为圆润双层糖果相框的 Q 版四叶动态伴宠贴纸，随 `CozyIdle / Watching / Working / HappyLoot / Alert` 实时切换三态原画与幸运四叶草 / 闪星 / 小宝石 / 惊叹号角标；同步更新 `DashboardPresentation.ResolveRatDialogue` 默认伴宠气泡文案为四叶口吻（彻底移除旧夜视仪与暗号术语，兼容既有枚举与配置）。
+  - 重构 `Controls/RatMascotView.xaml` 为圆润双层糖果相框的 Q 版四叶动态伴宠贴纸（贴底自然裁切、零底部悬空弧边，清理并对齐 `CloverWatching.png` 居中比例），随 `CozyIdle / Watching / Working / HappyLoot / Alert` 实时切换三态原画与全 `{ThemeResource}` 驱动的幸运四叶草 / 闪星 / 小宝石 / 卡通汗滴与惊叹号角标；同步更新 `DashboardPresentation.ResolveRatDialogue` 默认伴宠气泡文案为四叶口吻（彻底移除旧夜视仪与暗号术语，兼容既有枚举与配置）。
 - **全面切换软萌可爱卡通双主题设计体系**：
-  - `Design/Tokens.xaml` 升级为 **晴日四叶（奶油卡通浅色）/ 星夜四叶（暖夜卡通深色）/ 高对比度** **105 键三主题 100% 对等**色板（四叶草薄荷绿 × 奶油蜜糖黄 × 草莓珊瑚粉 × 晴空糖果蓝），全站圆角整体升级为更柔和圆润的 `12px / 18px / 22px` 与 `1.5px` 轻盈卡通描边；
-  - 浅色主按钮升级为高对比度（>10:1）蜜糖黄配深可可棕文字；`FacilityCard` 加粗顶部糖果色条与圆角进度条；`SettingCard` 左侧图标升级为圆角薄荷绿软萌徽章；四页眉标由冷硬军事等宽风格切换为轻松友好的 `🍀` 卡通眉标；侧边栏与设置页主题名称同步更新为「晴日四叶（浅色）/ 星夜四叶（深色）」。
+  - `Design/Tokens.xaml` 升级为 **晴日四叶（奶油卡通浅色）/ 星夜四叶（星靛粉彩卡通深色）/ 高对比度** **97 键三主题 100% 对等、零冗余死键**色板（清理全部旧夜视仪/暗号点阵死键，四叶草薄荷绿 × 奶油蜜糖黄 × 草莓珊瑚粉 × 晴空糖果蓝），全站圆角整体升级为更柔和圆润的 `12px / 18px / 22px` 与 `1.5px` 轻盈卡通描边；
+  - 浅色主按钮升级为高对比度（>10:1）蜜糖黄配深可可棕文字；`FacilityCard` 加粗顶部糖果色条与圆角进度条；`SettingCard` 左侧图标升级为圆角薄荷绿软萌徽章；`PageHeader` 改用跨系统锐利的**纯矢量四叶草图标**替代 Emoji 眉标；侧边栏底部主题切换升级为原生支持 UIA `InvokePattern` 与 `520px` 紧凑居中对齐的 `Button`，并同步修复 `Program.cs` 与 `LogViewModel.cs` 残留旧品牌文案。
 - **精简界面复杂元素，保留全部实用文案与功能按钮**：
   - 彻底移除总览英雄卡底部复杂的「对暗号」滚动电台行与 `[↻ 对暗号]` 按钮（同步清理 `OverviewViewModel` 无用状态，同时保留 `L0` 纯函数向后兼容）；
   - 移除主窗口标题栏与设置页关于卡中的 `1·1·3` 暗号点阵胶囊，使顶栏与关于卡更清爽直观；
-  - 完整保留所有核心操作按钮、流派徽章、四联遥测 KPI、3×3 安全箱货架、2×2 工位卡片、3h 哈夫币行情速览与运行日志多词筛选；修复 `OverviewViewModel.PushLog` 多行异常日志导致总览底部值班动态折行截断的隐患。
+  - 完整保留所有核心操作按钮、流派徽章、四联遥测 KPI、3×3 安全箱货架、2×2 工位卡片、3h 哈夫币行情速览与运行日志多词筛选；在 `DashboardPresentation` 新增 `SanitizeSingleLineLog`（接入 `UiLogSink` 与 `OverviewViewModel`，根治 WinRT/COM 多行异常撕裂运行日志与总览动态的问题）与 `ComputeTrayIconGuid`（`TrayService` 按可执行文件路径与数据目录生成确定性 GUID，彻底规避并排升级目录或 `--data-dir` 沙盒触发 Windows `Shell_NotifyIcon` 路径绑定冲突；并支持 `--no-tray` 沙盒调试参数）。
 - **双语 GitHub 主页、卡通横幅、架构图与实拍截图同步焕新**：
-  - 重绘中英文四叶萌宠卡通横幅（`docs/images/banner-hero.jpg` / `banner-hero.en.jpg`）与浅粉彩卡通闭环架构图（`docs/images/architecture-pipeline.svg` / `architecture-pipeline.en.svg`）；
-  - 实机启动独立 `--data-dir` 沙盒并经中性盘符映射重拍全套 **5 张零裁切、零本地绝对路径** 的真实 WinUI 3 界面截图，同步更新 `README.md` 与 `README.en.md`。
-- **验证**：单元测试累计 **1170 通过、0 失败、0 跳过**（Release x64 零警告零错误，新增 7 项四叶伴宠文案回归用例）；`Tokens.xaml` **105 键**三主题 100% 对等；独立 `--data-dir` 沙盒纯 UIA 自动化验收通过（断言无 `对暗号`/`1·1·3`/`G.T.I. BLACK SITE` 残留、全部操作按钮与四工位齐全、日志 `# OCR 识别` 快捷筛选实测生效、晴日四叶 ↔ 星夜四叶实时主题切换与侧边栏同步生效、`640px` / `520px` 窄窗零裁切）；`Test-ReleasePrivacy.ps1` `Source` 与 `Package` 双模式隐私扫描通过。
+  - 重绘中英文四叶萌宠卡通横幅（`docs/images/banner-hero.jpg` / `banner-hero.en.jpg`）与浅粉彩卡通闭环架构图（`docs/images/architecture-pipeline.svg` / `architecture-pipeline.en.svg`，全矢量四叶草零 Emoji 依赖）；
+  - 实机启动独立 `--data-dir` 沙盒并经中性盘符映射重拍全套 **5 张零裁切、零告警干扰、零本地绝对路径** 的真实 WinUI 3 界面截图，同步更新 `README.md` 与 `README.en.md`。
+- **验证**：单元测试累计 **1177 通过、0 失败、0 跳过**（Release x64 零警告零错误，新增四叶伴宠文案、多行日志规整与托盘路径隔离 GUID 回归用例）；`Tokens.xaml` **97 键**三主题 100% 对等且 0 冗余死键；独立 `--data-dir` 沙盒纯 UIA 实机自动化验收通过（断言无 `对暗号`/`1·1·3`/`洲鼠工坊`/`鼠鼠值班` 残留、全部操作按钮与四工位齐全、日志 `# OCR 识别` 快捷筛选与清空态生效、侧边栏主题切换按钮原生 `InvokePattern` 在宽窗与 `520px` 紧凑窗均实现实时双主题切换与配置落盘、实拍验收 `CozyIdle`/`Watching`/`HappyLoot`/`Alert` 四种情绪与精简文案风格）；`Test-ReleasePrivacy.ps1` `Source` 与 `Package` 双模式隐私扫描通过。
 
 ## [0.5.0-fix.1] - 2026-12-07
 

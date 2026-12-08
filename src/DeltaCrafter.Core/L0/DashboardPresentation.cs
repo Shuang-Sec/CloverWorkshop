@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace DeltaCrafter.Core.L0;
 
@@ -85,7 +87,7 @@ public sealed record BlackSiteTelemetry(
 public sealed record RatRadioDispatch(string Tag, string Text);
 
 /// <summary>
-/// 洲鼠工坊（DeltaRat Forge）界面展示纯函数。
+/// 四叶工坊（DeltaCrafter-Fixed）界面展示纯函数。
 /// 保持零 UI 框架依赖，便于单元测试完整覆盖全部状态与边界输入。
 /// </summary>
 public static class DashboardPresentation
@@ -779,5 +781,67 @@ public static class DashboardPresentation
         int total = Math.Max(0, totalCount);
         int visible = Math.Clamp(visibleCount, 0, total);
         return visible == total ? $"共 {total} 条" : $"显示 {visible} / {total} 条";
+    }
+
+    /// <summary>
+    /// 将包含多行换行（如 WinRT/COM 异常中的 \r\n\r\n）的界面日志文本压平为单行，
+    /// 避免总览动态截断或运行日志页出现空白行撕裂；原始磁盘日志文件不受影响。
+    /// </summary>
+    public static string SanitizeSingleLineLog(string? message)
+    {
+        if (string.IsNullOrEmpty(message))
+            return "";
+        if (!message.Contains('\r') && !message.Contains('\n'))
+            return message;
+
+        var sb = new StringBuilder(message.Length);
+        bool prevWasSpace = false;
+        foreach (char c in message)
+        {
+            if (c is '\r' or '\n')
+            {
+                if (sb.Length > 0 && !prevWasSpace)
+                {
+                    sb.Append(' ');
+                    prevWasSpace = true;
+                }
+                continue;
+            }
+            if (c == ' ' && prevWasSpace)
+                continue;
+            sb.Append(c);
+            prevWasSpace = c == ' ';
+        }
+        return sb.ToString().TrimEnd();
+    }
+
+    /// <summary>
+    /// 按可执行文件路径与数据目录生成确定性托盘 GUID（RFC 4122 v5 风格）。
+    /// Windows Shell_NotifyIcon 会将托盘 GUID 绑定到首次注册的可执行文件路径：
+    /// 并排升级目录（如 0.5.0-fix.1 → 0.5.0-fix.2）或使用 --data-dir 沙盒时，
+    /// 若复用固定程序集 GUID 会导致 Shell_NotifyIcon 拒绝注册（TryCreate failed）。
+    /// 同一目录重复启动始终返回相同 GUID，保留系统托盘固定偏好。
+    /// </summary>
+    public static Guid ComputeTrayIconGuid(string? processPath, string? dataRoot)
+    {
+        string normExe = NormalizePathKey(processPath);
+        string normData = NormalizePathKey(dataRoot);
+        string seed = $"DeltaCrafterFixed.Tray|{normExe}|{normData}";
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(seed));
+        byte[] guidBytes = new byte[16];
+        Array.Copy(hash, guidBytes, 16);
+        guidBytes[6] = (byte)((guidBytes[6] & 0x0F) | 0x50); // version 5
+        guidBytes[8] = (byte)((guidBytes[8] & 0x3F) | 0x80); // RFC 4122 variant
+        return new Guid(guidBytes);
+    }
+
+    private static string NormalizePathKey(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return "";
+        string trimmed = path.Trim().TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        try { trimmed = Path.GetFullPath(trimmed).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar); }
+        catch { /* 保持原样归一化，绝不因异常路径阻断托盘初始化 */ }
+        return trimmed.ToUpperInvariant();
     }
 }

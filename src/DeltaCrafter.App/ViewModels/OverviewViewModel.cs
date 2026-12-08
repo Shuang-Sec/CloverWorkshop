@@ -231,7 +231,7 @@ public sealed partial class OverviewViewModel : ObservableObject
     private void PushLog(UiLogLine line)
     {
         if (line.Level < LogEventLevel.Information) return;
-        string singleLine = (line.Message ?? "").Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' ');
+        string singleLine = DashboardPresentation.SanitizeSingleLineLog(line.Message);
         RecentLogs.Add($"{line.At:HH:mm:ss}  {singleLine}");
         while (RecentLogs.Count > 4) RecentLogs.RemoveAt(0);
         EmptyLogsVisibility = RecentLogs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;

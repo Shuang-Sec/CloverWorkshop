@@ -279,10 +279,14 @@ public sealed class AppHost : ICatalogSink, ICatalogLookup, IAppWindowGuard
         _theme = new ThemeService(window);
         _theme.Apply(Settings.Theme);
         SettingsVm = new SettingsViewModel(this, _theme);
-        _tray = new TrayService(window,
-            runNow: () => _ = Task.Run(() => Coordinator.RunOnceAsync("托盘触发", CancellationToken.None)),
-            exit: window.RequestExit,
-            log: Log);
+        if (!Environment.GetCommandLineArgs().Contains("--no-tray", StringComparer.OrdinalIgnoreCase))
+        {
+            _tray = new TrayService(window,
+                runNow: () => _ = Task.Run(() => Coordinator.RunOnceAsync("托盘触发", CancellationToken.None)),
+                exit: window.RequestExit,
+                dataRoot: Paths.Root,
+                log: Log);
+        }
     }
 
     public void SaveSettings()

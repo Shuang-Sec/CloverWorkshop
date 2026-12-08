@@ -16,7 +16,7 @@
             <StackPanel Grid.Column="1" Padding="24,6,24,12"
                         Spacing="7">
 
-                <controls:PageHeader Eyebrow="🍀 四叶特勤小窝 · 阿萨拉后勤工坊"
+                <controls:PageHeader Eyebrow="四叶特勤小窝 · 阿萨拉后勤工坊"
                                      Title="特勤工坊总览"
                                      Subtitle="实时守护四工位收菜续造、3h 哈夫币利润选品与交易行安全变现。">
                     <controls:PageHeader.RightSlot>

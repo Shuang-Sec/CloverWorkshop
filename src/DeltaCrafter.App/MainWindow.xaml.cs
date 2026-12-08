@@ -5,6 +5,7 @@ using DeltaCrafter.App.ViewModels;
 using DeltaCrafter.Core.L0;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
@@ -53,6 +54,7 @@ public sealed partial class MainWindow : Window
         }
         TitleBarHelper.ApplyButtonColors(this);
         UpdateThemeToggleVisual();
+        SyncThemeToggleLayout(Nav.IsPaneOpen);
 
         Nav.SelectedItem = Nav.MenuItems[0];
     }
@@ -108,20 +110,34 @@ public sealed partial class MainWindow : Window
             ContentFrame.Navigate(page);
     }
 
-    private void OnNavItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+    private void OnThemeToggleClicked(object sender, RoutedEventArgs e)
     {
-        if (args.InvokedItemContainer is NavigationViewItem { Tag: "toggle-theme" })
-        {
-            bool isDark = Content is FrameworkElement root && root.ActualTheme == ElementTheme.Dark;
-            AppHost.Current.ToggleLightDarkTheme(isDark);
-            UpdateThemeToggleVisual();
-        }
+        bool isDark = Content is FrameworkElement root && root.ActualTheme == ElementTheme.Dark;
+        AppHost.Current.ToggleLightDarkTheme(isDark);
+        UpdateThemeToggleVisual();
+    }
+
+    private void OnNavPaneStateChanged(NavigationView sender, object args) =>
+        SyncThemeToggleLayout(args is not NavigationViewPaneClosingEventArgs);
+
+    private void OnNavDisplayModeChanged(NavigationView sender, NavigationViewDisplayModeChangedEventArgs args) =>
+        SyncThemeToggleLayout(sender.IsPaneOpen);
+
+    private void SyncThemeToggleLayout(bool paneOpen)
+    {
+        ThemeToggleLabel.Visibility = paneOpen ? Visibility.Visible : Visibility.Collapsed;
+        ThemeToggleButton.Width = paneOpen ? double.NaN : 40;
+        ThemeToggleButton.HorizontalAlignment = paneOpen ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        ThemeToggleButton.HorizontalContentAlignment = paneOpen ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+        ThemeToggleButton.Padding = paneOpen ? new Thickness(12, 0, 12, 0) : new Thickness(0);
     }
 
     private void UpdateThemeToggleVisual()
     {
         bool isDark = Content is FrameworkElement root && root.ActualTheme == ElementTheme.Dark;
-        ThemeToggleNavItem.Content = isDark ? "晴日四叶（浅色）" : "星夜四叶（深色）";
+        string label = isDark ? "晴日四叶（浅色）" : "星夜四叶（深色）";
+        ThemeToggleLabel.Text = label;
+        AutomationProperties.SetName(ThemeToggleButton, label);
         ThemeToggleIcon.Glyph = isDark ? "\uE706" : "\uE708";
     }
 

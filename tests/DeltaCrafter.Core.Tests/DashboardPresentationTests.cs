@@ -735,6 +735,41 @@ public class DashboardPresentationTests
         Assert.DoesNotContain("-", d.BubbleText);
     }
 
+    [Theory]
+    [InlineData(null, "")]
+    [InlineData("", "")]
+    [InlineData("单行正常日志", "单行正常日志")]
+    [InlineData("托盘回退。 | 尚未实现\r\n\r\nSetShownInSwitchers failed.", "托盘回退。 | 尚未实现 SetShownInSwitchers failed.")]
+    [InlineData("Line1\nLine2\r\n  Line3\r\n", "Line1 Line2 Line3")]
+    [InlineData("\r\n\nLeadingNewlines", "LeadingNewlines")]
+    public void SanitizeSingleLineLog_collapses_embedded_newlines_cleanly(string? raw, string expected)
+    {
+        Assert.Equal(expected, DashboardPresentation.SanitizeSingleLineLog(raw));
+    }
+
+    [Fact]
+    public void ComputeTrayIconGuid_is_deterministic_case_insensitive_and_isolated_by_path_and_data_dir()
+    {
+        var g1 = DashboardPresentation.ComputeTrayIconGuid(
+            @"C:\Apps\DeltaCrafter-0.5.0-fix.2\DeltaCrafter.Fixed.exe",
+            @"C:\Users\demo\AppData\Local\DeltaCrafterFixed");
+        var g2 = DashboardPresentation.ComputeTrayIconGuid(
+            @"c:\apps\deltacrafter-0.5.0-fix.2\deltacrafter.fixed.exe",
+            @"C:\Users\demo\AppData\Local\DeltaCrafterFixed\");
+        var gOtherVersion = DashboardPresentation.ComputeTrayIconGuid(
+            @"C:\Apps\DeltaCrafter-0.5.0-fix.1\DeltaCrafter.Fixed.exe",
+            @"C:\Users\demo\AppData\Local\DeltaCrafterFixed");
+        var gSandbox = DashboardPresentation.ComputeTrayIconGuid(
+            @"C:\Apps\DeltaCrafter-0.5.0-fix.2\DeltaCrafter.Fixed.exe",
+            @"C:\Temp\sandbox-profile");
+
+        Assert.NotEqual(Guid.Empty, g1);
+        Assert.Equal(g1, g2);
+        Assert.NotEqual(g1, gOtherVersion);
+        Assert.NotEqual(g1, gSandbox);
+        Assert.NotEqual(gOtherVersion, gSandbox);
+    }
+
     private sealed class FixedClock(DateTimeOffset now) : IClock
     {
         public DateTimeOffset Now { get; } = now;
