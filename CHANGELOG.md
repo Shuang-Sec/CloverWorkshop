@@ -1,5 +1,22 @@
 # 更新日志
 
+## [0.6.0] - 2026-12-08
+
+### 品牌全面同步为「四叶工坊 · Clover Workshop」、项目主页深度焕新与 Windows 一键安装包正式发布
+
+- **品牌名称、GitHub 仓库与程序元数据全链路深度同步**：
+  - 正式统一项目名称为 **「四叶工坊 · Clover Workshop」**，GitHub 仓库由 `Shuang-Sec/DeltaCrafter-Fixed` 更名为 **`Shuang-Sec/CloverWorkshop`**（GitHub 自动保留历史 URL 与 Git 克隆永久重定向），同步更新 GitHub 仓库 About 介绍、Topics 标签与最新正式 Release；
+  - `Directory.Build.props` 升级至正式语义版本 **`0.6.0`**（`AssemblyVersion` / `FileVersion` 同步 `0.6.0.0`，`Product` 升级为 `四叶工坊 · Clover Workshop`）；
+  - 全面统一应用内标题栏与窗口标题（`四叶工坊 · Clover Workshop v0.6.0`）、系统托盘提示、启动日志、致命错误弹窗、设置页关于英雄卡、`SettingsViewModel` GitHub 主页入口与 `UpdateService` 手动下载指引至 `Shuang-Sec/CloverWorkshop`；
+  - **100% 保持老用户数据与运行隔离向后兼容**：数据目录严格沿用 `%LocalAppData%\DeltaCrafterFixed`、单实例互斥键沿用 `DeltaCrafterFixed-Main`、开机自启计划任务沿用 `DeltaCrafterFixed-AutoStart`、主程序名沿用 `DeltaCrafter.Fixed.exe`，原 `DeltaCrafter-Fixed` 用户升级零配置丢失。
+- **全新 Inno Setup 6 Windows 图形安装包正式发布（安装包 + 便携版双分发）**：
+  - 新增 `installer/CloverWorkshop.iss`、原创 MIT 许可简体中文向导语言包 `installer/ChineseSimplified.isl`、中英双语安装前说明（`info-before-zh.txt` / `info-before-en.txt`）及四叶萌宠向导侧栏/角标视觉资源（`wizard-banner.bmp` / `wizard-small.bmp`），并完整收录 `licenses/InnoSetup-6.7.3-LICENSE.txt` 至 `THIRD-PARTY-NOTICES.md`；
+  - 安装包（`CloverWorkshop-0.6.0-win-x64-Setup.exe`）采用 `lzma2/max` 固态压缩，支持简体中文 / English 双语自动适配、免安装期 UAC 干扰的当前用户默认安装（`%LocalAppData%\Programs\CloverWorkshop`，同时支持 `/ALLUSERS` 机器级安装）、自动创建桌面与开始菜单快捷方式、固定 `AppId` 平滑覆盖升级、`shellexec` 提权启动主程序，以及**卸载绝不删除 `%LocalAppData%\DeltaCrafterFixed` 个人数据**的强保护；
+  - 升级 `scripts/build-release.ps1` 与 `scripts/Test-ReleasePrivacy.ps1`：按版本隔离输出至 `artifacts/v<Version>/`，一次构建同时产出 `Setup.exe` 与 `Portable.zip` 及各自 `.sha256`，并对源码目录（含 `installer/`）、展开目录、便携 ZIP 与最终 `Setup.exe` 执行全量隐私脱敏扫描（支持 `-SkipInstaller` 按需仅出便携版）。
+- **项目介绍、视觉横幅、架构图与实拍截图全面更新**：
+  - 深度重写优化 `README.md` 与 `README.en.md` 项目介绍，新增顶栏「一键下载与安装（Setup.exe / Portable.zip）」对比引导与老用户无痛升级说明，同步更新 `CONTRIBUTING.md`、`SECURITY.md`、`THIRD-PARTY-NOTICES.md`、`docs/构建与校准指南.md` 与 `docs/验证记录.md`；
+  - 重绘中英文 `v0.6.0` 四叶萌宠卡通横幅（`docs/images/banner-hero.jpg` / `banner-hero.en.jpg`）、更新中英双语架构图（`architecture-pipeline.svg` / `architecture-pipeline.en.svg`），并在独立中性盘符 `--data-dir` 沙盒中实机重拍全套 **5 张 `v0.6.0` 真实 WinUI 3 界面截图**。
+
 ## [0.5.0-fix.2] - 2026-12-08
 
 ### 可爱卡通「四叶（Clover）」全面视觉焕新与总览界面精简

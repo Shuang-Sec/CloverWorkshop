@@ -4,7 +4,7 @@
   <a href="README.md"><b>🌐 简体中文</b></a> &nbsp;|&nbsp; <b>English</b>
 </p>
 
-<img src="docs/images/banner-hero.en.jpg" alt="Clover Workshop (DeltaCrafter-Fixed) — Cute Cartoon Clover K9 Companion Banner" width="100%" />
+<img src="docs/images/banner-hero.en.jpg" alt="Clover Workshop — Cute Cartoon Clover K9 Companion Banner" width="100%" />
 
 <br />
 
@@ -12,29 +12,47 @@
 
 # Clover Workshop · 四叶工坊
 
-**DeltaCrafter-Fixed** — 24/7 Local Offline Black Site Crafting, 3h Tekniq Alloy Profit Advisor & Safe Auction House Listing Assistant for *Delta Force* (Operations Mode)
+**24/7 Local Offline Black Site Crafting Companion for *Delta Force* (Operations Mode)**  
+3h Tekniq Alloy Profit Advisor · Safe Auction House Auto-Sell (Zero Vendor Sell) · Built-in PP-OCRv5 ONNX · Cute Clover WinUI 3
 
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square)](#requirements--quick-start)
-[![Framework](https://img.shields.io/badge/.NET%208.0-WinUI%203%20Fluent-512BD4?style=flat-square&logo=dotnet)](#build--test-from-source)
+[![Latest Release](https://img.shields.io/badge/Release-v0.6.0-D97706?style=flat-square)](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest)
+[![Installer](https://img.shields.io/badge/Package-Windows%20Setup%20%26%20Portable-10B981?style=flat-square)](#download--install)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square)](#download--install)
+[![Framework](https://img.shields.io/badge/.NET%208.0-WinUI%203%20Fluent-512BD4?style=flat-square&logo=dotnet)](#build--package-from-source)
 [![OCR](https://img.shields.io/badge/OCR-PP--OCRv5%20ONNX%20Offline-059669?style=flat-square)](#key-features)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-1177%20Passed-2EA043?style=flat-square)](#build--test-from-source)
-[![Version](https://img.shields.io/badge/Version-v0.5.0--fix.2-D97706?style=flat-square)](CHANGELOG.md)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-1177%20Passed-2EA043?style=flat-square)](#build--package-from-source)
 [![License](https://img.shields.io/badge/License-MIT-3B82F6?style=flat-square)](LICENSE)
 
 <p>
+  <a href="#download--install"><b>⬇ Download &amp; Install</b></a> •
   <a href="#why-clover-workshop-standout-highlights">Highlights</a> •
   <a href="#live-desktop-ui-showcase">UI Showcase</a> •
   <a href="#two-flagship-automations-auto-profit-discovery--safe-auto-sell">Auto Profit &amp; Sell</a> •
   <a href="#verified-benchmarks">Benchmarks</a> •
   <a href="#end-to-end-closed-loop-architecture">Architecture</a> •
   <a href="#key-features">All Features</a> •
-  <a href="#requirements--quick-start">Quick Start</a> •
-  <a href="#build--test-from-source">Build &amp; Test</a>
+  <a href="#build--package-from-source">Build &amp; Package</a>
 </p>
 
 </div>
 
-> **Project Attribution & Privacy Notice**: **Clover Workshop** (repository slug `DeltaCrafter-Fixed`) is an unofficial, community-maintained fork evolving from [ixekico/DeltaCrafting](https://github.com/ixekico/DeltaCrafting) `v0.4.0` (pinned upstream baseline `04b19179fb629bf6803dde1b17fd8857ba516d45`), preserving the upstream MIT License, copyright notices, and third-party license disclosures. This project is **not** an official game tool and **not** an official upstream release. All OCR inference, scheduling, and UI input automation run **100% locally offline** — zero account credentials, configs, or screenshots are ever uploaded. *(Note: Current UI anchors & recipe catalog target the Simplified Chinese *Delta Force* client.)*
+> **Project Identity & Attribution**: **Clover Workshop** (formerly `DeltaCrafter-Fixed`, now renamed to [`Shuang-Sec/CloverWorkshop`](https://github.com/Shuang-Sec/CloverWorkshop)) is an unofficial, community-maintained fork evolving from [ixekico/DeltaCrafting](https://github.com/ixekico/DeltaCrafting) `v0.4.0` (pinned upstream baseline `04b19179fb629bf6803dde1b17fd8857ba516d45`), preserving the upstream MIT License, copyright notices, and third-party license disclosures. This project is **not** an official game tool and **not** an official upstream release. All OCR inference, scheduling, and UI input automation run **100% locally offline** — zero account credentials, configs, or screenshots are ever uploaded. *(Note: Current UI anchors & recipe catalog target the Simplified Chinese *Delta Force* client.)*
+
+---
+
+## Download & Install
+
+Grab the latest release from [**GitHub Releases (`v0.6.0`)**](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest). Both distributions bundle the `.NET 8` runtime, WinUI 3 runtime, and **offline PP-OCRv5 ONNX Chinese models** — zero extra runtime or OS OCR language packs required:
+
+| Distribution | Asset | Best For |
+| --- | --- | --- |
+| **🍀 Windows Setup Installer (Recommended)** | [`CloverWorkshop-0.6.0-win-x64-Setup.exe`](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest) | **One-click wizard**: Bilingual (ZH/EN) Inno Setup installer with Desktop & Start Menu shortcuts, frictionless per-user install (supports `/ALLUSERS`), smooth in-place upgrades, and uninstall that preserves your personal data. |
+| **📦 Portable Archive** | [`CloverWorkshop-0.6.0-win-x64-Portable.zip`](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest) | **Extract & run**: Verify `.sha256`, extract completely into a dedicated folder, and launch `DeltaCrafter.Fixed.exe`. |
+
+> **Seamless Upgrade for Earlier `DeltaCrafter-Fixed` Users**:
+> - GitHub automatically redirects all legacy `Shuang-Sec/DeltaCrafter-Fixed` links to `Shuang-Sec/CloverWorkshop`.
+> - Your personal data stays in `%LocalAppData%\DeltaCrafterFixed` (isolated from upstream `%LocalAppData%\DeltaCrafter`). Exit any older instance from the system tray before installing — all game paths, crafting plans, 3×3 Safe Box pending sales, and market caches carry over automatically with **zero data loss**.
+> - If you previously enabled **Auto-Start**, toggle Auto-Start off and back on once in **Settings** so the scheduled task points to the new install path.
 
 ---
 
@@ -42,24 +60,24 @@
 
 In *Delta Force* **Operations**, your four Black Site stations (Tech Center, Workbench, Pharmacy, Armory) are the steadiest passive source of **Tekniq Alloys** — yet manual upkeep means constantly checking profit spreadsheets, waking up to collect, and digging through stash boxes to undercut and list items one by one.
 
-Inspired by **Clover (四叶)** — the Saarloos Wolfdog K9 rescue partner of Support Operator **Rover (旅人)** — **Clover Workshop `v0.5.0-fix.2`** turns the entire loop of **auto-finding top-profit recipes → 24/7 collecting & re-crafting → safe Auction House auto-selling** into a cozy, 100% local offline desktop companion:
+Inspired by **Clover (四叶)** — the Saarloos Wolfdog K9 rescue partner of Support Operator **Rover (旅人)** — **Clover Workshop `v0.6.0`** turns the entire loop of **auto-finding top-profit recipes → 24/7 collecting & re-crafting → safe Auction House auto-selling** into a cozy, 100% local offline desktop companion:
 
 - 📈 **Automatic High-Profit Recipe Discovery (3h Live Profit Feed)**: Silently queries public server crafting profit rankings every 3 hours (no API key, primary/backup failover, cross-restart local cache), displays Hourly vs Total Tekniq profit side by side right inside the app, and lets each of the 4 stations independently track **Max Hourly Profit**, **Max Total Profit**, or a **Custom** recipe.
 - 🛒 **Safe Post-Collection Auction House Auto-Sell (Zero Vendor Sell + 3×3 Safe Box Queue)**: After collecting and re-crafting, navigates directly to **Auction House → Sell**, scans your main stash and all equipped expansion boxes in 4 neural strips, skips dimmed/bound items with `0/160` bright false skips, auto-learns exact batch yields (`×150` AP ammo, `×4` lasers, `×1` pristine armor), adjusts quantity sliders & `0–3` undercut steps, and persists an atomic **3×3 Safe Box pending-sales queue** so crashes or disconnects never leave finished items unsold.
 - 🧠 **Built-in Offline PP-OCRv5 ONNX Vision**: Bundles ~21.5 MB CPU ONNX models (zero Python, zero cloud upload, works even on stripped Windows without Chinese OCR packs), lifting real-screenshot accuracy from `46.7%` (Windows OCR) to **`100% (15/15)`** with full-chain Traditional/Shinjitai → Simplified Chinese normalization and zero-width cleanup.
 - 🛡️ **24/7 Unattended Recovery & Zero Raid Intrusion**: Randomized `1–5 min` FNV-1a collection jitter, 2h auto-pause on unknown screens/raids, near-zero (`00:00:01`) completion catch-up, 4-resolution red-channel `(Sold Out)` dialog escape with per-station fault isolation, and Lobby ESC drawer self-recovery.
-- 🍀 **Cute Cartoon “Clover” Dual-Theme WinUI 3 UI**: One-click switching between **Sunny Clover (Light)** and **Starry Clover (Dark)** with reactive 3-pose chibi Clover stickers, uncluttered controls, and responsive layouts verified down to `520px` width.
+- 🍀 **Cute Cartoon “Clover” Dual-Theme WinUI 3 UI + Native Setup Wizard**: One-click switching between **Sunny Clover (Light)** and **Starry Clover (Dark)** with reactive 3-pose chibi Clover stickers, uncluttered controls, responsive layouts verified down to `520px` width, and a polished bilingual Windows installer.
 
 <details>
-<summary>Expand comparison: Key upgrades over upstream <code>v0.4.0</code></summary>
+<summary>Expand comparison: Key upgrades over upstream <code>ixekico/DeltaCrafting v0.4.0</code></summary>
 
-| Capability | Upstream `v0.4.0` | Clover Workshop `v0.5.0-fix.2` |
+| Capability | Upstream `v0.4.0` | Clover Workshop `v0.6.0` |
 | --- | --- | --- |
 | **Auto High-Profit Selection** | Manual static item per station | **3h auto profit-feed query** + built-in 4-station Profit Board + independent `Hourly / Total / Custom` modes + live hourly Tekniq yield KPI |
 | **Auto Auction House Selling** | Collect-only; manual listing | **Direct Auction House → Sell auto-listing** (4-strip multi-box scan + gamma-independent dimmed filter + `*N` batch yield slider + `0–3` undercut + Dry-Run check + **3×3 Safe Box persistent queue**) |
 | **OCR Engine** | Windows built-in OCR only | **Bundled offline PP-OCRv5 ONNX** (`15/15` benchmark) + CJK variant normalization + zero-width cleanup + Windows OCR fallback |
 | **Resilience & Self-Recovery** | Easily stalled on sold-out / 00:00:01 / ESC drawer | Near-zero catch-up + 4-res `(Sold Out)` red-channel escape + **per-station craft failure isolation** + Lobby ESC drawer & Error-29 recovery |
-| **Desktop UI & Isolation** | Basic panel, shared profile dir | **Cute cartoon Clover dual-theme Fluent UI** (97-key triple-theme parity, `520px` zero-clip) + isolated `%LocalAppData%\DeltaCrafterFixed` |
+| **Desktop UI & Packaging** | Basic panel, shared profile dir | **Cute cartoon Clover dual-theme Fluent UI** (97-key triple-theme parity, `520px` zero-clip) + **bilingual Inno Setup installer** + isolated `%LocalAppData%\DeltaCrafterFixed` |
 
 </details>
 
@@ -67,7 +85,7 @@ Inspired by **Clover (四叶)** — the Saarloos Wolfdog K9 rescue partner of Su
 
 ## Live Desktop UI Showcase
 
-> All five screenshots below are real WinUI 3 renders captured directly from the self-contained **Clover Workshop `v0.5.0-fix.2`** desktop app running inside an isolated `--data-dir` sandbox with anonymized market cache. The UI supports Windows 11 Mica material, one-click **Sunny Clover (Light) / Starry Clover (Dark)** theme switching from the sidebar, and switchable **Clover Cute / Concise** companion copy.
+> All five screenshots below are real WinUI 3 renders captured directly from the self-contained **Clover Workshop `v0.6.0`** desktop app running inside an isolated `--data-dir` sandbox with anonymized market cache. The UI supports Windows 11 Mica material, one-click **Sunny Clover (Light) / Starry Clover (Dark)** theme switching from the sidebar, and switchable **Clover Cute / Concise** companion copy.
 
 ### 1. Workshop Overview — Cute Cartoon Dual Theme Preview
 
@@ -76,12 +94,12 @@ Inspired by **Clover (四叶)** — the Saarloos Wolfdog K9 rescue partner of Su
     <td width="50%" valign="top">
       <b>Sunny Clover Light Theme (Overview)</b><br />
       Pastel clover-meadow hero card, reactive chibi Clover sticker, honey-butter CTA button, 4-tile telemetry strip (including live estimated hourly Tekniq yield), 3×3 Safe Box pending-sales shelf, and 2×2 mirrored station cards.<br /><br />
-      <img src="docs/images/ui-overview-light.png" alt="Clover Workshop v0.5.0-fix.2 Sunny Clover Light Overview UI" width="100%" />
+      <img src="docs/images/ui-overview-light.png" alt="Clover Workshop v0.6.0 Sunny Clover Light Overview UI" width="100%" />
     </td>
     <td width="50%" valign="top">
       <b>Starry Clover Dark Theme (Overview)</b><br />
-      Cozy twilight-indigo & pastel mint-honey cartoon palette with 97-key triple-theme parity — instant live switching via the accessible sidebar button.<br /><br />
-      <img src="docs/images/ui-overview-dark.png" alt="Clover Workshop v0.5.0-fix.2 Starry Clover Dark Overview UI" width="100%" />
+      Cozy twilight-indigo &amp; pastel mint-honey cartoon palette with 97-key triple-theme parity — instant live switching via the accessible sidebar button.<br /><br />
+      <img src="docs/images/ui-overview-dark.png" alt="Clover Workshop v0.6.0 Starry Clover Dark Overview UI" width="100%" />
     </td>
   </tr>
 </table>
@@ -93,12 +111,12 @@ Inspired by **Clover (四叶)** — the Saarloos Wolfdog K9 rescue partner of Su
     <td width="50%" valign="top">
       <b>Crafting Plan &amp; Auction Rules (Dual-Column Rules + 3h Profit Board + 2×2 Stations)</b><br />
       Side-by-side Hourly vs Total Tekniq profit feed with active-mode badges, searchable recipe picker, and independent per-station <b>Auto-Sell / Keep-in-Stash</b> mint toggles.<br /><br />
-      <img src="docs/images/ui-plan-dark.png" alt="Clover Workshop Crafting Plan and 3h Profit Board UI" width="100%" />
+      <img src="docs/images/ui-plan-dark.png" alt="Clover Workshop v0.6.0 Crafting Plan and 3h Profit Board UI" width="100%" />
     </td>
     <td width="50%" valign="top">
       <b>Live Telemetry Logs (Multi-Token AND Search + Active Toggle Pills)</b><br />
       Stateful one-click topic filters (Auction / OCR / Profit Feed / Plan / Warnings+), live theme-aware severity pills, visible-to-total counter badge, and diagnostic shortcuts.<br /><br />
-      <img src="docs/images/ui-logs-dark.png" alt="Clover Workshop Telemetry Log Page UI" width="100%" />
+      <img src="docs/images/ui-logs-dark.png" alt="Clover Workshop v0.6.0 Telemetry Log Page UI" width="100%" />
     </td>
   </tr>
 </table>
@@ -106,7 +124,7 @@ Inspired by **Clover (四叶)** — the Saarloos Wolfdog K9 rescue partner of Su
 ### 3. System Settings · Cute Icon Badges & Safety Reference
 
 <div align="center">
-  <img src="docs/images/ui-settings-dark.png" alt="Clover Workshop Settings Page with Cute Icon Tiles and Clover Safety Reference" width="86%" />
+  <img src="docs/images/ui-settings-dark.png" alt="Clover Workshop v0.6.0 Settings Page with Cute Icon Tiles and Clover Safety Reference" width="86%" />
 </div>
 
 ---
@@ -137,7 +155,7 @@ Inspired by **Clover (四叶)** — the Saarloos Wolfdog K9 rescue partner of Su
 
 ## Cute “Clover” K9 Aesthetic × Engineering Safeguards
 
-Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partner of Support Operator **Rover (旅人)** in *Delta Force* — **Clover Workshop `v0.5.0-fix.2`** embraces a warm, clean, cute-cartoon visual identity while keeping every engineering safeguard rock-solid. Cluttered rotating radio banners and cipher buttons are gone, putting the spotlight squarely on Clover's reactive chibi expressions, live telemetry, the 3×3 Safe Box queue, and your four mirrored crafting stations.
+Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partner of Support Operator **Rover (旅人)** in *Delta Force* — **Clover Workshop** embraces a warm, clean, cute-cartoon visual identity while keeping every engineering safeguard rock-solid.
 
 | Visual Motif & Gameplay Feature | What You See in the UI | Engineering Reality Under the Hood |
 | --- | --- | --- |
@@ -159,7 +177,7 @@ Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partn
 | **Auction House Dimmed / Bound Slot Filter** | **0 / 160 bright false skips** · **39 / 39 (100%) dimmed skipped** | 6 real Auction House Sell screens (199 tiles) |
 | **Price-Change `(Sold Out)` Modal Detection** | **100% zero-misclick across 1440p / 1080p / 900p / 720p** | Dual-engine PP-OCRv5 & Windows OCR replay |
 | **Lobby ESC Drawer & Pharmacy Recipe Replay** | **13 / 13 ESC drawer hits** · **8 / 8 Pharmacy recipe hits** | Real failure captures + raid/friends negative frames |
-| **Automated Regression Test Suite** | **1177 Passed · 0 Failed · 0 Skipped** *(Release x64, 0 warnings)* | `DeltaCrafter.Core.Tests` + real ONNX integration tests |
+| **Regression Suite & Installer E2E** | **1177 Passed · 0 Failed · 0 Skipped** + install/run/uninstall pass | `DeltaCrafter.Core.Tests` + `Setup.exe` E2E test |
 
 ---
 
@@ -173,10 +191,10 @@ Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partn
 
 ## Key Features
 
-### 1. 🍀 Cute Cartoon “Clover” WinUI 3 Fluent Desktop UI (`v0.5.0-fix.2`)
+### 1. 🍀 Cute Cartoon “Clover” WinUI 3 Fluent Desktop UI
 
-- **Chibi K9 “Clover” (四叶) Companion & Icon**: Custom chibi illustration of *Delta Force*'s Saarloos Wolfdog rescue dog Clover wearing her K9 vest and lucky four-leaf clover collar charm (256px PNG + 7-size `16–256px` ICO + three-pose reactive companion `RatMascotView` covering `CozyIdle / Watching / Working / HappyLoot / Alert` with cartoon alert sweatdrop & theme-aware vector badges). Soft rounded pastel cartoon styling (`18px`/`22px` cards, plump honey-butter CTA, mint toggles, crisp vector clover headers, rounded icon badges) with 97-key zero-dead-token triple-theme parity (`Light` / `Dark` / `HighContrast`), accessible one-click sidebar theme switcher, path-isolated deterministic tray GUIDs, DPI-aware initial window sizing clamped to monitor `WorkArea`, and responsive layouts verified down to `520px` width.
-- **Uncluttered 2×2 Workshop Dashboard & 3×3 Safe Box Shelf**: Removed rotating cipher/radio ticker clutter while keeping every practical showcase button and readout — mirrored in-game 2×2 station order (`TECH-01` Tech Center, `WORK-02` Workbench, `PHARM-03` Pharmacy, `ARMOR-04` Armory), per-station pastel accent bars, item-matched batch yield badges (`×150`, `×4`), runtime-accurate cached Tekniq profit hints, percentage progress bars, ready-to-collect warm gold borders, responsive 4→2×2 telemetry KPIs, and single-line safe live activity feed.
+- **Chibi K9 “Clover” (四叶) Companion & Icon**: Custom chibi illustration of *Delta Force*'s Saarloos Wolfdog rescue dog Clover wearing her K9 vest and lucky four-leaf clover collar charm (256px PNG + 7-size `16–256px` ICO + three-pose reactive companion `RatMascotView`). Soft rounded pastel cartoon styling (`18px`/`22px` cards, plump honey-butter CTA, mint toggles, crisp vector clover headers) with 97-key zero-dead-token triple-theme parity (`Light` / `Dark` / `HighContrast`), accessible one-click sidebar theme switcher, path-isolated deterministic tray GUIDs, DPI-aware initial window sizing clamped to monitor `WorkArea`, and responsive layouts verified down to `520px` width.
+- **Uncluttered 2×2 Workshop Dashboard & 3×3 Safe Box Shelf**: Mirrored in-game 2×2 station order (`TECH-01` Tech Center, `WORK-02` Workbench, `PHARM-03` Pharmacy, `ARMOR-04` Armory), per-station pastel accent bars, item-matched batch yield badges (`×150`, `×4`), runtime-accurate cached Tekniq profit hints, percentage progress bars, ready-to-collect warm gold borders, responsive 4→2×2 telemetry KPIs, and single-line safe live activity feed.
 - **3h Profit Board & Stateful Log Filtering**: Crafting Plan adapts to a 2-column rules header on wide windows, highlights active Hourly vs Total modes on the 4-station Profit Board straight from local cache, and offers per-station **Auto-Sell / Keep-in-Stash** switches; Log Page provides multi-token AND search, active-highlighted toggle filter pills, live theme-aware `LogLevelBadge` pills, visible-to-total counter badges, and empty-state reset.
 
 ### 2. 🧠 Dual-Engine Offline Deep-Learning OCR (`PP-OCRv5 ONNX` + Full-Chain CJK Normalization)
@@ -227,13 +245,13 @@ Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partn
 
 ## Requirements & Quick Start
 
-- **OS**: Windows 10 2004+ or Windows 11 (`x64`), run as **Administrator** (matching elevated game privileges so `SendInput` is not blocked by UIPI).
+- **OS**: Windows 10 2004+ or Windows 11 (`x64`); launching the app requests **Administrator** privileges (matching elevated game privileges so `SendInput` is not blocked by UIPI).
 - **OCR**: Built-in **PP-OCRv5 ONNX** works out of the box (no OS language pack required); Windows Chinese OCR serves as automatic fallback when installed.
 - **Display**: **16:9 borderless windowed** game mode (`1920×1080` and `2560×1440` verified).
 
 ### 4-Step Setup
 
-1. **Build or Download**: Build `v0.5.0-fix.2` from source below (or download a package from [Releases](https://github.com/Shuang-Sec/DeltaCrafter-Fixed/releases) and verify its `.sha256`), extract completely into a dedicated folder, and launch `DeltaCrafter.Fixed.exe`.
+1. **Install or Extract**: Download `CloverWorkshop-0.6.0-win-x64-Setup.exe` from [Releases](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest) and run the guided wizard (or extract `Portable.zip` and run `DeltaCrafter.Fixed.exe`), verifying the matching `.sha256` checksum.
 2. **Bind Game**: Set the game/launcher executable path and bind the game window in **Settings**.
 3. **Sync First, Plan Second**: Automation and auto-sell are OFF by default. Click **Identify Current Tasks** on the Overview page to verify 4-station recognition, then configure each station on **Crafting Plan**.
 4. **Enable Automation Selectively**:
@@ -241,16 +259,17 @@ Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partn
    - Before enabling **Auto-Sell to Auction House**, enable Developer Mode and run **Inspect Auction House (Dry-Run)** at least once.
    - Pause or exit the assistant before manually playing.
 
-### Profile Isolation
+### Profile Isolation & Clean Upgrades
 
 - Uses `%LocalAppData%\DeltaCrafterFixed` exclusively — never touches upstream `%LocalAppData%\DeltaCrafter`.
-- Isolated binary (`DeltaCrafter.Fixed.exe`), single-instance mutex (`DeltaCrafterFixed-Main`), and scheduled task name; automatic upstream self-update is disabled.
+- Preserves compatibility with the single-instance mutex (`DeltaCrafterFixed-Main`) and scheduled task name (`DeltaCrafterFixed-AutoStart`); automatic upstream self-update is disabled.
+- Running a newer `Setup.exe` upgrades cleanly in place; uninstalling removes program files and shortcuts while **leaving `%LocalAppData%\DeltaCrafterFixed` untouched**.
 
 ---
 
-## Build & Test From Source
+## Build & Package From Source
 
-Requires **.NET 8 SDK (`8.0.4xx`)** matching [global.json](global.json) and **PowerShell 7 (`pwsh`)**.
+Requires **.NET 8 SDK (`8.0.4xx`)** matching [global.json](global.json) and **PowerShell 7 (`pwsh`)**; building the Windows installer (`Setup.exe`) also requires **Inno Setup 6**.
 
 ```powershell
 # 1. Restore, Release x64 build & full 1177-test suite
@@ -258,12 +277,16 @@ dotnet restore DeltaCrafter.sln --configfile nuget.config
 dotnet build DeltaCrafter.sln -c Release -p:Platform=x64 --no-restore
 dotnet test tests/DeltaCrafter.Core.Tests/DeltaCrafter.Core.Tests.csproj -c Release -p:Platform=x64 --no-build --no-restore
 
-# 2. One-command self-contained win-x64 release package + SHA-256 + privacy audit
+# 2. One-command Setup.exe + Portable.zip + SHA-256 + privacy audit
 pwsh -File scripts/build-release.ps1
+
+# (Optional) Build Portable.zip only without Inno Setup
+pwsh -File scripts/build-release.ps1 -SkipInstaller
 
 # 3. Manual Source & Package privacy scans
 pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Source
-pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Package -Path artifacts/DeltaCrafter-Fixed-win-x64
+pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Package -Path artifacts/v0.6.0/CloverWorkshop-win-x64
+pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Package -Path artifacts/v0.6.0/CloverWorkshop-0.6.0-win-x64-Setup.exe
 ```
 
 Architecture strictly follows **`UI (DeltaCrafter.App) → L3 → L2 → L1 → L0`** with zero WinUI dependencies in `DeltaCrafter.Core`.
@@ -274,19 +297,19 @@ Architecture strictly follows **`UI (DeltaCrafter.App) → L3 → L2 → L1 → 
 
 | Document | Description |
 | --- | --- |
-| [README.md](README.md) | 简体中文主文档（完整中文介绍、双主题截图与架构图） |
-| [CHANGELOG.md](CHANGELOG.md) | Full changelog (Chinese) covering `v0.5.0-fix.2` and all historical engineering fixes |
-| [docs/验证记录.md](docs/验证记录.md) | Detailed unit test, offline replay, UI sandbox & overnight soak verification records |
-| [docs/构建与校准指南.md](docs/构建与校准指南.md) | Local self-contained build, default anchor/catalog tables & ROI calibration guide |
+| [README.md](README.md) | 简体中文主文档（完整中文介绍、一键安装指引、双主题截图与架构图） |
+| [CHANGELOG.md](CHANGELOG.md) | Full changelog (Chinese) covering `v0.6.0` brand sync, Windows installer, and historical fixes |
+| [docs/验证记录.md](docs/验证记录.md) | Detailed unit test, installer E2E, offline replay, UI sandbox & overnight soak verification records |
+| [docs/构建与校准指南.md](docs/构建与校准指南.md) | Local self-contained & installer build, default anchor/catalog tables & ROI calibration guide |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Layered architecture constraints, OCR rule standards & UI design rules |
 | [SECURITY.md](SECURITY.md) | Security scope and private vulnerability reporting |
-| [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | Third-party licenses (`RapidOCR`, `ONNX Runtime`, `SkiaSharp`, `WinAppSDK`, etc.) |
+| [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | Third-party licenses (`RapidOCR`, `ONNX Runtime`, `SkiaSharp`, `WinAppSDK`, `Inno Setup`, etc.) |
 
 ---
 
 ## Scope, Safety Disclaimer & License
 
 - **Verification Boundaries**: All **1177** public tests use synthetic data, default templates, and redacted samples with zero personal accounts or private captures. Compatibility is not guaranteed across every DPI/resolution combination, future game UI changes, or third-party market feed changes.
-- **Unsigned Binary Notice**: Self-contained packages are not commercially code-signed; Windows SmartScreen may warn about an unknown publisher. SHA-256 verifies file integrity only — inspect the source code and do not disable system security protections.
+- **Unsigned Binary Notice**: Both the Windows Setup installer and Portable ZIP are not commercially code-signed; Windows SmartScreen may warn about an unknown publisher. SHA-256 verifies file integrity only — inspect the source code and do not disable system security protections.
 - **Usage Risk**: Game UI automation may violate a game's Terms of Service and carries anti-cheat / account-action / virtual-item risk. This project contains zero anti-cheat bypass mechanisms and makes no guarantees of safety or profit.
 - **License**: Released under the [MIT License](LICENSE). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and `licenses/` for third-party attributions.

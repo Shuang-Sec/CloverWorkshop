@@ -70,7 +70,7 @@ public sealed class AppHost : ICatalogSink, ICatalogLookup, IAppWindowGuard
             ?.InformationalVersion
             ?? typeof(AppHost).Assembly.GetName().Version?.ToString()
             ?? "0.0.0";
-        Log.Information("===== 四叶工坊 (DeltaCrafter-Fixed) 启动 v{Version:l} =====", appVersion);
+        Log.Information("===== 四叶工坊 · Clover Workshop 启动 v{Version:l} =====", appVersion);
 
         Store = new JsonStoreBrick();
         // 默认数据表带修订号:构建里的默认表比本地副本新时,备份并替换本地副本,

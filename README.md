@@ -4,62 +4,79 @@
   <b>🌐 简体中文</b> &nbsp;|&nbsp; <a href="README.en.md"><b>English</b></a>
 </p>
 
-<img src="docs/images/banner-hero.jpg" alt="四叶工坊 · DeltaCrafter — 《三角洲行动》特勤处四叶萌宠卡通视觉横幅" width="100%" />
+<img src="docs/images/banner-hero.jpg" alt="四叶工坊 · Clover Workshop — 《三角洲行动》特勤处四叶萌宠卡通视觉横幅" width="100%" />
 
 <br />
 
 <img src="docs/images/logo-mascot.png" alt="四叶工坊 Q 版卡通军犬「四叶」图标" width="88" />
 
-# 四叶工坊 · DeltaCrafter
+# 四叶工坊 · Clover Workshop
 
-**DeltaCrafter-Fixed** —— 《三角洲行动》烽火地带特勤处 24h 本地自动制造、3h 哈夫币利润榜精算与交易行安全出货助手
+**《三角洲行动》烽火地带特勤处 24h 本地离线自动制造助手**  
+3h 哈夫币利润榜自动选品 · 交易行安全上架变现（零军需处误卖）· 内置 PP-OCRv5 离线视觉 · 四叶萌宠双主题 WinUI 3
 
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square)](#环境要求与快速上手)
-[![Framework](https://img.shields.io/badge/.NET%208.0-WinUI%203%20Fluent-512BD4?style=flat-square&logo=dotnet)](#源码构建与测试)
+[![Latest Release](https://img.shields.io/badge/Release-v0.6.0-D97706?style=flat-square)](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest)
+[![Installer](https://img.shields.io/badge/Package-Windows%20Setup%20%26%20Portable-10B981?style=flat-square)](#一键下载与安装)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square)](#一键下载与安装)
+[![Framework](https://img.shields.io/badge/.NET%208.0-WinUI%203%20Fluent-512BD4?style=flat-square&logo=dotnet)](#源码构建与打包)
 [![OCR](https://img.shields.io/badge/OCR-PP--OCRv5%20ONNX%20Offline-059669?style=flat-square)](#全部功能细节一览)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-1177%20Passed-2EA043?style=flat-square)](#源码构建与测试)
-[![Version](https://img.shields.io/badge/Version-v0.5.0--fix.2-D97706?style=flat-square)](CHANGELOG.md)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-1177%20Passed-2EA043?style=flat-square)](#源码构建与打包)
 [![License](https://img.shields.io/badge/License-MIT-3B82F6?style=flat-square)](LICENSE)
 
 <p>
+  <a href="#一键下载与安装"><b>⬇ 一键下载安装</b></a> •
   <a href="#核心特色为什么选择四叶工坊">核心特色</a> •
   <a href="#启动界面实拍多页与双主题预览">界面实拍</a> •
   <a href="#两大王牌能力自动查高利润选品--全自动安全卖出">自动选品与卖出</a> •
   <a href="#实测硬指标">实测指标</a> •
   <a href="#端到端闭环架构">闭环架构</a> •
   <a href="#全部功能细节一览">功能细节</a> •
-  <a href="#环境要求与快速上手">快速上手</a> •
-  <a href="#源码构建与测试">构建与测试</a>
+  <a href="#源码构建与打包">源码构建</a>
 </p>
 
 </div>
 
-> **项目说明与溯源**：**四叶工坊 · DeltaCrafter**（仓库代号 `DeltaCrafter-Fixed`）是基于上游 [ixekico/DeltaCrafting](https://github.com/ixekico/DeltaCrafting) `v0.4.0`（固定基线提交 `04b19179fb629bf6803dde1b17fd8857ba516d45`）持续深度演进的非官方社区修复与增强分支。本仓库完整保留上游 MIT 许可证、版权声明与第三方组件声明。本项目**不是**游戏官方产品，也**不是**上游官方发布；全部视觉识别、调度与上架操作均在 **100% 本地离线环境**运行，绝不上传账号信息、配置或游戏截图。
+> **项目定位与开源溯源**：**四叶工坊 · Clover Workshop**（原仓库名 `DeltaCrafter-Fixed`，已正式更名为 [`Shuang-Sec/CloverWorkshop`](https://github.com/Shuang-Sec/CloverWorkshop)）是基于上游 [ixekico/DeltaCrafting](https://github.com/ixekico/DeltaCrafting) `v0.4.0`（固定基线提交 `04b19179fb629bf6803dde1b17fd8857ba516d45`）持续深度演进的社区开源项目，完整保留上游 MIT 许可证、版权声明与第三方组件许可。本项目**不是**游戏官方产品，也**不是**上游官方发布；全部视觉识别、调度与模拟输入均在 **100% 本地离线环境**运行，绝不上传账号信息、本地配置或游戏截图。
+
+---
+
+## 一键下载与安装
+
+前往 [**GitHub Releases（v0.6.0 最新正式版）**](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest) 按需选择以下任意一种分发形式（均已内置 `.NET 8` 运行时、WinUI 3 组件与 **PP-OCRv5 ONNX 本地中文模型**，开箱即用无需额外安装任何运行库或系统 OCR 语言包）：
+
+| 分发版本 | 文件名 | 适用人群与特点 |
+| --- | --- | --- |
+| **🍀 Windows 图形安装包（推荐）** | [`CloverWorkshop-0.6.0-win-x64-Setup.exe`](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest) | **双击即装**：中英双语图形向导、自动创建桌面与开始菜单快捷方式、免安装期 UAC 干扰、支持后续版本平滑覆盖升级；卸载程序绝不删除个人数据。 |
+| **📦 便携绿色版（免安装）** | [`CloverWorkshop-0.6.0-win-x64-Portable.zip`](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest) | **解压即用**：核对 `.sha256` 后完整解压至独立目录，双击 `DeltaCrafter.Fixed.exe` 运行，适合自定义路径或便携迁移。 |
+
+> **原 `DeltaCrafter-Fixed` 老用户无痛升级说明**：
+> - 数据目录继续沿用独立的 `%LocalAppData%\DeltaCrafterFixed`（与上游原版 `%LocalAppData%\DeltaCrafter` 彻底隔离），安装新版前只需先右键系统托盘退出旧进程，您的**游戏路径、制造计划、3×3 安全箱待上架队列与行情缓存将 100% 自动继承、零配置丢失**；
+> - 若旧版本曾开启过「开机自启」，安装新版后在「工坊设置」中将「开机自启」关闭再重新开启一次，即可将计划任务更新至新安装路径。
 
 ---
 
 ## 核心特色：为什么选择四叶工坊？
 
-玩《三角洲行动》**烽火地带**时，特勤处四个工位（技术中心、工作台、制药台、防具台）是最稳健的局外哈夫币来源——但传统挂机往往要**天天手动查攻略算利润、半夜卡点上号收菜、还要一格一格翻仓库压价卖货**。
+玩《三角洲行动》**烽火地带**时，特勤处四个工位（**技术中心、工作台、制药台、防具台**）是最稳健的局外哈夫币来源——但人工打理往往要**天天翻表格算利润、卡点上号收菜续造、还要一格格翻仓库压价卖货**。
 
-**四叶工坊 `v0.5.0-fix.2`** 以《三角洲行动》支援干员「旅人」身边的萨尔路斯猎狼犬搭档 **「四叶（Clover）」** 为萌宠灵感，把 **「自动找最赚钱的物品 → 24h 自动收菜续造 → 领完自动安全挂交易行变现」** 彻底打通成一条 100% 本地闭环：
+**四叶工坊 `v0.6.0`** 以《三角洲行动》支援型干员「旅人」身边的萨尔路斯猎狼犬搭档 **「四叶（Clover）」** 为萌宠灵感，把 **「自动追高利润配方 → 24h 自动收菜续造 → 领完直入交易行安全变现」** 彻底打通成一条 **100% 本地离线闭环**：
 
-- 📈 **自动查询高利润物品，动态追榜稳赚哈夫币**：每 3 小时自动拉取国服公开制造利润榜（免 API Key、主备节点容灾、本地缓存），软件内直看四工位「每小时利润」与「单轮总利润」排行；各工位独立选策略，随时自动切到当前最赚配方，再也不用翻表格算差价。
-- 🛒 **领取后全自动安全卖出（零军需处误卖 + 3×3 安全箱断点续卖）**：收菜续造完成后，自动直入 **交易行 → 出售** 页，跨主仓库与扩容箱精准找货、过滤绑定不可售暗格、自动学习并调节 `*150` / `*4` / `*1` 单次批量、按设定降价 `0–3` 档一键上架；已领取产物原子落盘至 **3×3 安全箱待上架货架**，哪怕中途断网或重启下轮也能自动补卖、绝不双卖。
-- 🧠 **内置 PP-OCRv5 本地深度学习视觉**：自带约 21.5 MB ONNX 模型纯 CPU 离线推理，精简版 Windows 无需装系统中文 OCR 语言包即可开箱即用；实图识别率从系统 OCR 的 `46.7%` 提升至 **`100%（15/15）`**，并全链路修正繁异体字与零宽字符。
-- 🛡️ **24h 无人值守自愈与零打扰护栏**：1–5 分钟随机防抖收取、不打扰运行中对局（未知页暂停 2h）、临近完工 `00:00:01` 自动补位、价格变动提醒 `(已售罄)` 红通道优雅退回并隔离单工位故障、大厅 ESC 抽屉自动识别脱离。
-- 🍀 **清爽软萌「四叶」WinUI 3 卡通双主题**：晴日四叶（浅色）与星夜四叶（深色）一键热切换，三态 Q 版四叶伴宠实时反馈工坊状态，去繁就简只留实用信息与核心按钮。
+- 📈 **自动查询高利润物品，每 3 小时动态追榜**：内置免 Key 只读国服利润榜客户端（主备节点容灾 + 跨重启本地缓存），软件内直看四工位「每小时利润」与「单轮总利润」排行；各工位独立选策略，随时自动切到当前最赚配方，赚钱与自用两不误。
+- 🛒 **领取后全自动安全卖出（零军需处误卖 + 3×3 安全箱断点续卖）**：收菜续造完成后，自动直入 **交易行 → 出售** 页，4 段神经整带跨主仓与全部扩容箱精准找货、过滤绑定不可售暗格、自动学习并调节 `*150` / `*4` / `*1` 单次批量、支持 `0–3` 档降价一键上架；已领成品原子落盘至 **3×3 安全箱待上架货架**，断网或重启下轮自动补卖、绝不双卖。
+- 🧠 **内置 PP-OCRv5 本地深度学习视觉**：自带约 21.5 MB ONNX 模型纯 CPU 离线推理，精简版 Windows 无需装系统中文 OCR 语言包即可开箱即用；实图识别率从系统 OCR 的 `46.7%` 提升至 **`100%（15/15）`**，全链路统一修正繁异体字、日文新字体与零宽字符。
+- 🛡️ **24h 无人值守自愈与零打扰护栏**：1–5 分钟 FNV-1a 随机防抖收取、不打扰运行中对局（未知页自动暂停 2h）、临近完工 `00:00:01` 自然补位、价格变动提醒 `(已售罄)` 红通道优雅退回并隔离单工位故障、大厅 ESC 系统抽屉自动识别脱离。
+- 🍀 **清爽软萌「四叶」WinUI 3 卡通双主题 + 原生安装包**：晴日四叶（浅色）与星夜四叶（星靛深色）侧边栏一键实时切换，三态 Q 版四叶伴宠联动反馈工坊情绪，配合全新 Inno Setup 中文图形安装向导，从下载到上手一步到位。
 
 <details>
-<summary>展开查看：与上游原版 <code>v0.4.0</code> 的核心增强对比</summary>
+<summary>展开查看：与上游原版 <code>ixekico/DeltaCrafting v0.4.0</code> 的核心增强对比</summary>
 
-| 能力维度 | 上游原版 `v0.4.0` | 四叶工坊 `v0.5.0-fix.2` |
+| 能力维度 | 上游原版 `v0.4.0` | 四叶工坊 `v0.6.0` |
 | --- | --- | --- |
-| **自动选品赚钱** | 需手动配置固定物品 | **每 3h 自动查询国服利润榜** + 软件内行情速览 + 四工位独立 `时利/总利/自定义` 策略 + 总览实时时产估算 |
-| **产物自动变现** | 仅领取入仓，需手动出售 | **领取后自动直入交易行出售页上架**（4 段跨箱扫描 + 压暗过滤 + `*N` 全批量调节 + 0–3 档压价 + 只读验收 + **3×3 安全箱断点续卖**） |
-| **OCR 识别引擎** | 仅依赖系统 Windows OCR | **内置 PP-OCRv5 ONNX 本地深度引擎**（15/15 实图基准）+ CJK 繁异体/日文新字体转简体 + 零宽清洗 + Windows OCR 自动兜底 |
-| **异常处理与自愈** | 售罄/临界完工/ESC 抽屉易中断退避 | 临近完工自然补位 + `(已售罄)` 四分辨率红通道退回 + **单工位失败隔离不丢已领上架** + 大厅 ESC 抽屉与错误码 29 自愈 |
-| **桌面界面与配置** | 基础面板，与原版共用数据目录 | **四叶可爱卡通双主题 Fluent UI**（97 键三主题对等 + 520px 零裁切）+ 独立 `%LocalAppData%\DeltaCrafterFixed` 隔离目录 |
+| **自动选品赚钱** | 需手动配置固定物品 | **每 3h 自动查询国服利润榜** + 软件内四工位行情速览 + 独立 `时利/总利/自定义` 策略 + 总览实时时产估算 |
+| **产物自动变现** | 仅领取入仓，需手动出售 | **领取后直入交易行出售页自动上架**（4 段跨箱扫描 + 压暗硬过滤 + `*N` 全批量调节 + 0–3 档压价 + 只读验收 + **3×3 安全箱断点续卖**） |
+| **OCR 识别引擎** | 仅依赖系统 Windows OCR | **内置 PP-OCRv5 ONNX 本地深度引擎**（15/15 实图基准）+ CJK 繁异体/新字体转简体 + 零宽清洗 + Windows OCR 自动兜底 |
+| **异常处理与自愈** | 售罄 / 临界完工 / ESC 抽屉易中断退避 | 临近完工自然补位 + `(已售罄)` 四分辨率红通道退回 + **单工位失败隔离不丢已领上架** + 大厅 ESC 抽屉与错误码 29 自愈 |
+| **桌面体验与安装** | 基础面板，无独立安装向导或与原版混用配置 | **四叶软萌卡通双主题 Fluent UI**（97 键三主题对等 + 520px 零裁切）+ **中英双语 Inno Setup 一键安装包** + 独立 `%LocalAppData%\DeltaCrafterFixed` 隔离 |
 
 </details>
 
@@ -67,7 +84,7 @@
 
 ## 启动界面实拍（多页与双主题预览）
 
-> 以下 5 张截图均来自 **「四叶工坊 · DeltaCrafter v0.5.0-fix.2」** WinUI 3 自包含桌面端在独立 `--data-dir` 沙盒与脱敏行情缓存下的真实渲染画面，完整支持 Windows 11 Mica 云母材质、侧边栏一键切换 **晴日四叶（浅色） / 星夜四叶（深色）** 可爱卡通双主题，以及 **四叶萌宠 / 精简直述** 双文案风格。
+> 以下 5 张截图均来自 **「四叶工坊 · Clover Workshop v0.6.0」** WinUI 3 自包含桌面端在独立 `--data-dir` 沙盒与脱敏行情缓存下的真实渲染画面，完整支持 Windows 11 Mica 云母材质、侧边栏一键切换 **晴日四叶（浅色） / 星夜四叶（深色）** 可爱卡通双主题，以及 **四叶萌宠 / 精简直述** 双文案风格。
 
 ### 1. 工坊总览小窝：可爱卡通双主题实时切换
 
@@ -76,12 +93,12 @@
     <td width="50%" valign="top">
       <b>晴日四叶（浅色主题 · 工坊总览）</b><br />
       软萌奶油草坪渐变英雄卡、Q 版四叶伴宠、蜜糖黄主按钮、四联遥测 KPI（实时汇总预估时产哈夫币）、3×3 安全箱待上架货架与 2×2 镜像特勤处工位卡。<br /><br />
-      <img src="docs/images/ui-overview-light.png" alt="四叶工坊 v0.5.0-fix.2 晴日四叶浅色总览界面实拍" width="100%" />
+      <img src="docs/images/ui-overview-light.png" alt="四叶工坊 v0.6.0 晴日四叶浅色总览界面实拍" width="100%" />
     </td>
     <td width="50%" valign="top">
       <b>星夜四叶（深色主题 · 工坊总览）</b><br />
       柔和星夜星靛与薄荷蜜糖配色，全部 97 项三主题令牌（含四叶相框、矢量四叶草眉标、3×3 安全箱格阵、遥测 KPI 边框与「得吃 · 可领」高亮卡框）经侧边栏一键实时切换。<br /><br />
-      <img src="docs/images/ui-overview-dark.png" alt="四叶工坊 v0.5.0-fix.2 星夜四叶深色总览界面实拍" width="100%" />
+      <img src="docs/images/ui-overview-dark.png" alt="四叶工坊 v0.6.0 星夜四叶深色总览界面实拍" width="100%" />
     </td>
   </tr>
 </table>
@@ -93,12 +110,12 @@
     <td width="50%" valign="top">
       <b>制造计划与出货策略（3h 哈夫币利润榜 + 自动卖出开关 + 2×2 工位）</b><br />
       顶部并排展示调度补料与交易行上架规则；中间直读本地 3h 行情对照四工位时利/总利并标出当前生效口径；下方四台工位各自独立配置「选品模式」与「自动上架 / 留仓自用」开关（图中为 <code>哈基蜂 · 均衡流</code> 3 卖 1 留）。<br /><br />
-      <img src="docs/images/ui-plan-dark.png" alt="四叶工坊制造计划与 3h 哈夫币利润榜界面实拍" width="100%" />
+      <img src="docs/images/ui-plan-dark.png" alt="四叶工坊 v0.6.0 制造计划与 3h 哈夫币利润榜界面实拍" width="100%" />
     </td>
     <td width="50%" valign="top">
       <b>运行日志与现场排查（多词 AND 搜索 + 专题筛选胶囊）</b><br />
       内置带激活高亮的 <code># 交易行上架</code> / <code># OCR 识别</code> / <code># 利润行情</code> / <code># 制造计划</code> / <code># 仅警告/错误</code> 切换胶囊、双主题自适应等级徽标与实时计数胶囊，一键直达日志与现场诊断截图目录。<br /><br />
-      <img src="docs/images/ui-logs-dark.png" alt="四叶工坊运行日志与多关键字筛选界面实拍" width="100%" />
+      <img src="docs/images/ui-logs-dark.png" alt="四叶工坊 v0.6.0 运行日志与多关键字筛选界面实拍" width="100%" />
     </td>
   </tr>
 </table>
@@ -106,7 +123,7 @@
 ### 3. 工坊设置 · 主题风格与四叶安全红线速查
 
 <div align="center">
-  <img src="docs/images/ui-settings-dark.png" alt="四叶工坊设置页、外观与伴宠文案风格切换及关于英雄卡实拍" width="86%" />
+  <img src="docs/images/ui-settings-dark.png" alt="四叶工坊 v0.6.0 设置页、外观与伴宠文案风格切换及关于英雄卡实拍" width="86%" />
 </div>
 
 ---
@@ -122,8 +139,8 @@
 3. **四工位独立选品策略，赚钱自用两不误**：
    - **每小时利润最高**：高频周转、适合全天自动循环稳步吃息；
    - **总利润最高**：拉满单轮收益、适合睡前或长时段挂机；
-   - **自定义物品**：锁定特定刚需弹药/医疗箱/护甲留仓自用；随时从利润榜切回自定义，原有手选配置立即恢复。
-4. **行情切换无缝衔接自动上架**：自动为每个工位记录最近 **5 轮推荐历史** 与 **本轮助手亲手开工物品**——即便 8 小时制造期间行情刷新换了新榜首，完工领取时依然能准确放行上一轮推荐产物，而玩家手动自造的大金/贵重装备仍被严格锁仓保护。
+   - **自定义物品**：锁定特定刚需弹药 / 医疗箱 / 护甲留仓自用；随时从利润榜切回自定义，原有手选配置立即恢复。
+4. **行情切换无缝衔接自动上架**：自动为每个工位记录最近 **5 轮推荐历史** 与 **本轮助手亲手开工物品**——即便 8 小时制造期间行情刷新换了新榜首，完工领取时依然能准确放行上一轮推荐产物，而玩家手动自造的大金 / 贵重装备仍被严格锁仓保护。
 
 ### 🛒 王牌二：领取后全自动安全卖出（直入交易行 · 绝不卖军需处）
 
@@ -143,7 +160,7 @@
 
 ## 四叶萌宠卡通美学 × 工程安全守护
 
-以《三角洲行动》支援型干员「旅人」身边的萨尔路斯猎狼犬搭档 **「四叶（Clover）」** 为灵感，**四叶工坊 `v0.5.0-fix.2`** 全面焕新为清爽软萌的可爱卡通画风：告别冷硬压抑的黑站终端，也精简掉冗余的滚动文字与对暗号按钮，把视觉重心回归到 **四叶三态 Q 版伴宠**、**直观的四联 KPI / 3×3 安全箱货架** 与 **2×2 镜像特勤处工位卡**。
+以《三角洲行动》支援型干员「旅人」身边的萨尔路斯猎狼犬搭档 **「四叶（Clover）」** 为灵感，**四叶工坊** 采用清爽软萌的可爱卡通画风：去繁就简，把视觉重心回归到 **四叶三态 Q 版伴宠**、**直观的四联遥测 KPI / 3×3 安全箱货架** 与 **2×2 镜像特勤处工位卡**。
 
 | 四叶卡通元素与玩法语义 | 界面直观表现 | 底层硬核工程保障 |
 | --- | --- | --- |
@@ -156,15 +173,6 @@
 
 ---
 
-## 分支与版本状态
-
-| 渠道 | 版本 / 状态 | 说明 |
-| --- | --- | --- |
-| **`main` 分支源码** | **`v0.5.0-fix.2`**（最新同步至 2026-12-08） | 全面切换至 **可爱卡通「四叶（Clover）」视觉体系**（全新绘制《三角洲行动》干员「旅人」搭档军犬四叶 Q 版图标与三态伴宠贴纸、晴日四叶浅色 / 星夜四叶星靛深色 **97 键**三主题零死键圆角色板、纯矢量四叶草眉标、移除总览页复杂的「对暗号」滚动文字与标题栏暗号点阵、修复路径/沙盒隔离托盘 GUID、侧边栏一键主题切换无障碍按钮及全链路单行日志规整），完整保留离线 **PP-OCRv5 ONNX 双引擎**、**3×3 安全箱断点续卖**、**3h 哈夫币利润榜**、**CJK 全链路转简体**与**售罄红通道四分辨率优雅退回**，自动化回归测试达 **1177** 项全通过。 |
-| **GitHub Releases** | [`v0.4.0-fix.1`](https://github.com/Shuang-Sec/DeltaCrafter-Fixed/releases)（2026-10-24） | 首个预发布自包含运行包；如需体验 `v0.5.0-fix.2` 最新全部特性，可按下方 [源码构建与测试](#源码构建与测试) 一键本地构建自包含运行包。 |
-
----
-
 ## 实测硬指标
 
 | 验证维度 | 实测表现 | 依据来源 |
@@ -174,25 +182,25 @@
 | **交易行压暗不可售格过滤** | **亮格误杀 0 / 160** · **暗格 39 / 39（100%）跳过** | 6 张实机交易行出售页共 199 格回放 |
 | **价格变动提醒 `(已售罄)` 识别** | **1440p / 1080p / 900p / 720p 全 100% 零误点** | PP-OCRv5 & Windows OCR 双引擎夹具回放 |
 | **大厅 ESC 抽屉 & 制药台配方回放** | **ESC 抽屉 13 / 13 命中** · **制药台 8 / 8 命中** | 真实失败现场原图 + 对局/好友页负例零误判 |
-| **自动化回归测试套件** | **1177 通过 · 0 失败 · 0 跳过**（Release x64 零警告） | `DeltaCrafter.Core.Tests` + 实机 ONNX 集成用例 |
+| **自动化回归测试与安装包闭环** | **1177 通过 · 0 失败 · 0 跳过** + 安装/沙盒运行/卸载全通过 | `DeltaCrafter.Core.Tests` + `Setup.exe` 实机验收 |
 
 ---
 
 ## 端到端闭环架构
 
 <div align="center">
-  <img src="docs/images/architecture-pipeline.svg" alt="四叶工坊全自动特勤处制造与交易行出货闭环架构图" width="100%" />
+  <img src="docs/images/architecture-pipeline.svg" alt="四叶工坊 Clover Workshop 全自动特勤处制造与交易行出货闭环架构图" width="100%" />
 </div>
 
 ---
 
 ## 全部功能细节一览
 
-### 1. 🍀 四叶萌宠卡通 WinUI 3 Fluent 界面（`v0.5.0-fix.2` 焕新）
+### 1. 🍀 四叶萌宠卡通 WinUI 3 Fluent 界面
 
-- **《三角洲行动》军犬「四叶（Clover）」Q 版伴宠**：全新绘制佩戴四叶草吊牌与 K9 救援背心的 Q 版萨尔路斯猎狼犬「四叶」应用图标（256px PNG + 7 尺寸 `16–256px` ICO）与三态动态伴宠视图 `RatMascotView`——随引擎状态在 `CozyIdle / Watching / Working / HappyLoot / Alert` 间实时切换微笑 / 守候 / 护目镜值勤原画、幸运四叶草/小宝石/卡通汗滴与惊叹号角标及气泡提醒；全站采用 **晴日四叶（浅色）/ 星夜四叶（星靛深色）/ 高对比度** **97 键**三主题 100% 对等软萌圆角色板（零冗余死键）与纯矢量四叶草眉标，支持侧边栏一键切换（含原生无障碍按钮）与 `520px` 极限窄窗自适应零裁切。
-- **清爽特勤小窝与 3×3 安全箱货架**：移除冗余的「对暗号」滚动文字与标题栏暗号点阵，保留全部核心操作按钮与功能面板——顶部集成 **流派徽章**、窄窗自动 2×2 折行的 **响应式四联遥测 KPI（运转 / 得吃 / 3×3 待卖 / 预估时产哈夫币）**、带 9 格实时占用灯阵的 **3×3 安全箱待上架货架**，以及按游戏真实 2×2 布局排布的工位卡片（含 `TECH-01`~`ARMOR-04` 编号、同物品防残留单次批量 `×N`、精准匹配当前在制物品的哈夫币收益提示、进度百分比与「得吃 · 可领」暖金高亮边框）。
-- **哈夫币行情速览、软萌设置卡与一键日志排查**：制造计划页宽窗自动双列并排规则卡、内置标示当前生效口径的 **3h 哈夫币利润榜速览卡**（直读本地缓存、零额外请求）与单工位「自动上架 / 留仓自用」薄荷绿拨动开关；运行日志页提供带激活高亮的 `# 交易行上架` / `# OCR 识别` / `# 利润行情` / `# 制造计划` / `# 仅警告/错误` 切换胶囊与双主题实时感知 `LogLevelBadge`；设置页配备软萌圆角图标徽章与「四叶萌宠 / 精简直述」文案切换。
+- **《三角洲行动》军犬「四叶（Clover）」Q 版伴宠**：佩戴四叶草吊牌与 K9 救援背心的 Q 版萨尔路斯猎狼犬「四叶」应用图标（256px PNG + 7 尺寸 `16–256px` ICO）与三态动态伴宠视图 `RatMascotView`——随引擎状态在 `CozyIdle / Watching / Working / HappyLoot / Alert` 间实时切换微笑 / 守候 / 护目镜值勤原画与角标；全站采用 **晴日四叶（浅色）/ 星夜四叶（星靛深色）/ 高对比度** **97 键**三主题 100% 对等圆角色板与纯矢量四叶草眉标，支持侧边栏一键切换（含原生无障碍按钮）与 `520px` 极限窄窗自适应零裁切。
+- **清爽特勤小窝与 3×3 安全箱货架**：顶部集成 **流派徽章**、窄窗自动 2×2 折行的 **响应式四联遥测 KPI（运转 / 得吃 / 3×3 待卖 / 预估时产哈夫币）**、带 9 格实时占用灯阵的 **3×3 安全箱待上架货架**，以及按游戏真实 2×2 布局排布的工位卡片（含 `TECH-01`~`ARMOR-04` 编号、同物品防残留单次批量 `×N`、精准匹配当前在制物品的哈夫币收益提示、进度百分比与「得吃 · 可领」暖金高亮边框）。
+- **哈夫币行情速览、软萌设置卡与一键日志排查**：制造计划页宽窗自动双列并排规则卡、内置标示当前生效口径的 **3h 哈夫币利润榜速览卡** 与单工位「自动上架 / 留仓自用」薄荷绿拨动开关；运行日志页提供带激活高亮的专题切换胶囊、双主题实时感知 `LogLevelBadge` 与单行异常规整；托盘图标支持按路径/沙盒隔离确定性 GUID。
 
 ### 2. 🧠 本地深度学习双引擎 OCR（PP-OCRv5 ONNX + CJK 全链路规整）
 
@@ -210,7 +218,7 @@
 
 ### 3. 🛒 领取后自动上架交易行（默认关闭 · 零军需处误卖 · 3×3 安全箱断点续卖）
 
-- **双粒度安全开关**：在「制造计划」页提供全局总开关（**默认关闭**）、降价档位 `0–3`（从默认最低价点价格 `-` 次数，默认 `0`），以及四工位各自独立的 **「自动上架 / 留仓自用」** 拨动开关（轻松实现“哈基蜂均衡流”：金弹护甲挂行回血、医疗针剂留仓自用）。
+- **双粒度安全开关**：在「制造计划」页提供全局总开关（**默认关闭**）、降价档位 `0–3`（从默认最低价点价格 `-` 次数，默认 `0`），以及四工位各自独立的 **「自动上架 / 留仓自用」** 拨动开关。
 - **直入交易行出售页，绝不触碰军需处**：全部工位完成领取、续造并落盘倒计时后，经顶栏词级定位进入「交易行 → 出售（请选择要上架的道具）」，彻底跳过含「军需处回收」按钮的仓库弹窗；弹窗安全闸门硬拒任何「军需处 / 回收 / 绑定 / 不可上架」文案。
 - **持久化待上架队列（断点续卖）**：`ScheduleState.PendingSales` 随领取检查点原子落盘，逐项即时核销绝不双卖；遇断网、后续工位异常、售罄或重启时保留未售项待下轮自动补卖（附 72 小时过期与关闭设施上架前置清理）。
 - **只读实机验收入口**：开启设置页「开发者模式」后，总览页「单步调试」提供「检查交易行可上架物品（只看不卖）」，零风险先验收跨箱识别与弹窗核验再开启正式上架。
@@ -271,27 +279,25 @@
 
 ## 环境要求与快速上手
 
-- **系统要求**：Windows 10 2004+ 或 Windows 11（x64），需以**管理员权限**运行（与游戏同权限级别，防止 `SendInput` 被 UIPI 拦截）。
+- **系统要求**：Windows 10 2004+ 或 Windows 11（x64）；运行主程序时需授权**管理员权限**（与游戏同权限级别，防止 `SendInput` 被 UIPI 拦截）。
 - **OCR 引擎**：内置 **PP-OCRv5 ONNX** 本地模型，开箱即用无需安装系统中文 OCR 语言包；若系统装有简体中文 OCR 组件则自动作为兜底备用引擎。
 - **显示建议**：游戏使用 **16:9 无边框窗口**；1920×1080 与 2560×1440 已覆盖缩放测试与实图验证。
 
 ### 上手四步走
 
-1. **获取程序**：按下方指南本地编译 `v0.5.0-fix.2`（或从 [Releases](https://github.com/Shuang-Sec/DeltaCrafter-Fixed/releases) 下载运行包并核对 `.sha256`），**完整解压**到独立目录后双击 `DeltaCrafter.Fixed.exe`。
-2. **绑定游戏**：在「工坊设置」页指定游戏/启动器路径并定位游戏窗口。
-3. **先同步、再排产**：默认不启用制造计划且自动循环/自动上架均关闭。先在「工坊总览」点击 **「识别当前任务」** 确认四工位识别准确，再到「制造计划」配置各工位模式与物品。
+1. **一键安装或解压**：从 [Releases](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest) 下载 `CloverWorkshop-0.6.0-win-x64-Setup.exe` 双击完成安装（或下载 `Portable.zip` 完整解压后双击 `DeltaCrafter.Fixed.exe`），核对对应 `.sha256` 校验值。
+2. **绑定游戏**：在「工坊设置」页指定游戏 / 启动器路径并定位游戏窗口。
+3. **先同步、再排产**：首次启动默认不启用制造计划，且自动循环与自动上架均关闭。先在「工坊总览」点击 **「识别当前任务」** 确认四工位识别准确，再到「制造计划」配置各工位选品模式与处置方式。
 4. **按需开启自动循环与自动上架**：
-   - 「材料不足时自动一键补齐」会消耗游戏内哈夫币，不希望自动购买请保持关闭；
+   - 「材料不足自动一键补齐」会消耗游戏内哈夫币，不希望自动购买请保持关闭；
    - 如需启用「领取后自动上架交易行」，强烈建议先开启开发者模式执行一次 **「检查交易行可上架物品（只看不卖）」** 验收后再打开正式开关；
    - 画面识别与模拟输入依赖可见桌面，手动操作游戏前请先暂停或退出助手。
 
----
+### 配置隔离与安全升级
 
-## 配置隔离与安全更新
-
-- **100% 独立配置目录**：使用 `%LocalAppData%\DeltaCrafterFixed`，绝不读取或覆盖上游原版 `%LocalAppData%\DeltaCrafter`；可执行文件名（`DeltaCrafter.Fixed.exe`）、单实例互斥键（`DeltaCrafterFixed-Main`）与开机自启计划任务名均完全隔离，老版本升级到 `v0.5.0-fix.2` 零迁移风险。
-- **禁用自动覆盖更新**：停用自动更新下载与覆盖安装，防止被上游版本静默替换。
-- **无痛升级与回退**：右键系统托盘退出运行中的助手，用新版完整发布目录覆盖旧程序目录即可，本地数据目录 `%LocalAppData%\DeltaCrafterFixed` 原样保留。
+- **100% 独立配置目录**：数据隔离保存在 `%LocalAppData%\DeltaCrafterFixed`，绝不读取或覆盖上游原版 `%LocalAppData%\DeltaCrafter`；单实例互斥键（`DeltaCrafterFixed-Main`）与开机自启计划任务（`DeltaCrafterFixed-AutoStart`）均与历史版本完全兼容，平滑升级零风险。
+- **禁用自动覆盖更新**：停用静默自动下载覆盖，所有更新均由玩家自主从本仓库 Releases 验证后安装。
+- **无痛升级与卸载**：直接运行新版 `Setup.exe` 即可自动识别原目录平滑覆盖升级；卸载程序仅清理程序文件与快捷方式，**绝不删除** `%LocalAppData%\DeltaCrafterFixed` 内的个人配置与待上架队列。
 
 ---
 
@@ -300,7 +306,7 @@
 依赖方向严格单向约束：**`UI (DeltaCrafter.App) → L3 → L2 → L1 → L0`**；核心层不引用 WinUI / WindowsAppSDK，保障全流程逻辑与界面展示规则均可独立单元测试。
 
 ```text
-DeltaCrafter-Fixed/
+CloverWorkshop/
 ├── src/
 │   ├── DeltaCrafter.Core/         # 自动化核心（net8.0-windows10.0.19041.0）
 │   │   ├── Data/                  # 内置默认模板：anchors.json (rev 13)、items.json (rev 4)、ocr/ (PP-OCRv5 ONNX)
@@ -315,20 +321,21 @@ DeltaCrafter-Fixed/
 │       ├── Pages/                 # 工坊总览、制造计划、运行日志、工坊设置
 │       ├── ViewModels/            # MVVM 状态模型
 │       └── Services/              # 组合根 AppHost、托盘、主题、通知与利润行情服务
+├── installer/                     # Inno Setup 6 中英双语 Windows 图形安装包脚本、原创简体中文语言包与向导视觉资源
 ├── tests/
 │   └── DeltaCrafter.Core.Tests/   # xUnit 全量回归测试套件（1177 项用例 + PP-OCRv5 实机模型集成测试）
 ├── scripts/
-│   ├── build-release.ps1          # 锁定依赖还原、Release 构建、全量测试、自包含打包与 SHA-256 生成
-│   └── Test-ReleasePrivacy.ps1    # 源码（Source）与发布包（Package）双模式隐私脱敏扫描
+│   ├── build-release.ps1          # 锁定还原、Release 构建、全量测试、绿色 ZIP + Setup.exe 打包与 SHA-256 生成
+│   └── Test-ReleasePrivacy.ps1    # 源码（Source）与发布产物（Package）双模式隐私脱敏扫描
 ├── docs/                          # 构建与校准指南、验证记录、中英视觉横幅、双语架构图与全页实拍
-└── licenses/                      # 第三方组件许可与声明原文
+└── licenses/                      # 第三方组件（含 RapidOCR / ONNX Runtime / Inno Setup）许可与声明原文
 ```
 
 ---
 
-## 源码构建与测试
+## 源码构建与打包
 
-需安装符合 [global.json](global.json) 要求的 **.NET 8 SDK（8.0.4xx）** 与 **PowerShell 7（`pwsh`）**。
+需安装符合 [global.json](global.json) 要求的 **.NET 8 SDK（8.0.4xx）** 与 **PowerShell 7（`pwsh`）**；如需构建 Windows 安装包（`Setup.exe`），需额外安装 **Inno Setup 6**。
 
 ### 1. 日常编译与全量回归测试
 
@@ -338,19 +345,24 @@ dotnet build DeltaCrafter.sln -c Release -p:Platform=x64 --no-restore
 dotnet test tests/DeltaCrafter.Core.Tests/DeltaCrafter.Core.Tests.csproj -c Release -p:Platform=x64 --no-build --no-restore
 ```
 
-### 2. 一键生成自包含发布包（含隐私扫描与 SHA-256）
+### 2. 一键生成 Windows 安装包 + 便携绿色 ZIP（含隐私扫描与 SHA-256）
 
 ```powershell
+# 生成 Setup.exe + Portable.zip + SHA-256
 pwsh -File scripts/build-release.ps1
+
+# 仅生成便携绿色 ZIP（跳过 Inno Setup 编译）
+pwsh -File scripts/build-release.ps1 -SkipInstaller
 ```
 
-脚本依次执行源码隐私扫描、锁定版本依赖还原、Release/x64 全量构建、全部 **1177** 项单元测试、自包含 `win-x64` 发布（确定性编译、路径映射 `/_/`、无 PDB）、发布包隐私扫描，最终输出 ZIP 与 `.sha256` 至 `artifacts/`。
+脚本依次执行源码隐私扫描、锁定版本依赖还原、Release/x64 全量构建、全部 **1177** 项单元测试、自包含 `win-x64` 发布（确定性编译、路径映射 `/_/`、无 PDB）、产物隐私扫描，最终输出 `CloverWorkshop-<Version>-win-x64-Setup.exe`、`CloverWorkshop-<Version>-win-x64-Portable.zip` 及对应 `.sha256` 至 `artifacts/v<Version>/`。
 
 ### 3. 提交与发布前隐私脱敏扫描
 
 ```powershell
 pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Source
-pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Package -Path artifacts/DeltaCrafter-Fixed-win-x64
+pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Package -Path artifacts/v0.6.0/CloverWorkshop-win-x64
+pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Package -Path artifacts/v0.6.0/CloverWorkshop-0.6.0-win-x64-Setup.exe
 ```
 
 ---
@@ -360,18 +372,18 @@ pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Package -Path artifacts/DeltaCr
 | 文档 | 说明 |
 | --- | --- |
 | [README.en.md](README.en.md) | English Documentation (Full bilingual homepage with English banner & architecture diagram) |
-| [CHANGELOG.md](CHANGELOG.md) | 完整变更日志（含 `v0.5.0-fix.2` 四叶萌宠卡通界面升级与历次核心修复记录） |
-| [docs/验证记录.md](docs/验证记录.md) | 单元测试、历史真图离线回放、沙盒 UI 验收与通宵实机运行验证记录 |
-| [docs/构建与校准指南.md](docs/构建与校准指南.md) | 本地自包含打包、默认模板资源、ROI 标定与发布回退指南 |
+| [CHANGELOG.md](CHANGELOG.md) | 完整变更日志（含 `v0.6.0` 品牌全面同步、Windows 安装包与历次核心工程修复记录） |
+| [docs/验证记录.md](docs/验证记录.md) | 单元测试、安装包闭环验收、历史真图离线回放、沙盒 UI 验收与通宵实机运行记录 |
+| [docs/构建与校准指南.md](docs/构建与校准指南.md) | 本地自包含与安装包构建、默认模板资源、ROI 标定与发布回退指南 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 架构分层约束、OCR 规则新增标准、UI 圆角/主题规范与 PR 提交规范 |
 | [SECURITY.md](SECURITY.md) | 安全范围界定与漏洞私下报告指引 |
-| [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | 第三方依赖组件（含 RapidOCR / ONNX Runtime / SkiaSharp / WinAppSDK）许可汇总 |
+| [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | 第三方依赖组件（含 RapidOCR / ONNX Runtime / SkiaSharp / WinAppSDK / Inno Setup）许可汇总 |
 
 ---
 
 ## 验证边界、安全与许可
 
-- **验证边界**：公开测试套件（**1177** 项）使用构造文本、默认模板与脱敏样本，不包含任何个人账号、原始日志或私密截图；虽已完成多项实机回放、沙盒桌面端渲染验收与通宵自动巡检冒烟（详见 [验证记录](docs/验证记录.md)），仍不对所有分辨率/DPI 组合、游戏 UI 改版、第三方行情接口波动或游戏风控提供稳定性承诺。
-- **代码签名提示**：本项目发布包未进行商业代码签名，Windows SmartScreen 可能提示未知发布者；核对 SHA-256 仅校验文件完整性，不代表商业签名，请自行审查源码，不要关闭系统安全防护。
+- **验证边界**：公开测试套件（**1177** 项）使用构造文本、默认模板与脱敏样本，不包含任何个人账号、原始日志或私密截图；虽已完成多项实机回放、安装包全流程测试、沙盒桌面端渲染验收与通宵自动巡检冒烟（详见 [验证记录](docs/验证记录.md)），仍不对所有分辨率/DPI 组合、游戏 UI 改版、第三方行情接口波动或游戏风控提供稳定性承诺。
+- **代码签名提示**：本项目安装包与便携版均未进行商业代码签名，Windows SmartScreen 可能提示“未知发布者”；核对 `.sha256` 仅校验文件完整性，不代表商业签名，请自行审查源码，不要关闭系统安全防护。
 - **使用风险**：游戏自动化可能违反游戏服务条款或触发反作弊、封号及虚拟资产损失风险；本项目不提供任何绕过反作弊的功能，不承诺安全或收益，使用前请充分评估相关规则。
 - **开源许可**：本项目源码沿用 [MIT License](LICENSE)，第三方许可详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 与 `licenses/`。

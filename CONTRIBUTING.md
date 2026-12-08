@@ -1,6 +1,6 @@
 # 参与贡献
 
-感谢你帮助改进 DeltaCrafter。这个项目会直接模拟用户输入，因此“明确失败”比“勉强继续”更重要。
+感谢你帮助改进 **四叶工坊 · Clover Workshop**（技术代码库沿用 `DeltaCrafter.*` 命名空间）。这个项目会直接模拟用户输入，因此“明确失败”比“勉强继续”更重要。
 
 ## 开始之前
 
@@ -37,12 +37,12 @@ dotnet test tests\DeltaCrafter.Core.Tests\DeltaCrafter.Core.Tests.csproj -c Rele
 ```
 
 涉及 XAML 时还需检查深浅主题、100%/125%/150% DPI、窗口缩放及所有角部。
-涉及发布工程时，运行 `scripts/build-release.ps1`，执行隐私扫描、完整解压启动与哈希核验。
-不生成安装器，不启用远端 CI/CD；不得忽略退出码或使用旧构建产物伪造成功。
+涉及发布工程时，运行 `scripts/build-release.ps1`（生成便携绿色 ZIP 与 Inno Setup Windows 安装包），执行源码与产物隐私扫描、安装/解压启动与哈希核验。
+保持本地审查与手动发布，不启用远端 CI/CD；不得忽略退出码或使用旧构建产物伪造成功。
 
 ## 文档
 
-- 面向用户的行为变化同步更新 `README.md`。
+- 面向用户的行为变化同步更新 `README.md` 与 `README.en.md`。
 - 尚未发布和已经发布的变化按版本记录在 `CHANGELOG.md`。
 - 发布说明由维护者本地审查并手动发布，写明修复、验证范围和未验证项。
 - 只提交允许清单；使用脱敏文本或合成测试数据，不上传原始现场截图和日志。

@@ -1,4 +1,4 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param(
     [ValidateSet('Source', 'Package')]
     [string]$Mode = 'Source',
@@ -9,10 +9,11 @@ $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 if ([string]::IsNullOrEmpty($Path)) { $Path = $root }
 $target = (Resolve-Path -LiteralPath $Path).Path
-$sourceRoots = @('src', 'tests', 'docs', 'scripts', 'licenses')
+$sourceRoots = @('src', 'tests', 'docs', 'scripts', 'licenses', 'installer')
 $sourceFiles = @('.editorconfig', '.gitattributes', '.gitignore', 'CHANGELOG.md', 'CONTRIBUTING.md', 'DeltaCrafter.sln', 'Directory.Build.props', 'global.json', 'LICENSE', 'nuget.config', 'README.md', 'README.en.md', 'SECURITY.md', 'THIRD-PARTY-NOTICES.md')
 if ($Mode -eq 'Source') {
     if ($target -ne $root) { throw '源码扫描必须针对当前仓库。' }
+    $baseDir = $root
     $files = @(
         foreach ($name in $sourceFiles) { Get-Item -LiteralPath (Join-Path $root $name) }
         foreach ($name in $sourceRoots) {
@@ -21,7 +22,13 @@ if ($Mode -eq 'Source') {
         }
     )
 } else {
-    $files = @(Get-ChildItem -LiteralPath $target -File -Recurse -Force)
+    if (Test-Path -LiteralPath $target -PathType Leaf) {
+        $baseDir = Split-Path -Parent $target
+        $files = @(Get-Item -LiteralPath $target -Force)
+    } else {
+        $baseDir = $target
+        $files = @(Get-ChildItem -LiteralPath $target -File -Recurse -Force)
+    }
 }
 $privateValues = @($env:USERNAME, $env:COMPUTERNAME, $env:USERPROFILE, $root) |
     Where-Object { $_ -and $_.Length -ge 4 } | Select-Object -Unique
@@ -33,7 +40,7 @@ $deniedPatterns = @(
 )
 $failures = [Collections.Generic.List[string]]::new()
 foreach ($file in $files) {
-    $relative = [IO.Path]::GetRelativePath($target, $file.FullName)
+    $relative = [IO.Path]::GetRelativePath($baseDir, $file.FullName)
     if ($file.Name -match '^(settings|plan|state)\.json(?:\..*)?$' -or
         $file.Extension -in @('.pdb', '.log', '.binlog', '.user', '.bak', '.dmp') -or
         $file.Name -match '^\.env(?:\..*)?$' -or

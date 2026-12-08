@@ -172,7 +172,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>侧边栏一键切换主题后同步下拉框选中态。</summary>
     public void NotifyThemeChanged() => OnPropertyChanged(nameof(ThemeIndex));
 
-    /// <summary>电台文案风格：0=鼠鼠电台（三角洲黑话与理财播报），1=精简战术（纯状态直述）。</summary>
+    /// <summary>伴宠文案风格：0=四叶萌宠（轻松可爱的伴宠提醒），1=精简直述（纯客观状态）。</summary>
     public int CopyToneIndex
     {
         get => (int)S.CopyTone;
@@ -241,11 +241,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     private void OpenRepository() =>
         Process.Start(new ProcessStartInfo
         {
-            FileName = "https://github.com/Shuang-Sec/DeltaCrafter-Fixed",
+            FileName = "https://github.com/Shuang-Sec/CloverWorkshop",
             UseShellExecute = true,
         });
 
-    /// <summary>显示修复版手动更新说明。CanExecute 防并发点击。</summary>
+    /// <summary>显示手动更新说明。CanExecute 防并发点击。</summary>
     [RelayCommand(CanExecute = nameof(CanCheckUpdate))]
     private async Task CheckUpdateAsync()
     {

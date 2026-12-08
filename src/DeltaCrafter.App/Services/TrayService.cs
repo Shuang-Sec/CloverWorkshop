@@ -55,7 +55,7 @@ public sealed class TrayService : IDisposable
             icon = new TaskbarIcon
             {
                 Id = trayId,
-                ToolTipText = "四叶工坊 · DeltaCrafter",
+                ToolTipText = "四叶工坊 · Clover Workshop",
                 IconSource = new BitmapImage(new Uri("ms-appx:///Assets/AppIcon.ico")),
                 ContextMenuMode = mode,
                 LeftClickCommand = new RelayCommand(window.RestoreFromTray),

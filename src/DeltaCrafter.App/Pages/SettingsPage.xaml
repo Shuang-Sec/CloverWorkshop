@@ -169,7 +169,7 @@
 
                             <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
                                 <controls:WrapPanel HorizontalSpacing="8" VerticalSpacing="6">
-                                    <TextBlock Text="四叶工坊 · DeltaCrafter"
+                                    <TextBlock Text="四叶工坊 · Clover Workshop"
                                                Style="{StaticResource SubtitleTextBlockStyle}"
                                                VerticalAlignment="Center" />
                                     <Border Style="{StaticResource GoldChipBorderStyle}" VerticalAlignment="Center">
@@ -185,7 +185,7 @@
                                 </controls:WrapPanel>
                                 <TextBlock Text="{x:Bind Vm.OcrEngineStatusText}"
                                            Style="{StaticResource SecondaryTextStyle}" />
-                                <TextBlock Text="DeltaCrafter-Fixed 社区维护分支 · 独立配置目录 %LocalAppData%\DeltaCrafterFixed · 100% 本地离线推理与模拟操作，请在游戏中使用 16:9 无边框窗口并以管理员身份运行。"
+                                <TextBlock Text="Shuang-Sec/CloverWorkshop 社区开源项目 · 独立配置目录 %LocalAppData%\DeltaCrafterFixed · 100% 本地离线推理与模拟操作，请在游戏中使用 16:9 无边框窗口并以管理员身份运行。"
                                            Style="{StaticResource SecondaryTextStyle}" />
                             </StackPanel>
 

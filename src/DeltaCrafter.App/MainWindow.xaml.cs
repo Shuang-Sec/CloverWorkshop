@@ -24,9 +24,9 @@ public sealed partial class MainWindow : Window
             typeof(MainWindow).Assembly)?.InformationalVersion ?? "0.0.0";
 
     public ShellViewModel Shell { get; }
-    public string BrandTitle { get; } = "四叶工坊 · DeltaCrafter";
+    public string BrandTitle { get; } = "四叶工坊 · Clover Workshop";
     public string VersionTag { get; } = $"v{RawVersion}";
-    public string WindowTitle { get; } = $"四叶工坊 · DeltaCrafter v{RawVersion}";
+    public string WindowTitle { get; } = $"四叶工坊 · Clover Workshop v{RawVersion}";
     private bool _exitRequested;
 
     public MainWindow()

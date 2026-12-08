@@ -16,7 +16,7 @@ public enum AfterRunAction
 /// <summary>UI 主题选择。System = 跟随系统。</summary>
 public enum ThemeChoice { System, Light, Dark }
 
-/// <summary>总览页电台与状态文案风格。默认 RatRadio（三角洲鼠鼠后勤电台），可切为精简战术直述。</summary>
+/// <summary>总览页伴宠与状态文案风格。默认 RatRadio（四叶萌宠口吻，枚举名保持不变以兼容既有配置），可切为精简直述。</summary>
 public enum CopyTone { RatRadio, ConciseTactical }
 
 /// <summary>

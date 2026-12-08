@@ -14,10 +14,10 @@ public sealed class UpdateService
 
     public Task CheckOnStartupAsync()
     {
-        _log.Information("修复版已禁用自动覆盖更新，请手动下载修复版 Release。");
+        _log.Information("四叶工坊已禁用自动覆盖更新，请前往 Shuang-Sec/CloverWorkshop 的 Releases 手动下载最新版安装包或绿色版。");
         return Task.CompletedTask;
     }
 
     public Task<string> CheckFromSettingsAsync() => Task.FromResult(
-        "修复版已停用自动覆盖更新，请从 Shuang-Sec/DeltaCrafter-Fixed 的 Releases 手动下载。");
+        "四叶工坊已停用自动覆盖更新，请从 GitHub（Shuang-Sec/CloverWorkshop）的 Releases 手动下载最新版安装包或绿色版。");
 }

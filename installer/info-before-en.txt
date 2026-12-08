@@ -1,0 +1,16 @@
+Welcome to Clover Workshop (四叶工坊)!
+
+Please review these 4 quick notes before installing:
+
+1. Self-Contained & 100% Local Offline
+   This installer bundles the .NET 8 runtime, WinUI 3 runtime, and offline PP-OCRv5 ONNX Chinese OCR models — zero extra downloads or OS OCR packs required. All recognition and automation run strictly locally.
+
+2. Seamless Upgrade & Profile Preservation
+   Your personal settings, crafting plan, 3x3 Safe Box pending-sales queue, and market cache remain safely isolated in %LocalAppData%\DeltaCrafterFixed (fully compatible with earlier DeltaCrafter-Fixed versions). Uninstalling the app never deletes your personal data folder.
+   * If you previously enabled Auto-Start in an older portable folder, toggle Auto-Start off and back on once in Settings so the scheduled task points to the new install path.
+
+3. First-Run & Display Requirements
+   Launching the app requests Windows Administrator elevation (matching the game's privilege level so SendInput is not blocked by UIPI). Please run Delta Force in 16:9 borderless windowed mode.
+
+4. Open-Source & Safety Notice
+   Clover Workshop is an unofficial community open-source tool under the MIT License. Both Auto-Loop and Auction House Auto-Sell are OFF by default so you can verify recognition safely first.

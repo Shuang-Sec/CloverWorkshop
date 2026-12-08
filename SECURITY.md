@@ -1,8 +1,8 @@
-# 安全政策
+# 安全政策（四叶工坊 · Clover Workshop）
 
 ## 支持版本
 
-安全修复只面向最新 GitHub Release。请先确认问题能在最新版本复现。
+安全修复只面向 [Shuang-Sec/CloverWorkshop](https://github.com/Shuang-Sec/CloverWorkshop/releases) 最新 GitHub Release。请先确认问题能在最新版本复现。
 
 ## 报告漏洞
 

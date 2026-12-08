@@ -87,7 +87,7 @@ public sealed record BlackSiteTelemetry(
 public sealed record RatRadioDispatch(string Tag, string Text);
 
 /// <summary>
-/// 四叶工坊（DeltaCrafter-Fixed）界面展示纯函数。
+/// 四叶工坊（Clover Workshop）界面展示纯函数。
 /// 保持零 UI 框架依赖，便于单元测试完整覆盖全部状态与边界输入。
 /// </summary>
 public static class DashboardPresentation
