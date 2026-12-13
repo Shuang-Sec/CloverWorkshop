@@ -10,13 +10,29 @@ namespace DeltaCrafter.App.Pages;
 public sealed partial class SettingsPage : Page
 {
     public SettingsViewModel Vm { get; } = AppHost.Current.SettingsVm;
+    private bool _syncingToken;
 
     public SettingsPage() => InitializeComponent();
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
+        _syncingToken = true;
+        try
+        {
+            OrziceTokenBox.Password = Vm.GetOrziceApiToken();
+        }
+        finally
+        {
+            _syncingToken = false;
+        }
         _ = Vm.RefreshShotsStorageAsync();
+    }
+
+    private void OnOrziceTokenChanged(object sender, RoutedEventArgs e)
+    {
+        if (_syncingToken) return;
+        Vm.SetOrziceApiToken(OrziceTokenBox.Password);
     }
 
     /// <summary>

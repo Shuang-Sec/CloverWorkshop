@@ -86,6 +86,78 @@
                     </controls:SettingCard.Slot>
                 </controls:SettingCard>
 
+                <!-- 利润行情数据源 -->
+                <TextBlock Text="利润行情数据源" Style="{StaticResource SectionHeadingTextStyle}"
+                           Margin="2,8,0,0" />
+                <controls:SettingCard Glyph="&#xE774;" Header="数据源策略"
+                                      Description="默认自动优先读取 DFMInfo 公开接口；当 DFMInfo 上游维护或超时时，可填好 Token 自动切换官方「三角洲数据帝」开放平台。">
+                    <controls:SettingCard.Slot>
+                        <ComboBox SelectedIndex="{x:Bind Vm.ProfitSourceModeIndex, Mode=TwoWay}" MinWidth="230">
+                            <ComboBoxItem Content="自动容灾（DFMInfo 优先）" />
+                            <ComboBoxItem Content="仅 DFMInfo（含自定义镜像）" />
+                            <ComboBoxItem Content="仅三角洲数据帝（需 Token）" />
+                        </ComboBox>
+                    </controls:SettingCard.Slot>
+                </controls:SettingCard>
+
+                <controls:SettingCard Glyph="&#xE753;" Header="自定义 DFMInfo 镜像地址（可选）"
+                                      Description="填写兼容 /status 与 /getOVData 结构的自建或社区 HTTPS 镜像；留空则使用默认节点。">
+                    <controls:SettingCard.Slot>
+                        <TextBox Width="250"
+                                 PlaceholderText="https://mirror.example.com"
+                                 Text="{x:Bind Vm.ProfitCustomMirrorUrl, Mode=TwoWay}" />
+                    </controls:SettingCard.Slot>
+                </controls:SettingCard>
+
+                <InfoBar IsOpen="{x:Bind Vm.HasProfitMirrorValidationError, Mode=OneWay}"
+                         Severity="Warning" IsClosable="False"
+                         Title="自定义镜像地址需要修正"
+                         Message="{x:Bind Vm.ProfitMirrorValidationError, Mode=OneWay}" />
+
+                <controls:SettingCard Glyph="&#xE8D7;" Header="三角洲数据帝 API Token（可选备用）"
+                                      Description="前往官方开放平台开通「特勤处制造利润 Pro」后填写个人 Token；密钥仅存本机 settings.json，日志全程自动脱敏。">
+                    <controls:SettingCard.Slot>
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <PasswordBox x:Name="OrziceTokenBox"
+                                         Width="205"
+                                         PlaceholderText="填入个人 Token（可留空）"
+                                         PasswordChanged="OnOrziceTokenChanged" />
+                            <HyperlinkButton Content="获取 Token"
+                                             Command="{x:Bind Vm.OpenOrzicePortalCommand}"
+                                             Padding="4,4,4,4" />
+                        </StackPanel>
+                    </controls:SettingCard.Slot>
+                </controls:SettingCard>
+
+                <controls:SettingCard Glyph="&#xE9D9;" Header="特勤处部门等级（数据帝口径）"
+                                      Description="仅用于三角洲数据帝接口计算各部门解锁配方与制造时间（对应接口 l=1..3 参数）。">
+                    <controls:SettingCard.Slot>
+                        <ComboBox SelectedIndex="{x:Bind Vm.OrziceFacilityLevelIndex, Mode=TwoWay}" MinWidth="160">
+                            <ComboBoxItem Content="1 级特勤处" />
+                            <ComboBoxItem Content="2 级特勤处" />
+                            <ComboBoxItem Content="3 级特勤处（默认）" />
+                        </ComboBox>
+                    </controls:SettingCard.Slot>
+                </controls:SettingCard>
+
+                <controls:SettingCard Glyph="&#xE72C;" Header="立即测试并刷新行情"
+                                      Description="跳过 3 小时间隔限制立即请求一次最新四工位利润榜，修改镜像或 Token 后可点此即刻生效。">
+                    <controls:SettingCard.Slot>
+                        <Button Command="{x:Bind Vm.TestAndRefreshProfitCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ProgressRing Width="16" Height="16"
+                                              IsActive="{x:Bind Vm.IsTestingProfitSource, Mode=OneWay}"
+                                              Visibility="{x:Bind Vm.TestingProfitRingVisibility, Mode=OneWay}" />
+                                <TextBlock Text="测试并刷新行情" />
+                            </StackPanel>
+                        </Button>
+                    </controls:SettingCard.Slot>
+                </controls:SettingCard>
+
+                <InfoBar IsOpen="{x:Bind Vm.HasProfitTestStatus, Mode=OneWay}"
+                         Severity="{x:Bind Vm.ProfitTestSeverity, Mode=OneWay}" IsClosable="False"
+                         Message="{x:Bind Vm.ProfitTestStatus, Mode=OneWay}" />
+
                 <!-- 应用与外观 -->
                 <TextBlock Text="应用与外观" Style="{StaticResource SectionHeadingTextStyle}"
                            Margin="2,8,0,0" />

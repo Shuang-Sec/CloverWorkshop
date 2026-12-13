@@ -154,8 +154,9 @@ public class ProfitAdvisorBrickTests
 
     private static ProfitAdvisorBrick Brick(
         TimeSpan timeout, Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> respond,
-        Func<TimeSpan, CancellationToken, Task>? delay = null) =>
-        new(timeout, () => new StubHandler(respond), delay);
+        Func<TimeSpan, CancellationToken, Task>? delay = null,
+        Func<ProfitSourceOptions>? optionsProvider = null) =>
+        new(timeout, () => new StubHandler(respond), delay, optionsProvider);
 
     private static async Task<HttpResponseMessage> HangForever(HttpRequestMessage _, CancellationToken ct)
     {
@@ -294,5 +295,224 @@ public class ProfitAdvisorBrickTests
         string parsed = set.ForFacility(FacilityKey.Workbench, CraftMode.HourlyProfit).ItemName;
         Assert.Equal(".45 ACP Super", parsed);
         Assert.Equal(13, parsed.Length);
+    }
+
+    [Fact]
+    public async Task Primary_522_and_backup_timeout_preserves_timeout_type_and_reports_both_hosts()
+    {
+        var brick = Brick(TimeSpan.FromMilliseconds(80), (req, ct) =>
+        {
+            if (req.RequestUri!.Host == "dfapi1.eleven.icu")
+                return Task.FromResult(new HttpResponseMessage((HttpStatusCode)522));
+            return HangForever(req, ct);
+        }, (_, _) => Task.CompletedTask);
+
+        var ex = await Assert.ThrowsAsync<TimeoutException>(
+            () => brick.FetchSnapshotAsync(CancellationToken.None));
+        Assert.Contains("dfapi1.eleven.icu", ex.Message);
+        Assert.Contains("522", ex.Message);
+        Assert.Contains("dfapi.eleven.icu", ex.Message);
+    }
+
+    [Fact]
+    public void Custom_mirror_url_validation_requires_https_and_strips_trailing_slash()
+    {
+        Assert.True(ProfitAdvisorBrick.TryNormalizeCustomMirrorBaseUrl(
+            "  https://mirror.example.com/df/ ", out string baseUrl, out string displayHost, out string err));
+        Assert.Equal("https://mirror.example.com/df", baseUrl);
+        Assert.Equal("mirror.example.com/df", displayHost);
+        Assert.Equal("", err);
+
+        Assert.False(ProfitAdvisorBrick.TryNormalizeCustomMirrorBaseUrl(
+            "", out _, out _, out string emptyErr));
+        Assert.Equal("", emptyErr);
+
+        Assert.False(ProfitAdvisorBrick.TryNormalizeCustomMirrorBaseUrl(
+            "http://mirror.example.com", out _, out _, out string httpErr));
+        Assert.Contains("https://", httpErr);
+
+        Assert.False(ProfitAdvisorBrick.TryNormalizeCustomMirrorBaseUrl(
+            "https://u:p@mirror.example.com", out _, out _, out string userInfoErr));
+        Assert.NotEmpty(userInfoErr);
+
+        Assert.False(ProfitAdvisorBrick.TryNormalizeCustomMirrorBaseUrl(
+            "https://mirror.example.com?token=1", out _, out _, out string queryErr));
+        Assert.NotEmpty(queryErr);
+    }
+
+    [Fact]
+    public async Task Custom_mirror_is_tried_before_default_hosts_and_falls_back_on_error()
+    {
+        var visitedHosts = new List<string>();
+        bool failMirror = true;
+        var brick = Brick(TimeSpan.FromSeconds(10), (req, _) =>
+        {
+            var uri = req.RequestUri!;
+            visitedHosts.Add(uri.Host);
+            if (uri.Host == "custom.example.com" && failMirror)
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadGateway));
+
+            string body = uri.AbsolutePath == "/status"
+                ? SourceStatus(DateTimeOffset.UtcNow)
+                : SampleJson();
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(body),
+            });
+        }, (_, _) => Task.CompletedTask,
+        () => new ProfitSourceOptions(ProfitSourceMode.Auto, CustomMirrorUrl: "https://custom.example.com/"));
+
+        var fallbackSnap = await brick.FetchSnapshotAsync(CancellationToken.None);
+        Assert.Equal("dfapi1.eleven.icu", fallbackSnap.SourceHost);
+        Assert.Equal(new[] { "custom.example.com", "dfapi1.eleven.icu", "dfapi1.eleven.icu" }, visitedHosts);
+
+        visitedHosts.Clear();
+        failMirror = false;
+        var directSnap = await brick.FetchSnapshotAsync(CancellationToken.None);
+        Assert.Equal("custom.example.com", directSnap.SourceHost);
+        Assert.Equal(new[] { "custom.example.com", "custom.example.com" }, visitedHosts);
+    }
+
+    [Fact]
+    public void ParseOrziceManufactureData_picks_distinct_best_total_and_hourly_and_filters_unpriced_and_locked()
+    {
+        const string json = """
+        {
+          "code": 0,
+          "message": "成功",
+          "msg": "成功",
+          "data": [
+            {"name": "未收录暴利物品", "price": 999999, "price_hour": 999999, "isGet": 0, "unlockLevel": 1},
+            {"name": "未解锁3级物品", "price": 888888, "price_hour": 888888, "isGet": 1, "unlockLevel": 3},
+            {"name": "短时高时利品\u200B", "price": 12000, "price_hour": 6000, "isGet": 1, "unlockLevel": 1},
+            {"name": "长时高总利品", "price": 45000, "price_hour": 3000, "isGet": 1, "unlockLevel": 2}
+          ]
+        }
+        """;
+
+        using var doc = JsonDocument.Parse(json);
+        var (total, hourly) = ProfitAdvisorBrick.ParseOrziceManufactureData(
+            FacilityKey.TechCenter, doc.RootElement, facilityLevel: 2);
+
+        Assert.Equal("长时高总利品", total.ItemName);
+        Assert.Equal(45000, total.Profit);
+        Assert.Equal("短时高时利品", hourly.ItemName);
+        Assert.Equal(6000, hourly.Profit);
+
+        using var errDoc = JsonDocument.Parse("""{"code": 1001, "msg": "参数异常", "data": []}""");
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ProfitAdvisorBrick.ParseOrziceManufactureData(FacilityKey.Workbench, errDoc.RootElement));
+        Assert.Contains("code=1001", ex.Message);
+    }
+
+    private static string OrziceFacilityPayload(string totalItem, int totalPrice, string hourlyItem, int hourlyPrice) =>
+        $$"""
+        {
+          "code": 0,
+          "message": "成功",
+          "msg": "成功",
+          "data": [
+            {"name": "{{totalItem}}", "price": {{totalPrice}}, "price_hour": 1200, "isGet": 1, "unlockLevel": 1},
+            {"name": "{{hourlyItem}}", "price": 8000, "price_hour": {{hourlyPrice}}, "isGet": 1, "unlockLevel": 2}
+          ]
+        }
+        """;
+
+    [Fact]
+    public async Task Auto_mode_falls_back_to_orzice_when_dfminfo_is_unavailable()
+    {
+        var requests = new List<string>();
+        var brick = Brick(TimeSpan.FromSeconds(10), (req, _) =>
+        {
+            var uri = req.RequestUri!;
+            requests.Add(uri.Host + uri.AbsolutePath + uri.Query);
+            if (uri.Host == "dfapi1.eleven.icu")
+                return Task.FromResult(new HttpResponseMessage((HttpStatusCode)522));
+            if (uri.Host == "dfapi.eleven.icu")
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+
+            Assert.Equal("orzice.com", uri.Host);
+            Assert.Contains("l=2", uri.Query);
+            Assert.Contains("token=demo-tok-123", uri.Query);
+            string payload = uri.Query switch
+            {
+                var q when q.Contains("t=1") => OrziceFacilityPayload("光学总利", 50000, "光学时利", 4200),
+                var q when q.Contains("t=2") => OrziceFacilityPayload("弹药总利", 220000, "弹药时利", 28000),
+                var q when q.Contains("t=3") => OrziceFacilityPayload("医疗总利", 36000, "医疗时利", 4500),
+                var q when q.Contains("t=4") => OrziceFacilityPayload("护甲总利", 190000, "护甲时利", 24000),
+                _ => throw new InvalidOperationException("unexpected query " + uri.Query),
+            };
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(payload),
+            });
+        }, (_, _) => Task.CompletedTask,
+        () => new ProfitSourceOptions(ProfitSourceMode.Auto, OrziceApiToken: "demo-tok-123", OrziceFacilityLevel: 2));
+
+        var snapshot = await brick.FetchSnapshotAsync(CancellationToken.None);
+        Assert.Equal("orzice.com/workApi", snapshot.SourceHost);
+        Assert.Equal("光学总利", snapshot.Recommendations.ForFacility(FacilityKey.TechCenter, CraftMode.TotalProfit).ItemName);
+        Assert.Equal("弹药时利", snapshot.Recommendations.ForFacility(FacilityKey.Workbench, CraftMode.HourlyProfit).ItemName);
+        Assert.Equal("医疗总利", snapshot.Recommendations.ForFacility(FacilityKey.PharmacyLab, CraftMode.TotalProfit).ItemName);
+        Assert.Equal("护甲时利", snapshot.Recommendations.ForFacility(FacilityKey.ArmorStation, CraftMode.HourlyProfit).ItemName);
+        Assert.Equal(6, requests.Count); // 2 failed DFMInfo hosts + 4 Orzice facility endpoints
+    }
+
+    [Fact]
+    public async Task OrziceOnly_mode_skips_dfminfo_and_requires_non_empty_token()
+    {
+        int calls = 0;
+        var mode = ProfitSourceMode.OrziceOnly;
+        string token = "";
+        var brick = Brick(TimeSpan.FromSeconds(10), (req, _) =>
+        {
+            calls++;
+            Assert.Equal("orzice.com", req.RequestUri!.Host);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(OrziceFacilityPayload("产物A", 10000, "产物B", 5000)),
+            });
+        }, (_, _) => Task.CompletedTask,
+        () => new ProfitSourceOptions(mode, OrziceApiToken: token, OrziceFacilityLevel: 3));
+
+        var noTokenEx = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => brick.FetchSnapshotAsync(CancellationToken.None));
+        Assert.Contains("Token", noTokenEx.Message);
+        Assert.Equal(0, calls);
+
+        token = "demo-tok-123";
+        var snap = await brick.FetchSnapshotAsync(CancellationToken.None);
+        Assert.Equal("orzice.com/workApi", snap.SourceHost);
+        Assert.Equal(4, calls);
+    }
+
+    [Fact]
+    public async Task Orzice_404_stops_immediately_and_redacts_token_from_error_message()
+    {
+        int calls = 0;
+        const string secret = "demo-tok-123";
+        var brick = Brick(TimeSpan.FromSeconds(10), (req, _) =>
+        {
+            calls++;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        }, (_, _) => Task.CompletedTask,
+        () => new ProfitSourceOptions(ProfitSourceMode.OrziceOnly, OrziceApiToken: secret, OrziceFacilityLevel: 3));
+
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(
+            () => brick.FetchSnapshotAsync(CancellationToken.None));
+        Assert.Equal(HttpStatusCode.NotFound, ex.StatusCode);
+        Assert.Equal(1, calls);
+        Assert.DoesNotContain(secret, ex.Message);
+    }
+
+    [Fact]
+    public void SanitizeErrorMessage_redacts_raw_encoded_and_query_tokens()
+    {
+        const string secret = "tok+slash/eq=9";
+        string rawMsg = $"GET https://orzice.com/workApi/v1/sjz_api/manufacturePro?t=1&token={Uri.EscapeDataString(secret)} 失败；token={secret}";
+        string cleaned = ProfitAdvisorBrick.SanitizeErrorMessage(rawMsg, secret);
+        Assert.DoesNotContain(secret, cleaned);
+        Assert.DoesNotContain(Uri.EscapeDataString(secret), cleaned);
+        Assert.Contains("token=***", cleaned);
     }
 }

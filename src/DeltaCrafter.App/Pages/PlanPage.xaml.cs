@@ -20,7 +20,7 @@ public sealed partial class PlanPage : Page
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
-        Vm.RefreshDoctrineAndBoard();
+        Vm.OnPageNavigatedTo();
     }
 
     private void OnTopSettingsSizeChanged(object sender, SizeChangedEventArgs e)

@@ -40,18 +40,43 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty] private InfoBarSeverity updateSeverity = InfoBarSeverity.Informational;
 
+    [ObservableProperty] private string profitCustomMirrorUrl = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProfitMirrorValidationError))]
+    private string profitMirrorValidationError = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TestingProfitRingVisibility))]
+    [NotifyPropertyChangedFor(nameof(CanTestProfitSource))]
+    private bool isTestingProfitSource;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProfitTestStatus))]
+    private string profitTestStatus = "";
+
+    [ObservableProperty] private InfoBarSeverity profitTestSeverity = InfoBarSeverity.Informational;
+
     public bool HasAutostartError => !string.IsNullOrEmpty(AutostartError);
     public bool HasUpdateStatus => !string.IsNullOrEmpty(UpdateStatus);
+    public bool HasProfitMirrorValidationError => !string.IsNullOrEmpty(ProfitMirrorValidationError);
+    public bool HasProfitTestStatus => !string.IsNullOrEmpty(ProfitTestStatus);
+    public bool CanTestProfitSource => !IsTestingProfitSource;
 
     /// <summary>检查中才显示按钮内的进度环(项目惯例:VM 直出 Visibility,不引入布尔转换器)。</summary>
     public Visibility CheckingRingVisibility =>
         IsCheckingUpdate ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility TestingProfitRingVisibility =>
+        IsTestingProfitSource ? Visibility.Visible : Visibility.Collapsed;
 
     public SettingsViewModel(AppHost host, ThemeService theme)
     {
         _host = host;
         _theme = theme;
         gamePath = S.GamePath;
+        profitCustomMirrorUrl = S.ProfitCustomMirrorUrl ?? "";
+        ValidateMirrorUrl(profitCustomMirrorUrl);
         windowRuleText = DescribeRule();
         try { _autostartEnabled = host.Autostart.IsEnabled(); }
         catch (Exception ex) { AutostartError = ex.Message; }
@@ -146,6 +171,134 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         get => S.PreventSleepWhileWaiting;
         set { S.PreventSleepWhileWaiting = value; Save(); OnPropertyChanged(); }
+    }
+
+    public int ProfitSourceModeIndex
+    {
+        get => S.ProfitSourceMode switch
+        {
+            ProfitSourceMode.DfmInfoOnly => 1,
+            ProfitSourceMode.OrziceOnly => 2,
+            _ => 0,
+        };
+        set
+        {
+            var mode = value switch
+            {
+                1 => ProfitSourceMode.DfmInfoOnly,
+                2 => ProfitSourceMode.OrziceOnly,
+                _ => ProfitSourceMode.Auto,
+            };
+            if (S.ProfitSourceMode == mode) return;
+            S.ProfitSourceMode = mode;
+            Save();
+            OnPropertyChanged();
+            string label = mode switch
+            {
+                ProfitSourceMode.DfmInfoOnly => "仅 DFMInfo（含自定义镜像）",
+                ProfitSourceMode.OrziceOnly => "仅三角洲数据帝开放平台",
+                _ => "自动容灾（DFMInfo 优先）",
+            };
+            _host.Log.Information("利润行情数据源策略已切换为：{Mode}。", label);
+        }
+    }
+
+    partial void OnProfitCustomMirrorUrlChanged(string value)
+    {
+        string trimmed = (value ?? "").Trim();
+        ValidateMirrorUrl(trimmed);
+        if (string.Equals(S.ProfitCustomMirrorUrl, trimmed, StringComparison.Ordinal)) return;
+        S.ProfitCustomMirrorUrl = trimmed;
+        Save();
+        _host.Log.Information(trimmed.Length == 0
+            ? "已清除自定义 DFMInfo 行情镜像地址。"
+            : "已保存自定义 DFMInfo 行情镜像地址：{Mirror}", trimmed);
+    }
+
+    private void ValidateMirrorUrl(string? raw)
+    {
+        string trimmed = (raw ?? "").Trim();
+        if (trimmed.Length == 0)
+        {
+            ProfitMirrorValidationError = "";
+            return;
+        }
+        ProfitAdvisorBrick.TryNormalizeCustomMirrorBaseUrl(trimmed, out _, out _, out string err);
+        ProfitMirrorValidationError = err;
+    }
+
+    public int OrziceFacilityLevelIndex
+    {
+        get => Math.Clamp(S.OrziceFacilityLevel, 1, 3) - 1;
+        set
+        {
+            int level = Math.Clamp(value + 1, 1, 3);
+            if (S.OrziceFacilityLevel == level) return;
+            S.OrziceFacilityLevel = level;
+            Save();
+            OnPropertyChanged();
+            _host.Log.Information("三角洲数据帝特勤处部门等级已设置为 {Level} 级。", level);
+        }
+    }
+
+    public string GetOrziceApiToken() => S.OrziceApiToken ?? "";
+
+    public void SetOrziceApiToken(string? token)
+    {
+        string sanitized = (token ?? "").Trim();
+        if (string.Equals(S.OrziceApiToken, sanitized, StringComparison.Ordinal)) return;
+        S.OrziceApiToken = sanitized;
+        Save();
+    }
+
+    [RelayCommand]
+    private void OpenOrzicePortal() =>
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = "https://orzice.com/work/",
+            UseShellExecute = true,
+        });
+
+    [RelayCommand(CanExecute = nameof(CanTestProfitSource))]
+    private async Task TestAndRefreshProfitAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(ProfitCustomMirrorUrl)
+            && !ProfitAdvisorBrick.TryNormalizeCustomMirrorBaseUrl(
+                ProfitCustomMirrorUrl, out _, out _, out string mirrorError))
+        {
+            ProfitMirrorValidationError = mirrorError;
+            ProfitTestSeverity = InfoBarSeverity.Error;
+            ProfitTestStatus = mirrorError;
+            return;
+        }
+
+        if (S.ProfitSourceMode == ProfitSourceMode.OrziceOnly && string.IsNullOrWhiteSpace(S.OrziceApiToken))
+        {
+            ProfitTestSeverity = InfoBarSeverity.Error;
+            ProfitTestStatus = "当前策略为「仅三角洲数据帝」，请先在上方填写有效的 API Token。";
+            return;
+        }
+
+        IsTestingProfitSource = true;
+        TestAndRefreshProfitCommand.NotifyCanExecuteChanged();
+        ProfitTestSeverity = InfoBarSeverity.Informational;
+        ProfitTestStatus = "正在连接行情数据源并刷新四个工位排行…";
+        try
+        {
+            var (succeeded, message) = await _host.ProfitPlan.RefreshNowAsync();
+            ProfitTestSeverity = succeeded ? InfoBarSeverity.Success : InfoBarSeverity.Error;
+            ProfitTestStatus = ProfitAdvisorBrick.SanitizeErrorMessage(message, S.OrziceApiToken);
+        }
+        catch (Exception ex)
+        {
+            ProfitTestSeverity = InfoBarSeverity.Error;
+            ProfitTestStatus = ProfitAdvisorBrick.SanitizeErrorMessage(ex.Message, S.OrziceApiToken);
+        }
+        finally
+        {
+            IsTestingProfitSource = false;
+            TestAndRefreshProfitCommand.NotifyCanExecuteChanged();
+        }
     }
 
     public bool CloseToTray

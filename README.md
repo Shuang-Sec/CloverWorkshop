@@ -12,16 +12,16 @@
 
 从游戏画面读取配方、倒计时和工位状态，按计划领取成品并续造。四个工位可各自固定配方或按利润榜选品；交易行自动上架默认关闭。
 
-[![Latest Release](https://img.shields.io/badge/Release-v0.6.0-D97706?style=flat-square)](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest)
+[![Latest Release](https://img.shields.io/badge/Release-v0.6.1-D97706?style=flat-square)](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest)
 [![Installer](https://img.shields.io/badge/Package-Windows%20Setup%20%26%20Portable-10B981?style=flat-square)](#一键下载与安装)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square)](#一键下载与安装)
 [![Framework](https://img.shields.io/badge/.NET%208.0-WinUI%203%20Fluent-512BD4?style=flat-square&logo=dotnet)](#源码构建与打包)
 [![OCR](https://img.shields.io/badge/OCR-PP--OCRv5%20ONNX%20Offline-059669?style=flat-square)](#全部功能细节一览)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-1177%20Passed-2EA043?style=flat-square)](#源码构建与打包)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-1187%20Passed-2EA043?style=flat-square)](#源码构建与打包)
 [![License](https://img.shields.io/badge/License-MIT-3B82F6?style=flat-square)](LICENSE)
 
 <p>
-  <a href="https://github.com/Shuang-Sec/CloverWorkshop/releases/download/v0.6.0/CloverWorkshop-0.6.0-win-x64-Setup.exe"><b>⬇ 下载 Windows 安装包</b></a> •
+  <a href="https://github.com/Shuang-Sec/CloverWorkshop/releases/latest"><b>⬇ 下载 Windows 安装包</b></a> •
   <a href="#账号与本地识别"><b>账号与本地识别</b></a> •
   <a href="#一键下载与安装">安装指南</a> •
   <a href="#四叶工坊能做什么">核心功能</a> •
@@ -47,7 +47,7 @@
 | --- | --- |
 | **需要把账号密码交给助手吗？** | 不需要注册助手账号，也不用在助手里填写游戏账号、密码或验证码。登录与扫码由你在官方客户端或启动器完成，助手不代填凭据。 |
 | **它怎么识别和操作游戏？** | Windows 截取游戏窗口所在的屏幕区域，内置 PP-OCRv5 ONNX 在本机 CPU 上读配方名、倒计时和按钮状态。助手根据识别结果与制造计划，通过 Windows 键鼠输入操作可见界面。 |
-| **什么时候会联网？** | 助手每三小时尝试从第三方公开行情接口读取利润榜，查询无需 API Key，不发送游戏账号、登录 Cookie、截图或配置。获取失败时保留上次有效行情和当前配方。游戏本身仍按正常方式联网。 |
+| **什么时候会联网？** | 助手每三小时尝试读取第三方利润行情接口（支持在「制造计划 / 工坊设置」手动立即刷新）：默认 DFMInfo 公开接口无需 API Key，也支持按需选填自定义 HTTPS 镜像或官方「三角洲数据帝」个人 OpenAPI Token；不发送游戏账号、登录 Cookie、截图或个人配置，且 Token 仅存本机并对日志脱敏。获取失败时保留上次有效行情和当前配方。游戏本身仍按正常方式联网。 |
 | **截图和日志放在哪里？** | 设置、日志和排障截图保存在本机，默认目录为 `%LocalAppData%\DeltaCrafterFixed`。助手不自动上传这些文件；如果主动报告问题，请先按 [安全政策](SECURITY.md) 遮挡个人信息。 |
 
 实现可在源码中查看：[屏幕截取](src/DeltaCrafter.Core/L1/ScreenCaptureBrick.cs)、[本地 OCR](src/DeltaCrafter.Core/L1/OcrBrick.cs)、[键鼠输入](src/DeltaCrafter.Core/L1/InputBrick.cs) 和 [公开行情请求](src/DeltaCrafter.Core/L1/ProfitAdvisorBrick.cs)。
@@ -58,12 +58,12 @@
 
 ## 一键下载与安装
 
-前往 [**GitHub Releases（v0.6.0 最新正式版）**](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest) 按需选择以下任意一种分发形式（均已内置 `.NET 8` 运行时、WinUI 3 组件与 **PP-OCRv5 ONNX 本地中文模型**，开箱即用无需额外安装任何运行库或系统 OCR 语言包）：
+前往 [**GitHub Releases（最新正式版）**](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest) 按需选择以下任意一种分发形式（均已内置 `.NET 8` 运行时、WinUI 3 组件与 **PP-OCRv5 ONNX 本地中文模型**，开箱即用无需额外安装任何运行库或系统 OCR 语言包）：
 
 | 分发版本 | 文件名 | 适用人群与特点 |
 | --- | --- | --- |
-| **🍀 Windows 图形安装包（推荐）** | [下载 Setup.exe](https://github.com/Shuang-Sec/CloverWorkshop/releases/download/v0.6.0/CloverWorkshop-0.6.0-win-x64-Setup.exe) | 双击进入中英双语向导，安装后从开始菜单打开「四叶工坊」。向导可选桌面快捷方式。 |
-| **📦 便携版（免安装）** | [下载 Portable.zip](https://github.com/Shuang-Sec/CloverWorkshop/releases/download/v0.6.0/CloverWorkshop-0.6.0-win-x64-Portable.zip) | 核对 `.sha256` 后，完整解压到独立目录，双击 `DeltaCrafter.Fixed.exe`。 |
+| **🍀 Windows 图形安装包（推荐）** | [`CloverWorkshop-<Version>-win-x64-Setup.exe`](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest) | 前往 Releases 下载后双击进入中英双语向导，安装后从开始菜单打开「四叶工坊」。向导可选桌面快捷方式。 |
+| **📦 便携版（免安装）** | [`CloverWorkshop-<Version>-win-x64-Portable.zip`](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest) | 核对 `.sha256` 后，完整解压到独立目录，双击 `DeltaCrafter.Fixed.exe`。 |
 
 **首次使用**：自行登录游戏并进入大厅，在「工坊设置」指定游戏或启动器路径、定位游戏窗口，然后在「制造计划」选择工位和配方。确认识别结果后，再按需要开启自动循环和自动上架。
 
@@ -145,7 +145,7 @@
 
 > 告别手动查表格、算材料差价与滞后排产——让四叶自动紧盯市场行情，把四台工位稳稳变成 24h 哈夫币收益来源。
 
-1. **自动定时查询，零配置免 Key**：内置只读国服制造利润榜客户端，每 **3 小时** 静默更新一次行情快照并持久化缓存到本地；支持主备域名自动故障转移，网络异常时自动沿用最近有效行情，绝不中断原有排产。
+1. **多源容灾、零配置优先 + 手动即刷**：内置只读国服制造利润榜客户端，每 **3 小时** 静默更新一次行情快照并持久化缓存到本地；支持自定义 DFMInfo 兼容 HTTPS 镜像、默认主备域名故障转移及可选官方「三角洲数据帝」开放平台 Token 回退（无需重启即刻生效，并可在计划页/设置页点击「立即刷新行情」），网络异常时完整诊断并沿用最近有效行情，绝不中断原有排产。
 2. **软件内直看「囤囤鼠行情速览 · 哈夫币利润榜」**：打开「制造计划」页即可一眼看到技术中心、工作台、制药台、防具台四工位的 **每小时利润榜首** 与 **单轮总利润榜首**，自动高亮当前生效口径；总览页遥测 KPI 与工位卡片同步展示单工位收益与汇总预估时产哈夫币（严格匹配当前实际在制物品，绝不张冠李戴）。
 3. **四工位独立选品策略，赚钱自用两不误**：
    - **每小时利润最高**：高频周转、适合全天自动循环稳步吃息；
@@ -193,7 +193,7 @@
 | **交易行压暗不可售格过滤** | **亮格误杀 0 / 160** · **暗格 39 / 39（100%）跳过** | 6 张实机交易行出售页共 199 格回放 |
 | **价格变动提醒 `(已售罄)` 识别** | **1440p / 1080p / 900p / 720p 全 100% 零误点** | PP-OCRv5 & Windows OCR 双引擎夹具回放 |
 | **大厅 ESC 抽屉 & 制药台配方回放** | **ESC 抽屉 13 / 13 命中** · **制药台 8 / 8 命中** | 真实失败现场原图 + 对局/好友页负例零误判 |
-| **自动化回归测试与安装包闭环** | **1177 通过 · 0 失败 · 0 跳过** + 安装/沙盒运行/卸载全通过 | `DeltaCrafter.Core.Tests` + `Setup.exe` 实机验收 |
+| **自动化回归测试与安装包闭环** | **1187 通过 · 0 失败 · 0 跳过** + 安装/沙盒运行/卸载全通过 | `DeltaCrafter.Core.Tests` + `Setup.exe` 实机验收 |
 
 ---
 
@@ -296,7 +296,7 @@
 
 ### 上手四步走
 
-1. **一键安装或解压**：从 [Releases](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest) 下载 `CloverWorkshop-0.6.0-win-x64-Setup.exe` 双击完成安装（或下载 `Portable.zip` 完整解压后双击 `DeltaCrafter.Fixed.exe`），核对对应 `.sha256` 校验值。
+1. **一键安装或解压**：从 [Releases](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest) 下载对应版本的 `CloverWorkshop-<Version>-win-x64-Setup.exe` 双击完成安装（或下载 `Portable.zip` 完整解压后双击 `DeltaCrafter.Fixed.exe`），核对对应 `.sha256` 校验值。
 2. **绑定游戏**：在「工坊设置」页指定游戏 / 启动器路径并定位游戏窗口。
 3. **先同步、再排产**：首次启动默认不启用制造计划，且自动循环与自动上架均关闭。先在「工坊总览」点击 **「识别当前任务」** 确认四工位识别准确，再到「制造计划」配置各工位选品模式与处置方式。
 4. **按需开启自动循环与自动上架**：
@@ -334,7 +334,7 @@ CloverWorkshop/
 │       └── Services/              # 组合根 AppHost、托盘、主题、通知与利润行情服务
 ├── installer/                     # Inno Setup 6 中英双语 Windows 图形安装包脚本、原创简体中文语言包与向导视觉资源
 ├── tests/
-│   └── DeltaCrafter.Core.Tests/   # xUnit 全量回归测试套件（1177 项用例 + PP-OCRv5 实机模型集成测试）
+│   └── DeltaCrafter.Core.Tests/   # xUnit 全量回归测试套件（1187 项用例 + PP-OCRv5 实机模型集成测试）
 ├── scripts/
 │   ├── build-release.ps1          # 锁定还原、Release 构建、全量测试、绿色 ZIP + Setup.exe 打包与 SHA-256 生成
 │   └── Test-ReleasePrivacy.ps1    # 源码（Source）与发布产物（Package）双模式隐私脱敏扫描
@@ -366,14 +366,14 @@ pwsh -File scripts/build-release.ps1
 pwsh -File scripts/build-release.ps1 -SkipInstaller
 ```
 
-脚本依次执行源码隐私扫描、锁定版本依赖还原、Release/x64 全量构建、全部 **1177** 项单元测试、自包含 `win-x64` 发布（确定性编译、路径映射 `/_/`、无 PDB）、产物隐私扫描，最终输出 `CloverWorkshop-<Version>-win-x64-Setup.exe`、`CloverWorkshop-<Version>-win-x64-Portable.zip` 及对应 `.sha256` 至 `artifacts/v<Version>/`。
+脚本依次执行源码隐私扫描、锁定版本依赖还原、Release/x64 全量构建、全部 **1187** 项单元测试、自包含 `win-x64` 发布（确定性编译、路径映射 `/_/`、无 PDB）、产物隐私扫描，最终输出 `CloverWorkshop-<Version>-win-x64-Setup.exe`、`CloverWorkshop-<Version>-win-x64-Portable.zip` 及对应 `.sha256` 至 `artifacts/v<Version>/`。
 
 ### 3. 提交与发布前隐私脱敏扫描
 
 ```powershell
 pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Source
-pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Package -Path artifacts/v0.6.0/CloverWorkshop-win-x64
-pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Package -Path artifacts/v0.6.0/CloverWorkshop-0.6.0-win-x64-Setup.exe
+pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Package -Path artifacts/v0.6.1/CloverWorkshop-win-x64
+pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Package -Path artifacts/v0.6.1/CloverWorkshop-0.6.1-win-x64-Setup.exe
 ```
 
 ---
@@ -383,7 +383,7 @@ pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Package -Path artifacts/v0.6.0/
 | 文档 | 说明 |
 | --- | --- |
 | [README.en.md](README.en.md) | English Documentation (Full bilingual homepage with English banner & architecture diagram) |
-| [CHANGELOG.md](CHANGELOG.md) | 完整变更日志（含 `v0.6.0` 品牌全面同步、Windows 安装包与历次核心工程修复记录） |
+| [CHANGELOG.md](CHANGELOG.md) | 完整变更日志（含 `v0.6.1` 行情多源容灾、品牌全面同步与历次核心工程修复记录） |
 | [docs/验证记录.md](docs/验证记录.md) | 单元测试、安装包闭环验收、历史真图离线回放、沙盒 UI 验收与通宵实机运行记录 |
 | [docs/构建与校准指南.md](docs/构建与校准指南.md) | 本地自包含与安装包构建、默认模板资源、ROI 标定与发布回退指南 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 架构分层约束、OCR 规则新增标准、UI 圆角/主题规范与 PR 提交规范 |
@@ -394,7 +394,7 @@ pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Package -Path artifacts/v0.6.0/
 
 ## 验证边界、安全与许可
 
-- **验证边界**：公开测试套件（**1177** 项）使用构造文本、默认模板与脱敏样本，不包含任何个人账号、原始日志或私密截图；虽已完成多项实机回放、安装包全流程测试、沙盒桌面端渲染验收与通宵自动巡检冒烟（详见 [验证记录](docs/验证记录.md)），仍不对所有分辨率/DPI 组合、游戏 UI 改版、第三方行情接口波动或游戏风控提供稳定性承诺。
+- **验证边界**：公开测试套件（**1187** 项）使用构造文本、默认模板与脱敏样本，不包含任何个人账号、原始日志或私密截图；虽已完成多项实机回放、安装包全流程测试、沙盒桌面端渲染验收与通宵自动巡检冒烟（详见 [验证记录](docs/验证记录.md)），仍不对所有分辨率/DPI 组合、游戏 UI 改版、第三方行情接口波动或游戏风控提供稳定性承诺。
 - **代码签名提示**：本项目安装包与便携版均未进行商业代码签名，Windows SmartScreen 可能提示“未知发布者”；核对 `.sha256` 仅校验文件完整性，不代表商业签名，请自行审查源码，不要关闭系统安全防护。
 - **使用风险**：游戏自动化可能违反游戏服务条款或触发反作弊、封号及虚拟资产损失风险；本项目不提供任何绕过反作弊的功能，不承诺安全或收益，使用前请充分评估相关规则。
 - **开源许可**：本项目源码沿用 [MIT License](LICENSE)，第三方许可详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 与 `licenses/`。

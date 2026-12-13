@@ -29,6 +29,11 @@ public sealed class ProfitPlanCoordinator
     public ProfitPlanCoordinator(string cachePath, JsonStoreBrick store, ILogger log)
         : this(cachePath, store, log, TimeProvider.System, new ProfitAdvisorBrick().FetchSnapshotAsync) { }
 
+    public ProfitPlanCoordinator(string cachePath, JsonStoreBrick store, ILogger log,
+        Func<ProfitSourceOptions> optionsProvider)
+        : this(cachePath, store, log, TimeProvider.System,
+            new ProfitAdvisorBrick(optionsProvider).FetchSnapshotAsync) { }
+
     internal ProfitPlanCoordinator(string? cachePath, JsonStoreBrick store, ILogger log,
         TimeProvider clock, Func<CancellationToken, Task<ProfitMarketSnapshot>> fetch)
     {
@@ -52,12 +57,19 @@ public sealed class ProfitPlanCoordinator
         now.Add(RefreshInterval);
 
     /// <summary>未到期只读缓存；返回 true 表示确实尝试了一轮，而非抓取成功。</summary>
-    public async Task<bool> RefreshIfDueAsync(CancellationToken ct)
+    public Task<bool> RefreshIfDueAsync(CancellationToken ct) =>
+        RefreshCoreAsync(force: false, ct);
+
+    /// <summary>手动立即刷新行情，跳过 3 小时间隔限制并重置下次自动读取时间。</summary>
+    public Task<bool> ForceRefreshAsync(CancellationToken ct) =>
+        RefreshCoreAsync(force: true, ct);
+
+    private async Task<bool> RefreshCoreAsync(bool force, CancellationToken ct)
     {
         await _refreshGate.WaitAsync(ct);
         try
         {
-            if (State.LastAttemptAt is { } last && _clock.GetUtcNow() < last.Add(RefreshInterval))
+            if (!force && State.LastAttemptAt is { } last && _clock.GetUtcNow() < last.Add(RefreshInterval))
                 return false;
             var latest = State.Latest;
             string? error = null;

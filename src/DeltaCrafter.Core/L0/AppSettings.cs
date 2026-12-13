@@ -19,6 +19,17 @@ public enum ThemeChoice { System, Light, Dark }
 /// <summary>总览页伴宠与状态文案风格。默认 RatRadio（四叶萌宠口吻，枚举名保持不变以兼容既有配置），可切为精简直述。</summary>
 public enum CopyTone { RatRadio, ConciseTactical }
 
+/// <summary>利润行情数据源选择策略。</summary>
+public enum ProfitSourceMode
+{
+    /// <summary>自动：优先自定义镜像与 DFMInfo 公开接口，失败时若已配置 Token 则自动切换三角洲数据帝开放平台。</summary>
+    Auto,
+    /// <summary>仅使用 DFMInfo 公开接口（及可选自定义兼容镜像）。</summary>
+    DfmInfoOnly,
+    /// <summary>仅使用三角洲数据帝开放平台（需用户配置有效 API Token）。</summary>
+    OrziceOnly,
+}
+
 /// <summary>
 /// 游戏窗口匹配规则。ExactTitle 优先于 TitleContains;ClassName 为可选附加条件。
 /// 由设置页"定位游戏窗口"工具一次性写入,避免猜测窗口类名。
@@ -102,6 +113,18 @@ public sealed class AppSettings
 
     /// <summary>开发者模式:显示总览页「单步调试」等排障工具。普通用户默认隐藏。</summary>
     public bool DeveloperMode { get; set; }
+
+    /// <summary>利润行情数据源策略。默认 Auto（自动容灾），兼容旧版 settings.json。</summary>
+    public ProfitSourceMode ProfitSourceMode { get; set; } = ProfitSourceMode.Auto;
+
+    /// <summary>可选自定义的 DFMInfo 兼容 HTTPS 镜像基地址（留空则使用内置默认节点）。</summary>
+    public string ProfitCustomMirrorUrl { get; set; } = "";
+
+    /// <summary>可选三角洲数据帝开放平台个人 API Token（仅保存在本机 settings.json，绝不写入日志）。</summary>
+    public string OrziceApiToken { get; set; } = "";
+
+    /// <summary>三角洲数据帝特勤处部门等级（1..3，对应 manufacturePro 接口的 l 参数）。</summary>
+    public int OrziceFacilityLevel { get; set; } = 3;
 
     public WindowMatchRule WindowMatch { get; set; } = new();
 }

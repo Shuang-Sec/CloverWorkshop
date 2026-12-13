@@ -1,9 +1,12 @@
 using System.Collections.ObjectModel;
+using System.Runtime.InteropServices;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using DeltaCrafter.App.Services;
 using DeltaCrafter.Core.L0;
 using DeltaCrafter.Core.L3;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 
 namespace DeltaCrafter.App.ViewModels;
 
@@ -152,6 +155,8 @@ public sealed partial class PlanViewModel : ObservableObject
         [FacilityKey.TechCenter, FacilityKey.Workbench, FacilityKey.PharmacyLab, FacilityKey.ArmorStation];
 
     private readonly AppHost _host;
+    private bool _pendingFacilitiesResync;
+    private bool _pendingBoardResync;
 
     public ObservableCollection<PlanFacilityModel> Facilities { get; } = [];
     public ObservableCollection<ProfitBoardRow> ProfitBoardRows { get; } = [];
@@ -161,6 +166,16 @@ public sealed partial class PlanViewModel : ObservableObject
     [ObservableProperty] private string profitBoardCaption = "";
     [ObservableProperty] private Visibility profitBoardVisibility = Visibility.Collapsed;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RefreshProfitRingVisibility))]
+    [NotifyPropertyChangedFor(nameof(CanRefreshProfit))]
+    private bool isRefreshingProfit;
+
+    public Visibility RefreshProfitRingVisibility =>
+        IsRefreshingProfit ? Visibility.Visible : Visibility.Collapsed;
+
+    public bool CanRefreshProfit => !IsRefreshingProfit;
+
     public PlanViewModel(AppHost host)
     {
         _host = host;
@@ -168,21 +183,52 @@ public sealed partial class PlanViewModel : ObservableObject
         RefreshDoctrineAndBoard();
     }
 
+    /// <summary>切换到计划页时补刷后台未挂载视觉树期间挂起的同步，并更新行情看板。</summary>
+    public void OnPageNavigatedTo()
+    {
+        if (_pendingFacilitiesResync)
+        {
+            RebuildFromCatalog();
+            return;
+        }
+        RefreshDoctrineAndBoard();
+    }
+
     /// <summary>按当前目录重建设施行(「扫描配方目录」合并完成后调用,下拉候选即时更新)。</summary>
     public void RebuildFromCatalog()
     {
-        Facilities.Clear();
-        foreach (var key in DisplayOrder)
-            Facilities.Add(CreateModel(key));
+        try
+        {
+            Facilities.Clear();
+            foreach (var key in DisplayOrder)
+                Facilities.Add(CreateModel(key));
+            _pendingFacilitiesResync = false;
+        }
+        catch (COMException ex)
+        {
+            _pendingFacilitiesResync = true;
+            _host.Log.Debug(ex, "重建计划卡片时页面未挂载，将在打开制造计划页时补刷。");
+        }
         RefreshDoctrineAndBoard();
     }
 
     /// <summary>利润推荐替换了部分设施的物品后,只重建受影响的卡片。</summary>
     public void RefreshFacilities(IReadOnlyCollection<FacilityKey> keys)
     {
-        for (int i = 0; i < DisplayOrder.Length && i < Facilities.Count; i++)
-            if (keys.Contains(DisplayOrder[i]))
-                Facilities[i] = CreateModel(DisplayOrder[i]);
+        try
+        {
+            for (int i = 0; i < DisplayOrder.Length && i < Facilities.Count; i++)
+                if (keys.Contains(DisplayOrder[i]))
+                    Facilities[i] = CreateModel(DisplayOrder[i]);
+            _pendingFacilitiesResync = false;
+        }
+        catch (COMException ex)
+        {
+            // 后台自动刷新行情时若计划页从未打开或处于最小化/托盘隐藏态，ItemsRepeater 可能抛 E_FAIL；
+            // 此时 plan.json 已落盘，挂起同步等页面可见后再重绘即可，绝不中断后台计划写入。
+            _pendingFacilitiesResync = true;
+            _host.Log.Debug(ex, "后台刷新计划卡片时页面未挂载，将在打开制造计划页时补刷。");
+        }
         RefreshDoctrineAndBoard();
     }
 
@@ -195,7 +241,11 @@ public sealed partial class PlanViewModel : ObservableObject
     public bool IsProfitMode =>
         _host.Plan.Facilities.Any(f => f.Mode != CraftMode.Custom);
 
-    public string ProfitBannerTitle => "设施利润推荐已启用";
+    public InfoBarSeverity ProfitBannerSeverity =>
+        _host.ProfitPlan?.HasLastError == true ? InfoBarSeverity.Warning : InfoBarSeverity.Informational;
+
+    public string ProfitBannerTitle =>
+        _host.ProfitPlan?.HasLastError == true ? "利润行情刷新失败（保留上次可用数据）" : "设施利润推荐已启用";
 
     public string ProfitBannerMessage
     {
@@ -208,11 +258,29 @@ public sealed partial class PlanViewModel : ObservableObject
         }
     }
 
+    [RelayCommand(CanExecute = nameof(CanRefreshProfit))]
+    private async Task RefreshProfitAsync()
+    {
+        if (_host.ProfitPlan is not { } profitService) return;
+        IsRefreshingProfit = true;
+        RefreshProfitCommand.NotifyCanExecuteChanged();
+        try
+        {
+            await profitService.RefreshNowAsync();
+        }
+        finally
+        {
+            IsRefreshingProfit = false;
+            RefreshProfitCommand.NotifyCanExecuteChanged();
+        }
+    }
+
     private void OnFacilityModeChanged(FacilityKey key, CraftMode mode)
     {
         if (mode == CraftMode.Custom)
             RefreshFacilities([key]);
         OnPropertyChanged(nameof(IsProfitMode));
+        OnPropertyChanged(nameof(ProfitBannerSeverity));
         OnPropertyChanged(nameof(ProfitBannerTitle));
         OnPropertyChanged(nameof(ProfitBannerMessage));
         _host.ProfitPlan?.OnFacilityModeChanged(key, mode);
@@ -221,6 +289,8 @@ public sealed partial class PlanViewModel : ObservableObject
     /// <summary>利润推荐服务每次刷新(成功或失败)后调用,更新横幅与行情速览表。</summary>
     public void NotifyProfitStatusChanged()
     {
+        OnPropertyChanged(nameof(ProfitBannerSeverity));
+        OnPropertyChanged(nameof(ProfitBannerTitle));
         OnPropertyChanged(nameof(ProfitBannerMessage));
         RefreshDoctrineAndBoard();
     }
@@ -241,17 +311,37 @@ public sealed partial class PlanViewModel : ObservableObject
             fm.UpdateProfitHint(snap);
 
         var rows = DashboardPresentation.BuildProfitBoardRows(snap, _host.Plan);
-        if (ProfitBoardRows.Count != rows.Count || !ProfitBoardRows.SequenceEqual(rows))
+        try
         {
-            ProfitBoardRows.Clear();
-            foreach (var row in rows)
-                ProfitBoardRows.Add(row);
+            if (!_pendingBoardResync && ProfitBoardRows.Count == rows.Count)
+            {
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    if (!ProfitBoardRows[i].Equals(rows[i]))
+                        ProfitBoardRows[i] = rows[i];
+                }
+            }
+            else
+            {
+                ProfitBoardRows.Clear();
+                foreach (var row in rows)
+                    ProfitBoardRows.Add(row);
+            }
+            _pendingBoardResync = false;
+        }
+        catch (COMException ex)
+        {
+            _pendingBoardResync = true;
+            _host.Log.Debug(ex, "后台更新行情速览表时页面未挂载，将在打开制造计划页时补刷。");
         }
 
         if (snap is not null && rows.Count > 0)
         {
             ProfitBoardVisibility = Visibility.Visible;
-            ProfitBoardCaption = $"来源 {snap.SourceHost} · 上游更新 {snap.MarketUpdatedAt.ToLocalTime():MM-dd HH:mm} · 本机缓存 {snap.FetchedAt.ToLocalTime():HH:mm}";
+            string caption = $"来源 {snap.SourceHost} · 上游更新 {snap.MarketUpdatedAt.ToLocalTime():MM-dd HH:mm} · 本机缓存 {snap.FetchedAt.ToLocalTime():HH:mm}";
+            if (_host.ProfitPlan?.HasLastError == true)
+                caption += " · 最近刷新失败（展示历史缓存）";
+            ProfitBoardCaption = caption;
         }
         else
         {

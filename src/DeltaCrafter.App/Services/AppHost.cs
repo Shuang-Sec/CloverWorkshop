@@ -121,7 +121,9 @@ public sealed class AppHost : ICatalogSink, ICatalogLookup, IAppWindowGuard
         LogVm = new LogViewModel(this);
         // 服务在 VM 之后构造(应用推荐时要刷新 PlanVm),循环随调度循环一起启动。
         ProfitPlan = new ProfitPlanService(this,
-            new ProfitPlanCoordinator(Path.Combine(Paths.Root, "profit-market.json"), Store, Log), Log);
+            new ProfitPlanCoordinator(Path.Combine(Paths.Root, "profit-market.json"), Store, Log,
+                () => ProfitSourceOptions.FromSettings(Settings)),
+            Log);
         OverviewVm.RefreshState();
         PlanVm.RefreshDoctrineAndBoard();
 

@@ -2,19 +2,19 @@
 ; 支持中英双语向导、当前用户免 UAC 安装（同时兼容 /ALLUSERS）、平滑覆盖升级与个人数据保留。
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.6.0"
+  #define MyAppVersion "0.6.1"
 #endif
 
 #ifndef MyAppFileVersion
-  #define MyAppFileVersion "0.6.0.0"
+  #define MyAppFileVersion "0.6.1.0"
 #endif
 
 #ifndef PublishDir
-  #define PublishDir "..\artifacts\v0.6.0\CloverWorkshop-win-x64"
+  #define PublishDir "..\artifacts\v0.6.1\CloverWorkshop-win-x64"
 #endif
 
 #ifndef OutputDir
-  #define OutputDir "..\artifacts\v0.6.0"
+  #define OutputDir "..\artifacts\v0.6.1"
 #endif
 
 [Setup]

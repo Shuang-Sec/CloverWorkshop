@@ -106,6 +106,50 @@ public class ProfitPlanCoordinatorTests : IDisposable
         Assert.Equal(4, saved.Latest.Recommendations.TotalProfitRecommendations.Count);
     }
 
+    [Fact]
+    public async Task ForceRefreshAsync_bypasses_three_hour_window_and_resets_next_schedule()
+    {
+        var clock = new TestClock();
+        int fetches = 0;
+        using var log = new LoggerConfiguration().CreateLogger();
+        var coordinator = Coordinator(clock, log, _ => Task.FromResult(Snapshot(clock.GetUtcNow(), ++fetches)));
+
+        Assert.True(await coordinator.RefreshIfDueAsync(default));
+        Assert.Equal(1, fetches);
+
+        clock.Now = clock.Now.AddMinutes(10);
+        Assert.False(await coordinator.RefreshIfDueAsync(default));
+        Assert.Equal(1, fetches);
+
+        Assert.True(await coordinator.ForceRefreshAsync(default));
+        Assert.Equal(2, fetches);
+        Assert.Equal("时均2", coordinator.State.Latest!.Recommendations
+            .ForFacility(FacilityKey.TechCenter, CraftMode.HourlyProfit).ItemName);
+        Assert.Equal(clock.Now.AddHours(3), coordinator.NextAttemptAt);
+    }
+
+    [Fact]
+    public async Task ForceRefreshAsync_failure_preserves_last_good_snapshot_and_updates_error()
+    {
+        var clock = new TestClock();
+        bool failing = false;
+        using var log = new LoggerConfiguration().CreateLogger();
+        var coordinator = Coordinator(clock, log, _ => failing
+            ? Task.FromException<ProfitMarketSnapshot>(new HttpRequestException("上游暂不可用"))
+            : Task.FromResult(Snapshot(clock.GetUtcNow(), 1)));
+
+        Assert.True(await coordinator.RefreshIfDueAsync(default));
+        var good = coordinator.State.Latest;
+        Assert.NotNull(good);
+
+        clock.Now = clock.Now.AddMinutes(5);
+        failing = true;
+        Assert.True(await coordinator.ForceRefreshAsync(default));
+        Assert.Same(good, coordinator.State.Latest);
+        Assert.Equal("上游暂不可用", coordinator.State.LastError);
+        Assert.Equal(clock.Now.AddHours(3), coordinator.NextAttemptAt);
+    }
+
     private ProfitPlanCoordinator Coordinator(TestClock clock, ILogger log,
         Func<CancellationToken, Task<ProfitMarketSnapshot>> fetch) =>
         new(_cachePath, new JsonStoreBrick(), log, clock, fetch);

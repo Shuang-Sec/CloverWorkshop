@@ -1,5 +1,23 @@
 # 更新日志
 
+## [0.6.1] - 2026-12-13
+
+### 利润行情多源容灾、手动立即刷新、设置热生效与异常诊断升级
+
+- **问题背景**：自 `2026-12-13 00:00` 起，第三方公共接口 `dfapi1.eleven.icu`（`HTTP 522` 源站连接超时）与 `dfapi.eleven.icu`（连接握手后无响应超时）出现连续不可用；同时旧版仅显示备站超时文案，掩盖了主站真实错误、缺少手动刷新与备用官方数据源配置入口，且后台刷新时 `PlanViewModel.RefreshDoctrineAndBoard` 在页面未挂载状态下清空集合可能抛出 `COMException (0x80004005)`。
+- **多源合法容灾与完整失败聚合（`L0/AppSettings` & `L1/ProfitAdvisorBrick`）**：
+  - `AppSettings` 新增向后兼容配置 `ProfitSourceMode`（`Auto` 自动容灾 / `DfmInfoOnly` 仅 DFMInfo / `OrziceOnly` 仅三角洲数据帝）、`ProfitCustomMirrorUrl`（可选 DFMInfo 兼容 HTTPS 镜像）、`OrziceApiToken`（可选三角洲数据帝个人 API Token）与 `OrziceFacilityLevel`（特勤处部门等级 `1..3`）；
+  - 正式接入官方开放平台 **三角洲数据帝 OpenAPI (`https://orzice.com/workApi/v1/sjz_api/manufacturePro`)**（绝不爬取明确禁止自动抓取的站点），支持按设施等级与收录状态过滤后同时选出 `price`（单次总利润）与 `price_hour`（每小时利润）榜首，并在 `HTTP 404`（无权限/Token 无效）时立即中止后续请求；
+  - 聚合自定义镜像、主站 `dfapi1.eleven.icu`（含 `HTTP 522/524` 源站超时释义）、备站 `dfapi.eleven.icu` 与回退数据源的完整失败摘要并保持原有异常语义；全链路对 `OrziceApiToken`（含原串、URL 编码及 `token=` 查询串）强制脱敏，绝不写入日志或异常提示。
+- **手动立即刷新与设置热生效（`L3/ProfitPlanCoordinator` & `AppHost` & `ProfitPlanService`）**：
+  - `ProfitPlanCoordinator` 新增 `ForceRefreshAsync` 跳过 3 小时间隔限制（仍受并发门控保护并在刷新后重置 3h 调度周期，保留失败不清空上次有效行情缓存的不变量）；
+  - `AppHost` 注入动态 `Func<ProfitSourceOptions>` 读取，用户在设置页切换数据源策略、镜像或 Token 后无需重启即刻生效；`ProfitPlanService.RefreshNowAsync` 新增 `Interlocked` 并发防重入与状态/看板即时同步。
+- **制造计划页与设置页体验修复（`PlanPage` / `PlanViewModel` / `SettingsPage` / `SettingsViewModel`）**：
+  - 在「制造计划」页「囤囤鼠行情速览」卡片标题栏与底部状态横幅新增 **「立即刷新行情」** 按钮（带 `ProgressRing` 加载态），失败时将底部横幅切换为 `Warning` 严重度并标注缓存保留提示；
+  - 修复 `PlanViewModel.RefreshDoctrineAndBoard` 与 `RefreshFacilities` 在后台/托盘未挂载视觉树时同步集合可能引发的 `COMException (0x80004005)`（同数差量原地替换 + 捕获挂起并于 `OnNavigatedTo` 补刷，绝不中断 `plan.json` 写入）；
+  - 在「工坊设置」页新增 **「利润行情数据源」** 分组（策略选择、HTTPS 镜像格式即时校验、`PasswordBox` Token 录入与官网入口、部门等级 `1–3` 选择及「测试并刷新行情」按钮）。
+- **验证**：Release x64 零警告零错误，新增 10 项核心与调度回归测试（覆盖 `522 + 超时` 聚合诊断、HTTPS 镜像校验与降级、`Orzice` 列表过滤与排序、`Auto/OrziceOnly` 路由、`HTTP 404` 早停、多形态 Token 脱敏及 `ForceRefreshAsync` 调度），单元测试累计 **1187 通过 · 0 失败 · 0 跳过**；通过源码与发布产物全量隐私扫描。
+
 ## [0.6.0] - 2026-12-08
 
 ### 品牌全面同步为「四叶工坊 · Clover Workshop」、项目主页深度焕新与 Windows 一键安装包正式发布

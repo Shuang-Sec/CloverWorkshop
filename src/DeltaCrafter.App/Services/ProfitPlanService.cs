@@ -16,8 +16,11 @@ public sealed class ProfitPlanService
     private readonly ILogger _log;
     private readonly DispatcherQueue _dispatcher;
     private readonly ProfitPlanApplier _applier;
+    private int _manualRefreshing;
 
     public string LastStatus { get; private set; } = "";
+    public bool HasLastError => !string.IsNullOrWhiteSpace(_coordinator.State.LastError);
+    public string LastError => _coordinator.State.LastError ?? "";
 
     /// <summary>最近一次已落盘验证的 3h 公共利润行情快照（只读内存引用，不触发网络请求）。</summary>
     public ProfitMarketSnapshot? LatestSnapshot => _coordinator.State.Latest;
@@ -43,14 +46,7 @@ public sealed class ProfitPlanService
                 var next = _coordinator.NextAttemptAt.ToLocalTime();
                 if (attempted)
                 {
-                    if (state.LastError is { } error)
-                        _log.Warning("利润行情获取失败：{Reason}；{Cache}下次尝试 {Next:yyyy-MM-dd HH:mm:ss}。",
-                            error, state.Latest is null ? "保留当前配方。" : "保留上次行情与当前配方。", next);
-                    else if (state.Latest is { } latest)
-                        _log.Information("利润行情已更新：{Source} 更新于 {MarketAt:yyyy-MM-dd HH:mm:ss}，"
-                            + "本机读取 {FetchedAt:HH:mm:ss}；下次尝试 {Next:yyyy-MM-dd HH:mm:ss}（{IntervalHours:0} 小时后）。",
-                            latest.SourceHost, latest.MarketUpdatedAt.ToLocalTime(), latest.FetchedAt.ToLocalTime(),
-                            next, ProfitPlanCoordinator.RefreshInterval.TotalHours);
+                    LogRefreshOutcome(state, next, manual: false);
                 }
                 else if (startup)
                 {
@@ -77,6 +73,70 @@ public sealed class ProfitPlanService
         catch (Exception ex)
         {
             _log.Error(ex, "利润行情循环异常终止；重启助手可恢复。");
+        }
+    }
+
+    /// <summary>用户手动立即刷新利润行情（跳过 3h 间隔限制），并按新设置实时生效。</summary>
+    public async Task<(bool Succeeded, string Message)> RefreshNowAsync(CancellationToken ct = default)
+    {
+        if (Interlocked.CompareExchange(ref _manualRefreshing, 1, 0) != 0)
+            return (false, "正在刷新行情，请稍候…");
+
+        try
+        {
+            await Task.Run(() => _coordinator.ForceRefreshAsync(ct), ct);
+            var state = _coordinator.State;
+            var next = _coordinator.NextAttemptAt.ToLocalTime();
+            LogRefreshOutcome(state, next, manual: true);
+
+            await RunOnUiAsync(() => SetStatus(DescribeMarketState(state)));
+
+            if (state.Latest is { } latest && state.LastError is null)
+            {
+                if (HasProfitFacilities())
+                    await ApplyLatestCacheBetweenRoundsAsync(targetKeys: null, ct);
+                return (true,
+                    $"刷新成功（来源 {latest.SourceHost} · 上游 {latest.MarketUpdatedAt.ToLocalTime():MM-dd HH:mm} 更新 · 本机 {latest.FetchedAt.ToLocalTime():HH:mm:ss} 读取）。");
+            }
+
+            string err = state.LastError ?? "行情接口未返回可用数据。";
+            string cacheHint = state.Latest is null
+                ? "当前暂无本地缓存。"
+                : $"已保留 {state.Latest.FetchedAt.ToLocalTime():MM-dd HH:mm} 的上次可用行情。";
+            return (false, $"{err} {cacheHint}");
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _log.Warning(ex, "手动刷新利润行情异常。");
+            return (false, ex.Message);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _manualRefreshing, 0);
+        }
+    }
+
+    private void LogRefreshOutcome(ProfitMarketState state, DateTimeOffset nextLocal, bool manual)
+    {
+        if (state.LastError is { } error)
+        {
+            string template = manual
+                ? "手动刷新利润行情失败：{Reason}；{Cache}下次尝试 {Next:yyyy-MM-dd HH:mm:ss}。"
+                : "利润行情获取失败：{Reason}；{Cache}下次尝试 {Next:yyyy-MM-dd HH:mm:ss}。";
+            _log.Warning(template, error, state.Latest is null ? "保留当前配方。" : "保留上次行情与当前配方。", nextLocal);
+        }
+        else if (state.Latest is { } latest)
+        {
+            string template = manual
+                ? "手动刷新利润行情已更新：{Source} 更新于 {MarketAt:yyyy-MM-dd HH:mm:ss}，本机读取 {FetchedAt:HH:mm:ss}；下次尝试 {Next:yyyy-MM-dd HH:mm:ss}（{IntervalHours:0} 小时后）。"
+                : "利润行情已更新：{Source} 更新于 {MarketAt:yyyy-MM-dd HH:mm:ss}，本机读取 {FetchedAt:HH:mm:ss}；下次尝试 {Next:yyyy-MM-dd HH:mm:ss}（{IntervalHours:0} 小时后）。";
+            _log.Information(template,
+                latest.SourceHost, latest.MarketUpdatedAt.ToLocalTime(), latest.FetchedAt.ToLocalTime(),
+                nextLocal, ProfitPlanCoordinator.RefreshInterval.TotalHours);
         }
     }
 
