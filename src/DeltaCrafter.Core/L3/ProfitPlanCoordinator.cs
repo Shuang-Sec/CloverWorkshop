@@ -78,6 +78,8 @@ public sealed class ProfitPlanCoordinator
                 var candidate = await _fetch(ct);
                 if (!candidate.Recommendations.IsComplete)
                     throw new InvalidOperationException("行情不包含四个工位的完整利润排名。");
+                if (latest is not null && candidate.MarketUpdatedAt < latest.MarketUpdatedAt)
+                    throw new InvalidOperationException("上游返回的行情早于本地缓存，已保留较新的榜单。");
                 latest = candidate;
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)

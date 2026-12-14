@@ -12,12 +12,12 @@
 
 It reads recipes, countdowns, and station status from the game screen, then collects finished items and starts the next batch according to your plan. Choose a fixed recipe or use the profit rankings for each station. Auction House auto-listing is off by default.
 
-[![Latest Release](https://img.shields.io/badge/Release-v0.6.1-D97706?style=flat-square)](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest)
+[![Latest Release](https://img.shields.io/badge/Release-v0.6.2-D97706?style=flat-square)](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest)
 [![Installer](https://img.shields.io/badge/Package-Windows%20Setup%20%26%20Portable-10B981?style=flat-square)](#download--install)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square)](#download--install)
 [![Framework](https://img.shields.io/badge/.NET%208.0-WinUI%203%20Fluent-512BD4?style=flat-square&logo=dotnet)](#build--package-from-source)
 [![OCR](https://img.shields.io/badge/OCR-PP--OCRv5%20ONNX%20Offline-059669?style=flat-square)](#key-features)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-1187%20Passed-2EA043?style=flat-square)](#build--package-from-source)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-1195%20Passed-2EA043?style=flat-square)](#build--package-from-source)
 [![License](https://img.shields.io/badge/License-MIT-3B82F6?style=flat-square)](LICENSE)
 
 <p>
@@ -47,7 +47,7 @@ It reads recipes, countdowns, and station status from the game screen, then coll
 | --- | --- |
 | **Do I give the assistant my game credentials?** | No Clover Workshop account is needed. Sign in yourself, including any QR sign-in, in the official game client or launcher. The assistant does not fill in credentials. |
 | **How does it read and operate the game?** | Windows captures the screen area occupied by the game window. The bundled PP-OCRv5 ONNX model reads recipe names, countdowns, and button states on your CPU. The assistant uses those results and your crafting plan to send keyboard and mouse input to the visible game UI. |
-| **When does it connect to the internet?** | The app attempts to refresh third-party crafting profit rankings every three hours (plus manual instant refresh on Crafting Plan / Settings). Default DFMInfo public endpoints need no API key, and you can optionally configure a custom HTTPS mirror or your own `orzice.com` OpenAPI token in Settings (stored locally and redacted from logs). No game account details, login cookies, screenshots, or settings are uploaded. If refreshes fail, the last valid cache and recipes stay intact. |
+| **When does it connect to the internet?** | Every three hours or on manual refresh. Auto mode tries DFMInfo first. If both endpoints are unreachable and no token is configured, the app reads Shushu’s public rankings. You can also configure an HTTPS mirror or an Orzice token. Game accounts, login cookies and screenshots are never sent to ranking providers. |
 | **Where are screenshots and logs stored?** | Settings, logs, and diagnostic captures stay on your PC, under `%LocalAppData%\DeltaCrafterFixed` by default. The app does not upload them. If you choose to share a report, follow the [security policy](SECURITY.md) and redact personal details. |
 
 Inspect the relevant source: [screen capture](src/DeltaCrafter.Core/L1/ScreenCaptureBrick.cs), [local OCR](src/DeltaCrafter.Core/L1/OcrBrick.cs), [keyboard and mouse input](src/DeltaCrafter.Core/L1/InputBrick.cs), and [public market requests](src/DeltaCrafter.Core/L1/ProfitAdvisorBrick.cs).
@@ -62,8 +62,8 @@ Grab the latest release from [**GitHub Releases (Latest)**](https://github.com/S
 
 | Distribution | Asset | Best For |
 | --- | --- | --- |
-| **🍀 Windows Setup (recommended)** | [`CloverWorkshop-<Version>-win-x64-Setup.exe`](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest) | Download from Releases, open the bilingual setup wizard, and launch Clover Workshop from the Start menu. A desktop shortcut is optional. |
-| **📦 Portable ZIP** | [`CloverWorkshop-<Version>-win-x64-Portable.zip`](https://github.com/Shuang-Sec/CloverWorkshop/releases/latest) | Verify `.sha256`, extract the ZIP into its own folder, and open `DeltaCrafter.Fixed.exe`. |
+| **🍀 Windows Setup (recommended)** | [`CloverWorkshop-0.6.2-win-x64-Setup.exe`](https://github.com/Shuang-Sec/CloverWorkshop/releases/download/v0.6.2/CloverWorkshop-0.6.2-win-x64-Setup.exe) | Download from Releases, open the bilingual setup wizard, and launch Clover Workshop from the Start menu. A desktop shortcut is optional. |
+| **📦 Portable ZIP** | [`CloverWorkshop-0.6.2-win-x64-Portable.zip`](https://github.com/Shuang-Sec/CloverWorkshop/releases/download/v0.6.2/CloverWorkshop-0.6.2-win-x64-Portable.zip) | Verify `.sha256`, extract the ZIP into its own folder, and open `DeltaCrafter.Fixed.exe`. |
 
 **First run:** Sign in to the game and enter the lobby. In Settings, select the game or launcher path and locate the game window. Then choose your stations and recipes in Crafting Plan. Check the recognition results before enabling automatic cycles or listings.
 
@@ -145,7 +145,7 @@ See the Tech Center, Workbench, Pharmacy, and Armory at a glance. One plan cover
 
 > No more manually checking spreadsheets or guessing which ammo/armor yields the best Tekniq Alloys — Clover tracks market profitability automatically while you play or rest.
 
-1. **Zero-Config Polling, Multi-Source Failover & Manual Refresh**: Connects to public read-only CN crafting profit endpoints every 3 hours (no API key required by default, persisted local cache across restarts) with optional custom DFMInfo-compatible HTTPS mirrors, optional official `orzice.com` OpenAPI token fallback, full multi-host error diagnostics, and instant **Refresh Now** buttons in Crafting Plan & Settings.
+1. **Zero-Config Polling, Multi-Source Failover & Manual Refresh**: Connects to public read-only CN crafting profit endpoints every 3 hours (no API key required by default, persisted local cache across restarts) with optional custom DFMInfo-compatible HTTPS mirrors, optional official `orzice.com` OpenAPI token fallback, full multi-host error diagnostics, and instant **Refresh Now** buttons in Crafting Plan & Settings. In Auto mode without a token, network or server failures on both default hosts trigger a fallback to the [public Shushu level 3 crafting rankings](https://shushu.fan/chi/profitRank). Profit estimates can differ by source. Incomplete, expired or older snapshots are rejected.
 2. **Built-In 4-Station Profit Board & Live Hourly Yield KPI**: The **Crafting Plan** page displays Hourly vs Total Tekniq Alloy leaders for Tech Center, Workbench, Pharmacy, and Armory directly from local cache with active-mode indicators; the **Overview** KPI aggregates estimated hourly yield strictly matching each station's currently running item.
 3. **Independent Per-Station Strategy**: Mix and match **Max Hourly Profit**, **Max Total Profit**, and **Custom Item** independently across the 4 benches (switching back to Custom immediately restores your prior hand-picked recipe).
 4. **Seamless Cross-Rotation Whitelisting**: Remembers the last **5 recommended items** plus the **exact item started by the assistant**, so even if profit rankings rotate mid-craft, your finished product is still safely recognized for auto-listing while hand-crafted personal items remain locked in stash.
@@ -187,7 +187,7 @@ Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partn
 | **Auction House Dimmed / Bound Slot Filter** | **0 / 160 bright false skips** · **39 / 39 (100%) dimmed skipped** | 6 real Auction House Sell screens (199 tiles) |
 | **Price-Change `(Sold Out)` Modal Detection** | **100% zero-misclick across 1440p / 1080p / 900p / 720p** | Dual-engine PP-OCRv5 & Windows OCR replay |
 | **Lobby ESC Drawer & Pharmacy Recipe Replay** | **13 / 13 ESC drawer hits** · **8 / 8 Pharmacy recipe hits** | Real failure captures + raid/friends negative frames |
-| **Regression Suite & Installer E2E** | **1187 Passed · 0 Failed · 0 Skipped** + install/run/uninstall pass | `DeltaCrafter.Core.Tests` + `Setup.exe` E2E test |
+| **Regression suite** | **1195 passed · 0 failed · 0 skipped** | `DeltaCrafter.Core.Tests`. See the release notes for installer checks. |
 
 ---
 
@@ -282,7 +282,7 @@ Inspired by **Clover (四叶)** — the beloved Saarloos Wolfdog K9 rescue partn
 Requires **.NET 8 SDK (`8.0.4xx`)** matching [global.json](global.json) and **PowerShell 7 (`pwsh`)**; building the Windows installer (`Setup.exe`) also requires **Inno Setup 6**.
 
 ```powershell
-# 1. Restore, Release x64 build & full 1187-test suite
+# 1. Restore, Release x64 build & full 1195-test suite
 dotnet restore DeltaCrafter.sln --configfile nuget.config
 dotnet build DeltaCrafter.sln -c Release -p:Platform=x64 --no-restore
 dotnet test tests/DeltaCrafter.Core.Tests/DeltaCrafter.Core.Tests.csproj -c Release -p:Platform=x64 --no-build --no-restore
@@ -295,8 +295,8 @@ pwsh -File scripts/build-release.ps1 -SkipInstaller
 
 # 3. Manual Source & Package privacy scans
 pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Source
-pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Package -Path artifacts/v0.6.1/CloverWorkshop-win-x64
-pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Package -Path artifacts/v0.6.1/CloverWorkshop-0.6.1-win-x64-Setup.exe
+pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Package -Path artifacts/v0.6.2/CloverWorkshop-win-x64
+pwsh -File scripts/Test-ReleasePrivacy.ps1 -Mode Package -Path artifacts/v0.6.2/CloverWorkshop-0.6.2-win-x64-Setup.exe
 ```
 
 Architecture strictly follows **`UI (DeltaCrafter.App) → L3 → L2 → L1 → L0`** with zero WinUI dependencies in `DeltaCrafter.Core`.
@@ -308,7 +308,7 @@ Architecture strictly follows **`UI (DeltaCrafter.App) → L3 → L2 → L1 → 
 | Document | Description |
 | --- | --- |
 | [README.md](README.md) | 简体中文主文档（完整中文介绍、一键安装指引、双主题截图与架构图） |
-| [CHANGELOG.md](CHANGELOG.md) | Full changelog (Chinese) covering `v0.6.1` profit-source resilience, brand sync, and historical fixes |
+| [CHANGELOG.md](CHANGELOG.md) | Full changelog (Chinese) covering `v0.6.2` profit-source resilience, brand sync, and historical fixes |
 | [docs/验证记录.md](docs/验证记录.md) | Detailed unit test, installer E2E, offline replay, UI sandbox & overnight soak verification records |
 | [docs/构建与校准指南.md](docs/构建与校准指南.md) | Local self-contained & installer build, default anchor/catalog tables & ROI calibration guide |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Layered architecture constraints, OCR rule standards & UI design rules |
@@ -319,7 +319,7 @@ Architecture strictly follows **`UI (DeltaCrafter.App) → L3 → L2 → L1 → 
 
 ## Scope, Safety Disclaimer & License
 
-- **Verification Boundaries**: All **1187** public tests use synthetic data, default templates, and redacted samples with zero personal accounts or private captures. Compatibility is not guaranteed across every DPI/resolution combination, future game UI changes, or third-party market feed changes.
+- **Verification Boundaries**: All **1195** public tests use synthetic data, default templates, and redacted samples with zero personal accounts or private captures. Compatibility is not guaranteed across every DPI/resolution combination, future game UI changes, or third-party market feed changes.
 - **Unsigned Binary Notice**: Both the Windows Setup installer and Portable ZIP are not commercially code-signed; Windows SmartScreen may warn about an unknown publisher. SHA-256 verifies file integrity only — inspect the source code and do not disable system security protections.
 - **Usage Risk**: Game UI automation may violate a game's Terms of Service and carries anti-cheat / account-action / virtual-item risk. This project contains zero anti-cheat bypass mechanisms and makes no guarantees of safety or profit.
 - **License**: Released under the [MIT License](LICENSE). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and `licenses/` for third-party attributions.

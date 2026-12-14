@@ -28,7 +28,7 @@ public sealed record ProfitSourceOptions(
 /// <summary>
 /// 读取特勤处四个设施的时利润/总利润推荐排名：
 /// 默认读取 DFMInfo 公开接口（及可选自定义兼容镜像），失败时可自动或手动切换至
-/// 已配置的三角洲数据帝开放平台（orzice.com/workApi）；超时、缺数据或过期均不发布。
+/// 已配置的三角洲数据帝；未填 Token 时，自动模式在网络故障后可读取鼠鼠工具公开榜。
 /// </summary>
 public sealed partial class ProfitAdvisorBrick
 {
@@ -88,7 +88,11 @@ public sealed partial class ProfitAdvisorBrick
     {
         var options = _optionsProvider();
         using var handler = _handlerFactory?.Invoke()
-            ?? new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false };
+            ?? new HttpClientHandler
+            {
+                UseCookies = false, AllowAutoRedirect = false,
+                AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli
+            };
         using var http = new HttpClient(handler, disposeHandler: false)
         {
             Timeout = Timeout.InfiniteTimeSpan,
@@ -104,8 +108,23 @@ public sealed partial class ProfitAdvisorBrick
         }
         catch (Exception dfmEx) when (dfmEx is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            if (options.Mode != ProfitSourceMode.Auto || string.IsNullOrWhiteSpace(options.OrziceApiToken))
+            if (options.Mode != ProfitSourceMode.Auto)
                 throw;
+
+            // 未配置替代接口时，仅在网络/源站故障后读公开榜；限流与数据校验失败不扩大请求。
+            if (string.IsNullOrWhiteSpace(options.OrziceApiToken))
+            {
+                if (!IsTransientDfmFailure(dfmEx)) throw;
+                try
+                {
+                    return await FetchPublicBoardAsync(http, ct);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+                {
+                    failures.Add($"shushu.fan：{TrimTrailingSentencePunctuation(ex.Message)}");
+                    throw BuildAggregatedException(failures, ex);
+                }
+            }
 
             if (failures.Count == 0)
                 failures.Add(TrimTrailingSentencePunctuation(dfmEx.Message));
@@ -359,7 +378,7 @@ public sealed partial class ProfitAdvisorBrick
     {
         string url = $"{OrziceBaseUrl}/v1/sjz_api/manufacturePro?t={typeId}&l={level}&token={Uri.EscapeDataString(token)}";
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        request.Headers.TryAddWithoutValidation("User-Agent", "CloverWorkshop/0.6.1");
+        request.Headers.TryAddWithoutValidation("User-Agent", "CloverWorkshop/0.6.2");
 
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
         if (response.StatusCode == HttpStatusCode.NotFound)

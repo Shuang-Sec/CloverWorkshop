@@ -2,8 +2,9 @@ Welcome to Clover Workshop (四叶工坊)!
 
 Please review these 4 quick notes before installing:
 
-1. Self-Contained & 100% Local Offline
+1. Local Recognition and Online Profit Rankings
    This installer bundles the .NET 8 runtime, WinUI 3 runtime, and offline PP-OCRv5 ONNX Chinese OCR models — zero extra downloads or OS OCR packs required. All recognition and automation run strictly locally.
+   Rankings refresh online every three hours or on demand. No key is required by default. If both DFMInfo hosts are unreachable, Auto mode can read Shushu’s public rankings.
 
 2. Seamless Upgrade & Profile Preservation
    Your personal settings, crafting plan, 3x3 Safe Box pending-sales queue, and market cache remain safely isolated in %LocalAppData%\DeltaCrafterFixed (fully compatible with earlier DeltaCrafter-Fixed versions). Uninstalling the app never deletes your personal data folder.

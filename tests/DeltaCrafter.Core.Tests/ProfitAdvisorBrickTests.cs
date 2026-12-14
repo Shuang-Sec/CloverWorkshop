@@ -259,6 +259,88 @@ public class ProfitAdvisorBrickTests
         Assert.Equal(new[] { "dfapi1.eleven.icu/status", secondHost + "/status", secondHost + "/getOVData" }, visits);
     }
 
+    // 用真实的 Next 页面分片格式，不把第三方网页或用户行情放入仓库。
+    private static string FallbackPage(DateTimeOffset at, string omitted = "", bool malformed = false)
+    {
+        var stations = new Dictionary<string, object>();
+        foreach (var id in new[] { "workbench", "pharmacy", "armory", "tech" })
+        {
+            if (id == omitted) continue;
+            stations[id] = new
+            {
+                level_1 = new[] { new { game_name = "其他等级", profit = 300, profit_per_hour = 30 } },
+                level_3 = new[]
+                {
+                    new { game_name = id + "长", profit = 180, profit_per_hour = 10 },
+                    new { game_name = id + "短", profit = 100, profit_per_hour = 25 },
+                    new { game_name = malformed ? "" : "普通", profit = 25, profit_per_hour = 5 },
+                }
+            };
+        }
+        var updateTime = at.ToOffset(TimeSpan.FromHours(8)).ToString("yyyy-MM-dd HH:mm:ss");
+        string row = "18:" + JsonSerializer.Serialize(new object?[] { "$", "$L20", null, new { stations, updateTime } }) + "\n";
+        string Chunk(string s) => "<script>self.__next_f.push([1," + JsonSerializer.Serialize(s) + "])</script>";
+        return "<html>" + Chunk("1:[]\n" + row[..45]) + Chunk(row[45..]) + "</html>";
+    }
+
+    private static ProfitAdvisorBrick OfflineDfm(string html, List<string> visits)
+        => Brick(TimeSpan.FromSeconds(2), (req, _) =>
+        {
+            var uri = req.RequestUri!;
+            visits.Add(uri.Host + uri.AbsolutePath);
+            return uri.Host switch
+            {
+                "dfapi1.eleven.icu" => Task.FromResult(new HttpResponseMessage((HttpStatusCode)522)),
+                "dfapi.eleven.icu" => throw new TimeoutException("备站超时"),
+                "shushu.fan" => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                    { Content = new StringContent(html, System.Text.Encoding.UTF8, "text/html") }),
+                _ => throw new InvalidOperationException("未知地址")
+            };
+        }, (_, _) => Task.CompletedTask);
+
+    [Fact]
+    public async Task Public_board_recovers_after_primary_522_and_backup_timeout_without_token()
+    {
+        var visits = new List<string>();
+        var stamp = DateTimeOffset.UtcNow.AddMinutes(-25);
+        var result = await OfflineDfm(FallbackPage(stamp), visits).FetchSnapshotAsync(CancellationToken.None);
+        Assert.Equal(new[] { "dfapi1.eleven.icu/status", "dfapi.eleven.icu/status", "shushu.fan/chi/profitRank" }, visits);
+        Assert.Equal("shushu.fan", result.SourceHost);
+        Assert.Equal(stamp.ToUnixTimeSeconds(), result.MarketUpdatedAt.ToUnixTimeSeconds());
+        Assert.True(result.Recommendations.IsComplete);
+        Assert.Equal("tech长", result.Recommendations.ForFacility(FacilityKey.TechCenter, CraftMode.TotalProfit).ItemName);
+        Assert.Equal("workbench短", result.Recommendations.ForFacility(FacilityKey.Workbench, CraftMode.HourlyProfit).ItemName);
+    }
+
+    [Theory]
+    [InlineData(-181, "", false)]
+    [InlineData(6, "", false)]
+    [InlineData(-10, "pharmacy", false)]
+    [InlineData(-10, "", true)]
+    public async Task Public_board_refuses_bad_time_missing_facility_and_incomplete_rows(
+        int minutes, string missing, bool badRow)
+    {
+        var page = FallbackPage(DateTimeOffset.UtcNow.AddMinutes(minutes), missing, badRow);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => OfflineDfm(page, []).FetchSnapshotAsync(CancellationToken.None));
+        Assert.Contains("522", ex.Message);
+        Assert.Contains("备站超时", ex.Message);
+        Assert.Contains("shushu.fan", ex.Message);
+    }
+
+    [Fact]
+    public async Task Dfm_only_does_not_contact_other_services()
+    {
+        var hosts = new List<string>();
+        var brick = Brick(TimeSpan.FromSeconds(2), (req, _) =>
+        {
+            hosts.Add(req.RequestUri!.Host);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadGateway));
+        }, (_, _) => Task.CompletedTask, () => new ProfitSourceOptions(ProfitSourceMode.DfmInfoOnly));
+        await Assert.ThrowsAsync<HttpRequestException>(() => brick.FetchSnapshotAsync(CancellationToken.None));
+        Assert.Equal(new[] { "dfapi1.eleven.icu", "dfapi.eleven.icu" }, hosts);
+    }
+
     [Fact]
     public async Task Unavailable_mirror_does_not_retry_indefinitely()
     {
@@ -269,7 +351,25 @@ public class ProfitAdvisorBrickTests
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
         }, (_, _) => Task.CompletedTask);
         await Assert.ThrowsAsync<HttpRequestException>(() => brick.FetchSnapshotAsync(CancellationToken.None));
-        Assert.Equal(2, requests);
+        Assert.Equal(4, requests); // 主备各一次，独立公开榜最多再试一次
+    }
+
+    [Fact]
+    public async Task Public_board_retries_a_transient_failure_once_and_honors_backoff()
+    {
+        var waits = new List<TimeSpan>();
+        int publicRequests = 0;
+        var brick = Brick(TimeSpan.FromSeconds(2), (req, _) =>
+        {
+            if (req.RequestUri!.Host != "shushu.fan" || ++publicRequests == 1)
+                return Task.FromResult(new HttpResponseMessage((HttpStatusCode)522));
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                { Content = new StringContent(FallbackPage(DateTimeOffset.UtcNow)) });
+        }, (time, _) => { waits.Add(time); return Task.CompletedTask; });
+        var snapshot = await brick.FetchSnapshotAsync(default);
+        Assert.Equal("shushu.fan", snapshot.SourceHost);
+        Assert.Equal(2, publicRequests);
+        Assert.Equal(new[] { TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2) }, waits);
     }
 
     [Fact]

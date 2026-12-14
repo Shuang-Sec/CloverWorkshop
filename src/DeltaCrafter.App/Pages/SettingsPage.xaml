@@ -90,7 +90,7 @@
                 <TextBlock Text="利润行情数据源" Style="{StaticResource SectionHeadingTextStyle}"
                            Margin="2,8,0,0" />
                 <controls:SettingCard Glyph="&#xE774;" Header="数据源策略"
-                                      Description="默认自动优先读取 DFMInfo 公开接口；当 DFMInfo 上游维护或超时时，可填好 Token 自动切换官方「三角洲数据帝」开放平台。">
+                                      Description="自动模式优先读取 DFMInfo。连接失败时，未填 Token 则读取鼠鼠工具三级公开榜，已填则使用三角洲数据帝。">
                     <controls:SettingCard.Slot>
                         <ComboBox SelectedIndex="{x:Bind Vm.ProfitSourceModeIndex, Mode=TwoWay}" MinWidth="230">
                             <ComboBoxItem Content="自动容灾（DFMInfo 优先）" />

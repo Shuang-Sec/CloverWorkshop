@@ -22,7 +22,7 @@ public enum CopyTone { RatRadio, ConciseTactical }
 /// <summary>利润行情数据源选择策略。</summary>
 public enum ProfitSourceMode
 {
-    /// <summary>自动：优先自定义镜像与 DFMInfo 公开接口，失败时若已配置 Token 则自动切换三角洲数据帝开放平台。</summary>
+    /// <summary>自动：优先自定义镜像与 DFMInfo。网络故障时无 Token 用鼠鼠工具三级公开榜，有 Token 用三角洲数据帝。</summary>
     Auto,
     /// <summary>仅使用 DFMInfo 公开接口（及可选自定义兼容镜像）。</summary>
     DfmInfoOnly,

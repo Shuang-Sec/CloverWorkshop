@@ -129,6 +129,22 @@ public class ProfitPlanCoordinatorTests : IDisposable
     }
 
     [Fact]
+    public async Task Older_replica_does_not_replace_the_newer_cached_board()
+    {
+        using var log = new LoggerConfiguration().CreateLogger();
+        var clock = new TestClock();
+        var fresh = Snapshot(clock.Now, 1);
+        var first = Coordinator(clock, log, _ => Task.FromResult(fresh));
+        await first.RefreshIfDueAsync(default);
+        var older = Snapshot(clock.Now, 2) with { MarketUpdatedAt = fresh.MarketUpdatedAt.AddMinutes(-10) };
+        var next = Coordinator(clock, log, _ => Task.FromResult(older));
+        await next.ForceRefreshAsync(default);
+        var saved = new JsonStoreBrick().Load<ProfitMarketState>(_cachePath);
+        Assert.Equal(fresh.MarketUpdatedAt, saved.Latest!.MarketUpdatedAt);
+        Assert.Contains("早于", saved.LastError);
+    }
+
+    [Fact]
     public async Task ForceRefreshAsync_failure_preserves_last_good_snapshot_and_updates_error()
     {
         var clock = new TestClock();
